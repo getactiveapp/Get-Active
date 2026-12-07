@@ -1,218 +1,638 @@
 /**
- * Database types for the Supabase client.
+ * Generated from the Get-active-dev public schema.
+ * Regenerate after applying migrations:
+ *   npx supabase gen types typescript --project-id vewkyqyamwawyxflxiln --schema public > src/types/database.ts
+ * Then keep the convenience aliases at the bottom of this file.
  *
- * Hand-written for Phase 1 to mirror supabase/migrations exactly. Once a Supabase
- * project exists, regenerate with:
- *   npx supabase gen types typescript --project-id <ref> --schema public > src/types/database.ts
+ * Do not hand-edit the generated `Database` type.
  */
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
-export type AccountType =
-  'student' | 'faculty' | 'staff' | 'active_member' | 'alumni' | 'active_alum';
-
-export type AppRole = AccountType | 'university_admin';
-
-export type VerificationStatus = 'unverified' | 'pending' | 'verified' | 'rejected';
-
-export type ApplicationStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
-
-type Timestamp = string;
-
-export interface Database {
-  __InternalSupabase: { PostgrestVersion: '12' };
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: '14.17';
+  };
   public: {
     Tables: {
-      universities: {
+      active_member_applications: {
         Row: {
+          applicant_id: string;
+          applicant_role_title: string;
+          contact_email: string | null;
+          created_at: string;
+          description: string;
           id: string;
-          name: string;
-          short_name: string | null;
-          slug: string;
-          timezone: string;
-          city: string | null;
-          state: string | null;
-          is_active: boolean;
-          created_at: Timestamp;
-          updated_at: Timestamp;
-        };
-        Insert: {
-          id?: string;
-          name: string;
-          short_name?: string | null;
-          slug: string;
-          timezone?: string;
-          city?: string | null;
-          state?: string | null;
-          is_active?: boolean;
-        };
-        Update: Partial<Database['public']['Tables']['universities']['Insert']>;
-        Relationships: [];
-      };
-      university_email_domains: {
-        Row: {
+          organization_category: string;
+          organization_name: string;
+          review_notes: string | null;
+          reviewed_at: string | null;
+          reviewer_id: string | null;
+          status: Database['public']['Enums']['application_status'];
           university_id: string;
-          domain: string;
-          verifies: AccountType[];
-          created_at: Timestamp;
+          updated_at: string;
         };
-        Insert: { university_id: string; domain: string; verifies?: AccountType[] };
-        Update: Partial<Database['public']['Tables']['university_email_domains']['Insert']>;
+        ComputedFields: never;
+        Insert: {
+          applicant_id: string;
+          applicant_role_title: string;
+          contact_email?: string | null;
+          created_at?: string;
+          description: string;
+          id?: string;
+          organization_category: string;
+          organization_name: string;
+          review_notes?: string | null;
+          reviewed_at?: string | null;
+          reviewer_id?: string | null;
+          status?: Database['public']['Enums']['application_status'];
+          university_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          applicant_id?: string;
+          applicant_role_title?: string;
+          contact_email?: string | null;
+          created_at?: string;
+          description?: string;
+          id?: string;
+          organization_category?: string;
+          organization_name?: string;
+          review_notes?: string | null;
+          reviewed_at?: string | null;
+          reviewer_id?: string | null;
+          status?: Database['public']['Enums']['application_status'];
+          university_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'active_member_applications_applicant_id_fkey';
+            columns: ['applicant_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'active_member_applications_reviewer_id_fkey';
+            columns: ['reviewer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'active_member_applications_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      audit_log: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          id: number;
+          metadata: NonNullable<Json>;
+          target_id: string | null;
+          target_table: string | null;
+          university_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          id?: never;
+          metadata?: NonNullable<Json>;
+          target_id?: string | null;
+          target_table?: string | null;
+          university_id?: string | null;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          id?: never;
+          metadata?: NonNullable<Json>;
+          target_id?: string | null;
+          target_table?: string | null;
+          university_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'audit_log_actor_id_fkey';
+            columns: ['actor_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'audit_log_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      permissions: {
+        Row: {
+          description: string;
+          grantable: boolean;
+          key: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          description: string;
+          grantable?: boolean;
+          key: string;
+        };
+        Update: {
+          description?: string;
+          grantable?: boolean;
+          key?: string;
+        };
         Relationships: [];
       };
       profiles: {
         Row: {
-          id: string;
-          university_id: string | null;
-          account_type: AccountType;
-          verification_status: VerificationStatus;
-          verified_at: Timestamp | null;
-          display_name: string;
-          username: string | null;
+          account_type: Database['public']['Enums']['account_type'];
           avatar_path: string | null;
           bio: string;
-          job_title: string | null;
+          created_at: string;
+          display_name: string;
           graduation_year: number | null;
-          created_at: Timestamp;
-          updated_at: Timestamp;
+          id: string;
+          job_title: string | null;
+          university_id: string | null;
+          updated_at: string;
+          username: string | null;
+          verification_status: Database['public']['Enums']['verification_status'];
+          verified_at: string | null;
         };
-        /** Profiles are created by a database trigger on sign-up; clients never insert. */
-        Insert: never;
-        /** Fields a user may edit on their own profile. Privileged fields are guarded in SQL. */
-        Update: {
-          university_id?: string | null;
-          display_name?: string;
-          username?: string | null;
+        ComputedFields: never;
+        Insert: {
+          account_type?: Database['public']['Enums']['account_type'];
           avatar_path?: string | null;
           bio?: string;
-          job_title?: string | null;
+          created_at?: string;
+          display_name?: string;
           graduation_year?: number | null;
+          id: string;
+          job_title?: string | null;
+          university_id?: string | null;
+          updated_at?: string;
+          username?: string | null;
+          verification_status?: Database['public']['Enums']['verification_status'];
+          verified_at?: string | null;
+        };
+        Update: {
+          account_type?: Database['public']['Enums']['account_type'];
+          avatar_path?: string | null;
+          bio?: string;
+          created_at?: string;
+          display_name?: string;
+          graduation_year?: number | null;
+          id?: string;
+          job_title?: string | null;
+          university_id?: string | null;
+          updated_at?: string;
+          username?: string | null;
+          verification_status?: Database['public']['Enums']['verification_status'];
+          verified_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'profiles_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      role_permissions: {
+        Row: {
+          permission: string;
+          role: Database['public']['Enums']['app_role'];
+        };
+        ComputedFields: never;
+        Insert: {
+          permission: string;
+          role: Database['public']['Enums']['app_role'];
+        };
+        Update: {
+          permission?: string;
+          role?: Database['public']['Enums']['app_role'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'role_permissions_permission_fkey';
+            columns: ['permission'];
+            isOneToOne: false;
+            referencedRelation: 'permissions';
+            referencedColumns: ['key'];
+          },
+        ];
+      };
+      universities: {
+        Row: {
+          city: string | null;
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          name: string;
+          short_name: string | null;
+          slug: string;
+          state: string | null;
+          timezone: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          city?: string | null;
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          short_name?: string | null;
+          slug: string;
+          state?: string | null;
+          timezone?: string;
+          updated_at?: string;
+        };
+        Update: {
+          city?: string | null;
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          short_name?: string | null;
+          slug?: string;
+          state?: string | null;
+          timezone?: string;
+          updated_at?: string;
         };
         Relationships: [];
       };
       university_admins: {
         Row: {
+          granted_at: string;
+          granted_by: string | null;
           id: string;
+          revoked_at: string | null;
+          revoked_by: string | null;
           university_id: string;
           user_id: string;
-          granted_by: string | null;
-          granted_at: Timestamp;
-          revoked_at: Timestamp | null;
-          revoked_by: string | null;
         };
-        Insert: { university_id: string; user_id: string; granted_by: string };
-        Update: { revoked_at?: Timestamp | null; revoked_by?: string | null };
-        Relationships: [];
+        ComputedFields: never;
+        Insert: {
+          granted_at?: string;
+          granted_by?: string | null;
+          id?: string;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          university_id: string;
+          user_id: string;
+        };
+        Update: {
+          granted_at?: string;
+          granted_by?: string | null;
+          id?: string;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          university_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'university_admins_granted_by_fkey';
+            columns: ['granted_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'university_admins_revoked_by_fkey';
+            columns: ['revoked_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'university_admins_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'university_admins_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
       };
-      permissions: {
-        Row: { key: string; description: string; grantable: boolean };
-        Insert: never;
-        Update: never;
-        Relationships: [];
-      };
-      role_permissions: {
-        Row: { role: AppRole; permission: string };
-        Insert: never;
-        Update: never;
-        Relationships: [];
+      university_email_domains: {
+        Row: {
+          created_at: string;
+          domain: string;
+          university_id: string;
+          verifies: Database['public']['Enums']['account_type'][];
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          domain: string;
+          university_id: string;
+          verifies?: Database['public']['Enums']['account_type'][];
+        };
+        Update: {
+          created_at?: string;
+          domain?: string;
+          university_id?: string;
+          verifies?: Database['public']['Enums']['account_type'][];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'university_email_domains_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       user_permission_grants: {
         Row: {
-          id: string;
-          user_id: string;
-          university_id: string;
-          permission: string;
+          expires_at: string | null;
+          granted_at: string;
           granted_by: string | null;
-          granted_at: Timestamp;
-          expires_at: Timestamp | null;
-          revoked_at: Timestamp | null;
-          revoked_by: string | null;
-        };
-        Insert: {
-          user_id: string;
-          university_id: string;
-          permission: string;
-          granted_by: string;
-          expires_at?: Timestamp | null;
-        };
-        Update: { revoked_at?: Timestamp | null; revoked_by?: string | null };
-        Relationships: [];
-      };
-      active_member_applications: {
-        Row: {
           id: string;
-          applicant_id: string;
+          permission: string;
+          revoked_at: string | null;
+          revoked_by: string | null;
           university_id: string;
-          organization_name: string;
-          organization_category: string;
-          applicant_role_title: string;
-          description: string;
-          contact_email: string | null;
-          status: ApplicationStatus;
-          reviewer_id: string | null;
-          reviewed_at: Timestamp | null;
-          review_notes: string | null;
-          created_at: Timestamp;
-          updated_at: Timestamp;
+          user_id: string;
         };
+        ComputedFields: never;
         Insert: {
-          applicant_id: string;
+          expires_at?: string | null;
+          granted_at?: string;
+          granted_by?: string | null;
+          id?: string;
+          permission: string;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
           university_id: string;
-          organization_name: string;
-          organization_category: string;
-          applicant_role_title: string;
-          description: string;
-          contact_email?: string | null;
+          user_id: string;
         };
         Update: {
-          organization_name?: string;
-          organization_category?: string;
-          applicant_role_title?: string;
-          description?: string;
-          contact_email?: string | null;
-          status?: 'pending' | 'withdrawn';
+          expires_at?: string | null;
+          granted_at?: string;
+          granted_by?: string | null;
+          id?: string;
+          permission?: string;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          university_id?: string;
+          user_id?: string;
         };
-        Relationships: [];
-      };
-      audit_log: {
-        Row: {
-          id: number;
-          university_id: string | null;
-          actor_id: string | null;
-          action: string;
-          target_table: string | null;
-          target_id: string | null;
-          metadata: Json;
-          created_at: Timestamp;
-        };
-        Insert: never;
-        Update: never;
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'user_permission_grants_granted_by_fkey';
+            columns: ['granted_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'user_permission_grants_permission_fkey';
+            columns: ['permission'];
+            isOneToOne: false;
+            referencedRelation: 'permissions';
+            referencedColumns: ['key'];
+          },
+          {
+            foreignKeyName: 'user_permission_grants_revoked_by_fkey';
+            columns: ['revoked_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'user_permission_grants_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'user_permission_grants_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
       };
     };
-    Views: Record<never, never>;
+    Views: {
+      [_ in never]: never;
+    };
     Functions: {
       my_permissions: {
         Args: Record<PropertyKey, never>;
-        Returns: { permission: string }[];
+        Returns: {
+          permission: string;
+        }[];
       };
       review_active_member_application: {
-        Args: { p_application_id: string; p_approve: boolean; p_notes?: string | null };
-        Returns: Database['public']['Tables']['active_member_applications']['Row'];
+        Args: { p_application_id: string; p_approve: boolean; p_notes?: string };
+        Returns: {
+          applicant_id: string;
+          applicant_role_title: string;
+          contact_email: string | null;
+          created_at: string;
+          description: string;
+          id: string;
+          organization_category: string;
+          organization_name: string;
+          review_notes: string | null;
+          reviewed_at: string | null;
+          reviewer_id: string | null;
+          status: Database['public']['Enums']['application_status'];
+          university_id: string;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'active_member_applications';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
     };
     Enums: {
-      account_type: AccountType;
-      app_role: AppRole;
-      verification_status: VerificationStatus;
-      application_status: ApplicationStatus;
+      account_type: 'student' | 'faculty' | 'staff' | 'active_member' | 'alumni' | 'active_alum';
+      app_role:
+        | 'student'
+        | 'faculty'
+        | 'staff'
+        | 'active_member'
+        | 'alumni'
+        | 'active_alum'
+        | 'university_admin';
+      application_status: 'pending' | 'approved' | 'rejected' | 'withdrawn';
+      verification_status: 'unverified' | 'pending' | 'verified' | 'rejected';
     };
-    CompositeTypes: Record<never, never>;
+    CompositeTypes: {
+      [_ in never]: never;
+    };
   };
-}
+};
 
-export type Tables<T extends keyof Database['public']['Tables']> =
-  Database['public']['Tables'][T]['Row'];
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, 'public'>];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    ? (DefaultSchema['Tables'] & DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema['Enums'] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
+    ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    keyof DefaultSchema['CompositeTypes'] | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
+    ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  public: {
+    Enums: {
+      account_type: ['student', 'faculty', 'staff', 'active_member', 'alumni', 'active_alum'],
+      app_role: [
+        'student',
+        'faculty',
+        'staff',
+        'active_member',
+        'alumni',
+        'active_alum',
+        'university_admin',
+      ],
+      application_status: ['pending', 'approved', 'rejected', 'withdrawn'],
+      verification_status: ['unverified', 'pending', 'verified', 'rejected'],
+    },
+  },
+} as const;
+
+export type AccountType = Database['public']['Enums']['account_type'];
+export type AppRole = Database['public']['Enums']['app_role'];
+export type VerificationStatus = Database['public']['Enums']['verification_status'];
+export type ApplicationStatus = Database['public']['Enums']['application_status'];
 
 export type Profile = Tables<'profiles'>;
 export type University = Tables<'universities'>;
