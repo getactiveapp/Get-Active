@@ -9,24 +9,16 @@ let mockProfile: Record<string, unknown> = {};
 const mockPermissions: { permission: string }[] = [];
 
 jest.mock('@/lib/supabase', () => {
-  const session = { user: { id: 'u1' }, access_token: 't', refresh_token: 'r' };
+  const { createMockDb, createSupabaseMock } = jest.requireActual<
+    typeof import('@/test-utils/supabase-mock')
+  >('@/test-utils/supabase-mock');
+  const db = createMockDb();
   return {
-    supabase: {
-      from: () => {
-        const chain = {
-          select: () => chain,
-          eq: () => chain,
-          order: () => Promise.resolve({ data: [], error: null }),
-          maybeSingle: () => Promise.resolve({ data: mockProfile, error: null }),
-        };
-        return chain;
-      },
+    supabase: createSupabaseMock(() => ({
+      ...db,
+      tables: { profiles: [mockProfile] },
       rpc: () => Promise.resolve({ data: mockPermissions, error: null }),
-      auth: {
-        getSession: () => Promise.resolve({ data: { session }, error: null }),
-        onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
-      },
-    },
+    })),
     startAuthAutoRefresh: () => () => undefined,
   };
 });

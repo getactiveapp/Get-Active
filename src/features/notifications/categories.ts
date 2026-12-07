@@ -1,0 +1,59 @@
+import type { NotificationCategory } from '@/types/database';
+
+export interface CategoryInfo {
+  category: NotificationCategory;
+  label: string;
+  description: string;
+  /** Account notifications can't be turned off (verification, role decisions). */
+  locked?: boolean;
+}
+
+/** Spec §32 notification types, in the order shown in settings. */
+export const NOTIFICATION_CATEGORIES: readonly CategoryInfo[] = [
+  {
+    category: 'account',
+    label: 'Account',
+    description: 'Verification and Active Member decisions. Always on.',
+    locked: true,
+  },
+  {
+    category: 'event_reminders',
+    label: 'Event reminders',
+    description: 'Before events you’re going to, and when they start.',
+  },
+  {
+    category: 'attendance',
+    label: 'Attendance',
+    description: 'When I’m Here is available and when your attendance is confirmed.',
+  },
+  {
+    category: 'event_changes',
+    label: 'Event changes',
+    description: 'Time, place or cancellation changes.',
+  },
+  {
+    category: 'posts',
+    label: 'Posts',
+    description: 'New posts from organizations, Faculty/Staff and Active Alum.',
+  },
+  {
+    category: 'shared_posts',
+    label: 'Shared posts',
+    description: 'When someone shares a post with campus.',
+  },
+  {
+    category: 'university_announcements',
+    label: 'University announcements',
+    description: 'Official announcements from your university.',
+  },
+  { category: 'hype_man', label: 'HYPE MAN', description: 'Recommendations from HYPE MAN.' },
+];
+
+/** Missing preference rows mean "on" (database default). */
+export function isCategoryEnabled(
+  category: NotificationCategory,
+  prefs: readonly { category: NotificationCategory; in_app_enabled: boolean }[],
+): boolean {
+  if (category === 'account') return true;
+  return prefs.find((p) => p.category === category)?.in_app_enabled ?? true;
+}

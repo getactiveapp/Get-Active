@@ -30,12 +30,12 @@ Config (src/config)                 ← validated env, app variant
 `Stack` whose `Stack.Protected` groups follow `resolveAccess()`
 (`src/features/auth/access.ts`):
 
-| Access     | When                                 | Screens                                                                                                            |
-| ---------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `auth`     | signed out                           | `(auth)`: `welcome`, `sign-up`, `sign-in`, `verify-email`, `forgot-password`, `auth-callback`                      |
-| `recovery` | signed in from a password-reset link | `update-password` only                                                                                             |
-| `account`  | signed in, profile not verified      | `account-status`, `update-password`                                                                                |
-| `app`      | verified member (or dev preview)     | `(tabs)`, `hype-man`, `edit-profile`, `active-member`, `review-accounts`, `review-applications`, `update-password` |
+| Access     | When                                 | Screens                                                                                                                                                                                             |
+| ---------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth`     | signed out                           | `(auth)`: `welcome`, `sign-up`, `sign-in`, `verify-email`, `forgot-password`, `auth-callback`                                                                                                       |
+| `recovery` | signed in from a password-reset link | `update-password` only                                                                                                                                                                              |
+| `account`  | signed in, profile not verified      | `account-status`, `update-password`                                                                                                                                                                 |
+| `app`      | verified member (or dev preview)     | `(tabs)`, `hype-man`, `edit-profile`, `active-member`, `review-accounts`, `review-applications`, `notifications`, `notification-settings`, `interests`, `search`, `members/[id]`, `update-password` |
 
 The native splash screen stays visible while the saved session and profile load, so
 users never see a flash of the wrong screen. See [AUTH_AND_ACCOUNTS.md](AUTH_AND_ACCOUNTS.md). Unknown routes go to `+not-found`.
@@ -149,24 +149,28 @@ Default permissions follow the spec:
 
 ### Verifying it
 
-`npm run test:db` runs about 100 assertions (`rls_test.sql`, `auth_test.sql`) covering anonymous access, role escalation,
+`npm run test:db` runs the assertions in `rls_test.sql`, `auth_test.sql` and `home_test.sql` covering anonymous access, role escalation,
 cross-university access, self-approval, audit log tampering, grant abuse and more
 (spec §56 "Security").
 
-## 6. Data model (Phases 1-2)
+## 6. Data model (Phases 1-3)
 
 ```
 auth.users 1─1 profiles ─┬─ universities ─┬─ university_email_rules
                          │                ├─ university_admins (user ↔ university)
                          │                └─ user_permission_grants
-                         └─ active_member_applications
+                         ├─ active_member_applications
+                         ├─ profile_interests ─ interests
+                         ├─ notifications (university_id, realtime)
+                         ├─ notification_preferences
+                         └─ storage: avatars/<university_id>/<user_id>/…
 permissions ─ role_permissions
 audit_log
 ```
 
 Later phases add events, registrations, attendance and geofences (with
 `university_id`), organizations, posts and interactions, Yard listings and moderation,
-notifications, HYPE MAN context, and subscriptions. Each new table gets RLS in the same
+HYPE MAN context, and subscriptions. Each new table gets RLS in the same
 migration that creates it, plus tests in `supabase/tests`.
 
 ## 7. Platform rules
@@ -192,3 +196,6 @@ migration that creates it, plus tests in `supabase/tests`.
 | 2026-12-07 | Faculty, Staff and Alumni verified by a University Admin                 | Email can't tell faculty from staff, and alumni have no campus email                |
 | 2026-12-07 | Active Member applications limited to Students                           | Approval replaces the account type; other types would lose their own permissions    |
 | 2026-12-07 | Account deletion as a SQL RPC instead of an Edge Function                | Same effect (deletes the Auth user, cascades), less infrastructure, fully tested    |
+| 2026-12-07 | Notifications are created only by SQL (`private.notify`)                 | Clients can't forge alerts; preferences are enforced in one place                   |
+| 2026-12-07 | `search_campus` as a checked SECURITY DEFINER RPC                        | Org names live on private applications; the function re-checks verified + campus    |
+| 2026-12-07 | Private `avatars` bucket with signed URLs, same-university read          | Spec §46 separates universities; public URLs would leak photos across campuses      |

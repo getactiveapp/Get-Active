@@ -12,13 +12,15 @@ type Settled<T> = { status: 'ready'; data: T } | { status: 'error'; message: str
 
 /**
  * Minimal async loader. `key` null means "don't run". State is derived from the
- * key so a new key immediately reads as loading (no setState in effects).
+ * key so a new key immediately reads as loading (no setState in effects), unless
+ * `keepPrevious` is set, in which case the last data stays up during a refresh.
  * Errors are logged and surfaced; nothing is swallowed.
  */
 export function useQuery<T>(
   key: string | null,
   load: () => Promise<T>,
   errorMessage: string,
+  options: { keepPrevious?: boolean } = {},
 ): QueryState<T> & { reload: () => void } {
   const [nonce, setNonce] = useState(0);
   const requestKey = key ? `${key}#${nonce}` : null;
@@ -48,7 +50,13 @@ export function useQuery<T>(
 
   let state: QueryState<T>;
   if (!requestKey) state = { status: 'idle' };
-  else if (!result || result.key !== requestKey) state = { status: 'loading' };
-  else state = result.state;
+  else if (!result) state = { status: 'loading' };
+  else if (result.key !== requestKey) {
+    // Optionally keep showing the last successful data while refreshing.
+    state =
+      options.keepPrevious && result.state.status === 'ready'
+        ? result.state
+        : { status: 'loading' };
+  } else state = result.state;
   return { ...state, reload };
 }

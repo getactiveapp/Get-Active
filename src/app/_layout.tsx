@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SessionProvider, resolveAccess, useSession, type ProfileGate } from '@/features/auth';
+import { NotificationsProvider } from '@/features/notifications';
 import { MyProfileProvider, useMyProfile } from '@/features/profile';
 import { ThemeProvider, useTheme } from '@/theme';
 
@@ -61,6 +62,17 @@ function RootNavigator() {
           name="review-applications"
           options={{ headerShown: true, title: 'Active Member applications' }}
         />
+        <Stack.Screen
+          name="notifications"
+          options={{ headerShown: true, title: 'Notifications' }}
+        />
+        <Stack.Screen
+          name="notification-settings"
+          options={{ headerShown: true, title: 'Notification settings' }}
+        />
+        <Stack.Screen name="interests" options={{ headerShown: true, title: 'Interests' }} />
+        <Stack.Screen name="search" options={{ headerShown: true, title: 'Search' }} />
+        <Stack.Screen name="members/[id]" options={{ headerShown: true, title: 'Profile' }} />
       </Stack.Protected>
       <Stack.Protected guard={access === 'account'}>
         <Stack.Screen name="account-status" />
@@ -84,7 +96,9 @@ export default function RootLayout() {
       <ThemeProvider>
         <SessionProvider>
           <MyProfileProvider>
-            <RootNavigator />
+            <NotificationsProvider>
+              <RootNavigator />
+            </NotificationsProvider>
           </MyProfileProvider>
         </SessionProvider>
       </ThemeProvider>

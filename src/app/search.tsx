@@ -1,0 +1,126 @@
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+
+import { Avatar } from '@/components/avatar';
+import {
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  LoadingState,
+  Notice,
+  Screen,
+  Text,
+} from '@/components/ui';
+import { authErrorMessage } from '@/features/auth';
+import { SEARCH_MIN_LENGTH, SEARCH_PAGE_SIZE, searchCampus } from '@/features/search';
+import { logger } from '@/lib/logger';
+import { useQuery } from '@/lib/use-query';
+import { useTheme } from '@/theme';
+import type { SearchResult } from '@/types/database';
+
+function useDebounced(value: string, ms: number): string {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(value), ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return debounced;
+}
+
+/** Spec §33. Active Members and organizations today; events, posts and The Yard join as they launch. */
+export default function SearchScreen() {
+  const { spacing } = useTheme();
+  const [text, setText] = useState('');
+  const query = useDebounced(text.trim(), 300);
+  const first = useQuery(
+    query.length >= SEARCH_MIN_LENGTH ? `search:${query}` : null,
+    () => searchCampus(query, 0),
+    'Search isn’t available right now. Try again.',
+  );
+  const [more, setMore] = useState<{ query: string; rows: SearchResult[]; done: boolean }>({
+    query: '',
+    rows: [],
+    done: false,
+  });
+  const [moreError, setMoreError] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  const extra = more.query === query ? more : { rows: [], done: false };
+  const rows = first.status === 'ready' ? [...first.data, ...extra.rows] : [];
+  const canLoadMore =
+    first.status === 'ready' && !extra.done && first.data.length === SEARCH_PAGE_SIZE;
+
+  async function loadMore() {
+    setLoadingMore(true);
+    setMoreError(null);
+    try {
+      const next = await searchCampus(query, rows.length);
+      setMore({ query, rows: [...extra.rows, ...next], done: next.length < SEARCH_PAGE_SIZE });
+    } catch (e) {
+      logger.warn('Search load more failed', e);
+      setMoreError(authErrorMessage(e));
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  return (
+    <Screen edges={['left', 'right']} keyboardAware>
+      <Input
+        label="Search your campus"
+        value={text}
+        onChangeText={setText}
+        placeholder="Active Members and organizations"
+        autoFocus
+        autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType="search"
+      />
+      {query.length < SEARCH_MIN_LENGTH ? (
+        <Text color="textMuted">
+          Search Active Members and their organizations at your university. Events, posts and The
+          Yard become searchable as they launch.
+        </Text>
+      ) : first.status === 'loading' || first.status === 'idle' ? (
+        <LoadingState message="Searching…" />
+      ) : first.status === 'error' ? (
+        <Notice tone="error" message={first.message} />
+      ) : rows.length === 0 ? (
+        <EmptyState
+          icon="search-outline"
+          title="No matches"
+          message={`Nothing at your campus matches “${query}”.`}
+        />
+      ) : (
+        <View style={{ gap: spacing.sm }}>
+          {rows.map((r) => (
+            <Card
+              key={`${r.kind}:${r.id}`}
+              onPress={() => router.push(`/members/${r.id}`)}
+              accessibilityLabel={`${r.title}, ${r.subtitle}`}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+                <Avatar path={r.avatar_path} name={r.title} size={44} />
+                <View style={{ flex: 1 }}>
+                  <Text variant="bodyStrong">{r.title}</Text>
+                  <Text color="textMuted">{r.subtitle}</Text>
+                </View>
+              </View>
+            </Card>
+          ))}
+          {moreError ? <Notice tone="error" message={moreError} /> : null}
+          {canLoadMore ? (
+            <Button
+              label="More results"
+              variant="ghost"
+              loading={loadingMore}
+              onPress={() => void loadMore()}
+            />
+          ) : null}
+        </View>
+      )}
+    </Screen>
+  );
+}
