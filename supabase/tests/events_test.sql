@@ -189,9 +189,9 @@ select test_helpers.expect_error(
   $$insert into public.event_registrations (event_id, user_id, university_id)
     values ('e0000000-0000-0000-0000-000000000001', auth.uid(), current_setting('test.csu')::uuid)$$,
   'members cannot register twice');
-update public.event_registrations set reminder_sent_at = now() where user_id = auth.uid();
+update public.event_registrations set created_at = now() - interval '9 days' where user_id = auth.uid();
 select test_helpers.expect(
-  (select reminder_sent_at is null from public.event_registrations where user_id = auth.uid()),
+  (select created_at = now() from public.event_registrations where user_id = auth.uid()),
   'members cannot edit registration bookkeeping');
 select test_helpers.reset_actor();
 
@@ -270,9 +270,13 @@ select test_helpers.reset_actor();
 -- ---------------------------------------------------------------------------
 update public.events set starts_at = now() + interval '30 minutes', ends_at = now() + interval '3 hours'
 where id = 'e0000000-0000-0000-0000-000000000001';
-insert into public.notification_preferences (user_id, category, in_app_enabled)
-values ('40000000-0000-0000-0000-000000000002', 'event_reminders', false);
-select test_helpers.expect(private.send_event_reminders(now()) = 2, 'reminders go to everyone registered');
+-- Registered well before the reminder moment.
+update public.event_registrations set created_at = now() - interval '2 days'
+where event_id = 'e0000000-0000-0000-0000-000000000001';
+insert into public.event_reminder_preferences (user_id, minutes_before)
+values ('40000000-0000-0000-0000-000000000002', '{}');
+select test_helpers.expect(private.send_event_reminders(now()) = 1,
+  'early reminders go to members who want them (default: 1 hour before)');
 select test_helpers.expect(
   (select count(*) = 1 from public.notifications
     where user_id = '40000000-0000-0000-0000-000000000001' and category = 'event_reminders'
@@ -281,20 +285,24 @@ select test_helpers.expect(
 select test_helpers.expect(
   not exists (select 1 from public.notifications
     where user_id = '40000000-0000-0000-0000-000000000002' and category = 'event_reminders'),
-  'reminders respect notification preferences');
+  'members who chose no early reminders get none');
 select test_helpers.expect(private.send_event_reminders(now()) = 0, 'reminders are sent once');
 select test_helpers.expect(private.send_event_reminders(now() + interval '31 minutes') = 2,
-  'an "is starting" notification goes out when the event starts');
+  'an "is starting" notification goes to everyone going when the event starts');
 select test_helpers.expect(
   (select count(*) = 1 from public.notifications
     where user_id = '40000000-0000-0000-0000-000000000001' and title = 'Hoops Night is starting'),
   'members get the event-start notification');
+select test_helpers.expect(
+  (select count(*) = 1 from public.notifications
+    where user_id = '40000000-0000-0000-0000-000000000002' and title = 'Hoops Night is starting'),
+  'the event-start notification can''t be turned off');
 select test_helpers.expect(private.send_event_reminders(now() + interval '32 minutes') = 0,
   'event-start notifications are sent once');
+delete from public.event_reminder_preferences;
 -- restore a future time for the rest of the tests
 update public.events set starts_at = now() + interval '2 days', ends_at = now() + interval '2 days 2 hours'
 where id = 'e0000000-0000-0000-0000-000000000001';
-update public.event_registrations set reminder_sent_at = null, start_notified_at = null;
 select test_helpers.expect(
   (select count(*) = 2 from public.notifications
     where user_id = '40000000-0000-0000-0000-000000000001' and category = 'event_changes'

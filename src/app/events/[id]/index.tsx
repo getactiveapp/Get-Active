@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { Alert, Linking, Platform, View } from 'react-native';
 
 import { EventImage } from '@/components/event-image';
+import { LinkedText } from '@/components/linked-text';
 import {
   Badge,
   Button,
@@ -38,20 +39,24 @@ import {
   useCampus,
 } from '@/features/events';
 import { loadInterestCatalog } from '@/features/interests';
+import { describeReminders, loadReminderTimes } from '@/features/notifications';
 import { usePermissions } from '@/features/rbac';
+import { linkHost } from '@/lib/links';
 import { logger } from '@/lib/logger';
 import { useQuery } from '@/lib/use-query';
 import { useTheme } from '@/theme';
 
 async function load(id: string, userId: string) {
-  const [event, registered, catalog] = await Promise.all([
+  const [event, registered, catalog, reminderTimes] = await Promise.all([
     getEvent(id),
     isRegistered(id, userId),
     loadInterestCatalog(),
+    loadReminderTimes(),
   ]);
   return {
     event,
     registered,
+    reminderTimes,
     tags: event ? catalog.filter((i) => event.tags.includes(i.key)) : [],
   };
 }
@@ -73,7 +78,7 @@ function Row({
 }
 
 export default function EventDetailsScreen() {
-  const { spacing } = useTheme();
+  const { colors, spacing } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const campus = useCampus();
   const { permissions } = usePermissions();
@@ -96,13 +101,13 @@ export default function EventDetailsScreen() {
       <ErrorState message={data.message} retry={{ label: 'Try again', onPress: data.reload }} />
     );
   }
-  const { event, registered, tags } = data.data;
+  const { event, registered, reminderTimes, tags } = data.data;
   if (!event || !userId) {
     return (
       <EmptyState
         icon="calendar-outline"
         title="Event not available"
-        message="It may be a draft, at another university, or removed."
+        message="It may be a draft, at another university, removed, or not open to your account type."
       />
     );
   }
@@ -209,7 +214,14 @@ export default function EventDetailsScreen() {
             <Notice
               tone="success"
               title="You’re going"
-              message="You’ll get a reminder an hour before it starts. Change this in Notification settings."
+              message={`We’ll remind you ${describeReminders(reminderTimes)}.`}
+            />
+            <Button
+              label="Reminder settings"
+              variant="ghost"
+              size="md"
+              fullWidth={false}
+              onPress={() => router.push('/notification-settings')}
             />
             <Button
               label="Can’t go anymore"
@@ -227,6 +239,28 @@ export default function EventDetailsScreen() {
             onPress={() => void run('Register', () => registerForEvent(ev, userId))}
           />
         ) : null
+      ) : null}
+
+      {ev.ticket_url && phase !== 'cancelled' && phase !== 'ended' ? (
+        <View style={{ gap: spacing.xs }}>
+          <Button
+            label="Get tickets"
+            variant="secondary"
+            accessibilityHint={`Opens ${linkHost(ev.ticket_url)} in your browser`}
+            leftIcon={<Ionicons name="open-outline" size={18} color={colors.onSecondary} />}
+            onPress={() => {
+              const url = ev.ticket_url ?? '';
+              void Linking.openURL(url).catch((e: unknown) => {
+                logger.warn('Opening the ticket link failed', e);
+                setError('We couldn’t open the ticket link on this phone.');
+              });
+            }}
+          />
+          <Text variant="caption" color="textMuted">
+            Tickets are sold by {linkHost(ev.ticket_url)}, an outside platform. Get Active doesn’t
+            handle payments or refunds.
+          </Text>
+        </View>
       ) : null}
 
       {phase !== 'draft' ? (
@@ -247,7 +281,9 @@ export default function EventDetailsScreen() {
       {ev.description ? (
         <View style={{ gap: spacing.xs }}>
           <Text variant="subheading">About</Text>
-          <Text>{ev.description}</Text>
+          <LinkedText onOpenError={() => setError('We couldn’t open that link on this phone.')}>
+            {ev.description}
+          </LinkedText>
         </View>
       ) : null}
       {tags.length ? (

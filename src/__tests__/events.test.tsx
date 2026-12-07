@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, screen } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
+import { Linking } from 'react-native';
 
 import type { MockDb } from '@/test-utils/supabase-mock';
 import { routes } from '@/test-utils/routes';
@@ -78,6 +79,8 @@ function event(overrides: Record<string, unknown> = {}) {
     capacity: null,
     registration_required: false,
     status: 'published',
+    host_kind: 'university',
+    ticket_url: null,
     going_count: 12,
     published_at: '',
     cancelled_at: null,
@@ -98,6 +101,7 @@ function setup(opts: {
   perms: string[];
   events?: unknown[];
   registered?: boolean;
+  reminderTimes?: number[];
 }) {
   const events = (opts.events ?? [event()]) as Record<string, unknown>[];
   rpc.mockReset();
@@ -124,6 +128,10 @@ function setup(opts: {
       profile_interests: [],
       notifications: [],
       events,
+      event_reminder_preferences: opts.reminderTimes
+        ? [{ user_id: opts.me.id, minutes_before: opts.reminderTimes, updated_at: '' }]
+        : [],
+      notification_preferences: [],
       event_registrations: opts.registered
         ? [{ event_id: event().id, user_id: opts.me.id, university_id: CSU, event: events[0] }]
         : [],
@@ -133,6 +141,7 @@ function setup(opts: {
 
 const ana = person('ana', 'student', 'Ana Student');
 const fay = person('fay', 'faculty', 'Fay Faculty');
+const mo = person('mo', 'active_member', 'Mo Promoter');
 
 describe('Events (Phase 4)', () => {
   beforeEach(() => {
@@ -267,5 +276,136 @@ describe('Events (Phase 4)', () => {
     expect(await screen.findByText('Upcoming')).toBeTruthy();
     expect(screen.getAllByText('Hoops Night').length).toBeGreaterThan(0);
     expect(screen.getByText('Choose your interests to get event recommendations.')).toBeTruthy();
+  });
+
+  it('shows a Get tickets button for outside ticket links, and tappable links in the description', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    setup({
+      me: ana,
+      perms: STUDENT_PERMS,
+      events: [
+        event({
+          ticket_url: 'https://posh.vip/e/fling',
+          description: 'Dress code and parking at https://csu.edu/rec.',
+        }),
+      ],
+    });
+    await renderRouter(routes, { initialUrl: `/events/${event().id}` });
+    await fireEvent.press(await screen.findByText('Get tickets'));
+    expect(open).toHaveBeenCalledWith('https://posh.vip/e/fling');
+    expect(
+      screen.getByText(
+        'Tickets are sold by posh.vip, an outside platform. Get Active doesn’t handle payments or refunds.',
+      ),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByText('https://csu.edu/rec'));
+    expect(open).toHaveBeenCalledWith('https://csu.edu/rec');
+    open.mockRestore();
+  });
+
+  it('hides Get tickets when there is no link or the event is over', async () => {
+    setup({
+      me: ana,
+      perms: STUDENT_PERMS,
+      events: [event({ ticket_url: 'https://posh.vip/e/fling', status: 'cancelled' })],
+    });
+    await renderRouter(routes, { initialUrl: `/events/${event().id}` });
+    expect(await screen.findByText('This event was cancelled')).toBeTruthy();
+    expect(screen.queryByText('Get tickets')).toBeNull();
+  });
+
+  it('tells members going which reminders they will get', async () => {
+    setup({ me: ana, perms: STUDENT_PERMS, registered: true, reminderTimes: [1440, 15] });
+    await renderRouter(routes, { initialUrl: `/events/${event().id}` });
+    expect(
+      await screen.findByText(
+        'We’ll remind you 1 day and 15 minutes before it starts, and when it starts.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('members pick their reminder times; the at-start reminder stays on', async () => {
+    setup({ me: ana, perms: STUDENT_PERMS });
+    await renderRouter(routes, { initialUrl: '/notification-settings' });
+    expect(await screen.findByText('Early reminders')).toBeTruthy();
+    const lockedSwitch = screen.getByLabelText('Event reminders');
+    expect(lockedSwitch.props.disabled === true || lockedSwitch.props.enabled === false).toBe(true);
+    expect(screen.getByLabelText('1 hour before').props.accessibilityState).toEqual(
+      expect.objectContaining({ checked: true }),
+    );
+    await fireEvent.press(screen.getByLabelText('1 day before'));
+    expect(mockDb.current?.writes).toContainEqual(
+      expect.objectContaining({
+        table: 'event_reminder_preferences',
+        op: 'upsert',
+        values: { user_id: 'ana', minutes_before: [1440, 60] },
+      }),
+    );
+    await fireEvent.press(screen.getByLabelText('1 hour before'));
+    await fireEvent.press(screen.getByLabelText('1 day before'));
+    expect(mockDb.current?.writes).toContainEqual(
+      expect.objectContaining({
+        table: 'event_reminder_preferences',
+        values: { user_id: 'ana', minutes_before: [] },
+      }),
+    );
+    expect(screen.getByText('Pick any, or none. You’ll hear when it starts.')).toBeTruthy();
+  });
+
+  it('Active Members are told alumni won’t see their event, and can add a ticket link', async () => {
+    setup({ me: mo, perms: FACULTY_PERMS, events: [] });
+    await renderRouter(routes, { initialUrl: '/events/new' });
+    expect(
+      await screen.findByText(
+        'Students, Faculty and Staff can see this event. Alumni only see events from Faculty, Staff and University Admins.',
+      ),
+    ).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Title'), 'Spring Fling');
+    await fireEvent.press(screen.getByLabelText('Lifestyle'));
+    await fireEvent.press(screen.getByLabelText('Starts'));
+    await fireEvent.changeText(screen.getByLabelText('Location'), 'Warehouse');
+    await fireEvent.changeText(screen.getByLabelText('Ticket link (optional)'), 'posh.vip/e/x');
+    await fireEvent.press(screen.getByText('Publish event'));
+    expect(screen.getByText('Use the full link, starting with https://')).toBeTruthy();
+    await fireEvent.changeText(
+      screen.getByLabelText('Ticket link (optional)'),
+      'https://posh.vip/e/fling',
+    );
+    await fireEvent.press(screen.getByText('Publish event'));
+    const insert = mockDb.current?.writes.find((w) => w.table === 'events' && w.op === 'insert');
+    expect(insert?.values).toEqual(
+      expect.objectContaining({ title: 'Spring Fling', ticket_url: 'https://posh.vip/e/fling' }),
+    );
+  });
+
+  it('Faculty are told everyone, including alumni, can see their event', async () => {
+    setup({ me: fay, perms: FACULTY_PERMS, events: [] });
+    await renderRouter(routes, { initialUrl: '/events/new' });
+    expect(
+      await screen.findByText('Everyone at your university can see this event, including alumni.'),
+    ).toBeTruthy();
+  });
+
+  it('Home lists Popular events only at 100 or more going', async () => {
+    setup({
+      me: ana,
+      perms: STUDENT_PERMS,
+      events: [
+        event({ id: 'e-big', title: 'Homecoming', going_count: 150 }),
+        event({ id: 'e-small', title: 'Study Jam', going_count: 99 }),
+      ],
+    });
+    await renderRouter(routes, { initialUrl: '/' });
+    expect((await screen.findAllByText('Popular')).length).toBeGreaterThan(0);
+    // Upcoming lists both; Popular adds a second Homecoming card only.
+    expect(screen.getAllByText('Homecoming')).toHaveLength(2);
+    expect(screen.getAllByText('Study Jam')).toHaveLength(1);
+  });
+
+  it('Home has no Popular section when nothing reaches 100 going', async () => {
+    setup({ me: ana, perms: STUDENT_PERMS });
+    await renderRouter(routes, { initialUrl: '/' });
+    expect(await screen.findByText('Upcoming')).toBeTruthy();
+    expect(screen.queryByText('Popular')).toBeNull();
   });
 });

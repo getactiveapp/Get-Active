@@ -75,6 +75,7 @@ export default function EditEventScreen() {
         existing={existing}
         interests={interests}
         timeZone={campus.timeZone}
+        hostKind={event.host_kind}
         saving={saving}
         error={error}
         onSubmit={(s) => void submit(s)}

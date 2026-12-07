@@ -144,8 +144,6 @@ export type Database = {
         Row: {
           created_at: string;
           event_id: string;
-          reminder_sent_at: string | null;
-          start_notified_at: string | null;
           university_id: string;
           user_id: string;
         };
@@ -153,16 +151,12 @@ export type Database = {
         Insert: {
           created_at?: string;
           event_id: string;
-          reminder_sent_at?: string | null;
-          start_notified_at?: string | null;
           university_id: string;
           user_id: string;
         };
         Update: {
           created_at?: string;
           event_id?: string;
-          reminder_sent_at?: string | null;
-          start_notified_at?: string | null;
           university_id?: string;
           user_id?: string;
         };
@@ -190,6 +184,33 @@ export type Database = {
           },
         ];
       };
+      event_reminder_preferences: {
+        Row: {
+          minutes_before: number[];
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          minutes_before?: number[];
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          minutes_before?: number[];
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'event_reminder_preferences_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       events: {
         Row: {
           cancellation_reason: string | null;
@@ -201,6 +222,7 @@ export type Database = {
           description: string;
           ends_at: string;
           going_count: number;
+          host_kind: Database['public']['Enums']['event_host_kind'];
           host_name: string;
           id: string;
           image_path: string | null;
@@ -208,9 +230,11 @@ export type Database = {
           location_name: string;
           published_at: string | null;
           registration_required: boolean;
+          rescheduled_at: string | null;
           starts_at: string;
           status: Database['public']['Enums']['event_status'];
           tags: string[];
+          ticket_url: string | null;
           title: string;
           university_id: string;
           updated_at: string;
@@ -226,6 +250,7 @@ export type Database = {
           description?: string;
           ends_at: string;
           going_count?: number;
+          host_kind?: Database['public']['Enums']['event_host_kind'];
           host_name?: string;
           id?: string;
           image_path?: string | null;
@@ -233,9 +258,11 @@ export type Database = {
           location_name: string;
           published_at?: string | null;
           registration_required?: boolean;
+          rescheduled_at?: string | null;
           starts_at: string;
           status?: Database['public']['Enums']['event_status'];
           tags?: string[];
+          ticket_url?: string | null;
           title: string;
           university_id: string;
           updated_at?: string;
@@ -250,6 +277,7 @@ export type Database = {
           description?: string;
           ends_at?: string;
           going_count?: number;
+          host_kind?: Database['public']['Enums']['event_host_kind'];
           host_name?: string;
           id?: string;
           image_path?: string | null;
@@ -257,9 +285,11 @@ export type Database = {
           location_name?: string;
           published_at?: string | null;
           registration_required?: boolean;
+          rescheduled_at?: string | null;
           starts_at?: string;
           status?: Database['public']['Enums']['event_status'];
           tags?: string[];
+          ticket_url?: string | null;
           title?: string;
           university_id?: string;
           updated_at?: string;
@@ -802,6 +832,7 @@ export type Database = {
           description: string;
           ends_at: string;
           going_count: number;
+          host_kind: Database['public']['Enums']['event_host_kind'];
           host_name: string;
           id: string;
           image_path: string | null;
@@ -809,9 +840,11 @@ export type Database = {
           location_name: string;
           published_at: string | null;
           registration_required: boolean;
+          rescheduled_at: string | null;
           starts_at: string;
           status: Database['public']['Enums']['event_status'];
           tags: string[];
+          ticket_url: string | null;
           title: string;
           university_id: string;
           updated_at: string;
@@ -903,6 +936,7 @@ export type Database = {
           description: string;
           ends_at: string;
           going_count: number;
+          host_kind: Database['public']['Enums']['event_host_kind'];
           host_name: string;
           id: string;
           image_path: string | null;
@@ -910,9 +944,11 @@ export type Database = {
           location_name: string;
           published_at: string | null;
           registration_required: boolean;
+          rescheduled_at: string | null;
           starts_at: string;
           status: Database['public']['Enums']['event_status'];
           tags: string[];
+          ticket_url: string | null;
           title: string;
           university_id: string;
           updated_at: string;
@@ -936,6 +972,7 @@ export type Database = {
         | 'active_alum'
         | 'university_admin';
       application_status: 'pending' | 'approved' | 'rejected' | 'withdrawn';
+      event_host_kind: 'university' | 'member';
       event_status: 'draft' | 'published' | 'cancelled';
       notification_category:
         | 'account'
@@ -1079,6 +1116,7 @@ export const Constants = {
         'university_admin',
       ],
       application_status: ['pending', 'approved', 'rejected', 'withdrawn'],
+      event_host_kind: ['university', 'member'],
       event_status: ['draft', 'published', 'cancelled'],
       notification_category: [
         'account',
@@ -1112,3 +1150,5 @@ export type SearchResult = Database['public']['Functions']['search_campus']['Ret
 export type EventStatus = Database['public']['Enums']['event_status'];
 export type Event = Tables<'events'>;
 export type EventRegistration = Tables<'event_registrations'>;
+export type EventHostKind = Database['public']['Enums']['event_host_kind'];
+export type EventReminderPreference = Tables<'event_reminder_preferences'>;

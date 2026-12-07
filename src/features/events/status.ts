@@ -1,7 +1,7 @@
-import type { Event } from '@/types/database';
+import type { AccountType, Event, EventHostKind } from '@/types/database';
 
-/** Going count at which an event is labeled "Popular". */
-export const POPULAR_THRESHOLD = 25;
+/** Going count at which an event is labeled "Popular" (Jalen: 100 or more going). */
+export const POPULAR_THRESHOLD = 100;
 
 export type EventPhase = 'draft' | 'cancelled' | 'ended' | 'live' | 'upcoming';
 
@@ -38,4 +38,25 @@ export function isPopular(event: Pick<Event, 'going_count'>): boolean {
 /** Label for the RSVP button: "Register" when the host requires it, otherwise "I'm Going". */
 export function rsvpLabel(event: Pick<Event, 'registration_required'>): string {
   return event.registration_required ? 'Register' : 'I’m Going';
+}
+
+/**
+ * Who an event is for. The database decides this when the event is created
+ * (migration 1400); this only predicts it so the form can say so up front.
+ * University Admins, Faculty and Staff make school events; everyone else makes
+ * member events.
+ */
+export function expectedHostKind(
+  accountType: AccountType | null | undefined,
+  isUniversityAdmin: boolean,
+): EventHostKind {
+  return isUniversityAdmin || accountType === 'faculty' || accountType === 'staff'
+    ? 'university'
+    : 'member';
+}
+
+export function audienceText(kind: EventHostKind): string {
+  return kind === 'university'
+    ? 'Everyone at your university can see this event, including alumni.'
+    : 'Students, Faculty and Staff can see this event. Alumni only see events from Faculty, Staff and University Admins.';
 }

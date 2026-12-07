@@ -5,7 +5,8 @@ built from one shared React Native + Expo codebase. The full product spec lives 
 Get Active team. This repository follows its locked stack and 15-phase roadmap.
 
 > **Status: Phase 4, Events.** Event discovery, search and filters, details, Register /
-> I'm Going, sharing, reminders and event-change notifications, plus event creation and
+> I'm Going, sharing, outside ticket links, reminders at times each member picks, the
+> alumni visibility rule and event-change notifications, plus event creation and
 > management for authorized creators, are built on Phases 1-3 (accounts and verification,
 > personalized Home, notifications, interests, campus search and profile photos). Screens
 > that belong to later phases show clear empty states. There is no fake data. See
@@ -93,7 +94,7 @@ npx supabase db push            # apply migrations to the linked DEV project
 npx supabase gen types typescript --linked --schema public > src/types/database.ts
 ```
 
-`npm run test:db` runs the migrations, [`supabase/tests/rls_test.sql`](supabase/tests/rls_test.sql), [`supabase/tests/auth_test.sql`](supabase/tests/auth_test.sql), [`supabase/tests/home_test.sql`](supabase/tests/home_test.sql) and [`supabase/tests/events_test.sql`](supabase/tests/events_test.sql)
+`npm run test:db` runs the migrations, [`supabase/tests/rls_test.sql`](supabase/tests/rls_test.sql), [`supabase/tests/auth_test.sql`](supabase/tests/auth_test.sql), [`supabase/tests/home_test.sql`](supabase/tests/home_test.sql) , [`supabase/tests/events_test.sql`](supabase/tests/events_test.sql) and [`supabase/tests/events_followup_test.sql`](supabase/tests/events_followup_test.sql)
 against plain PostgreSQL 15+ (set `PGHOST`/`PGPORT`/`PGUSER`). It uses a small shim for the
 Supabase `auth` schema and roles, so it needs no Docker.
 

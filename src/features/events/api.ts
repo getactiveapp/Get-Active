@@ -120,6 +120,7 @@ export type EventFields = Pick<
   | 'location_address'
   | 'capacity'
   | 'registration_required'
+  | 'ticket_url'
 >;
 
 export async function createEvent(

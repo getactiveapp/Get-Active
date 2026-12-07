@@ -9,16 +9,18 @@ export interface ChipProps {
   onPress: () => void;
   /** Radio for single-choice filters, checkbox for multi-select. */
   role?: 'radio' | 'checkbox';
+  disabled?: boolean;
 }
 
-export function Chip({ label, selected, onPress, role = 'checkbox' }: ChipProps) {
+export function Chip({ label, selected, onPress, role = 'checkbox', disabled = false }: ChipProps) {
   const { colors, radius, spacing, palette } = useTheme();
   return (
     <Pressable
       accessibilityRole={role}
-      accessibilityState={{ checked: selected, selected }}
+      accessibilityState={{ checked: selected, selected, disabled }}
       accessibilityLabel={label}
       onPress={onPress}
+      disabled={disabled}
       style={({ pressed }) => ({
         paddingHorizontal: spacing.md,
         paddingVertical: spacing.sm,
@@ -28,6 +30,7 @@ export function Chip({ label, selected, onPress, role = 'checkbox' }: ChipProps)
         borderWidth: 1.5,
         borderColor: selected ? colors.primary : colors.border,
         backgroundColor: selected ? colors.primary : pressed ? colors.surfaceAlt : colors.surface,
+        opacity: disabled ? 0.6 : 1,
       })}
     >
       <Text variant="bodyStrong" style={selected ? { color: palette.neutral[0] } : undefined}>

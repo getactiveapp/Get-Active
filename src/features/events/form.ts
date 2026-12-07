@@ -2,7 +2,7 @@ import type { Event } from '@/types/database';
 
 import type { EventCategory, EventFields } from './api';
 
-/** Mirrors the database checks in migration 1100 so people see problems before saving. */
+/** Mirrors the database checks (migrations 1100 and 1400) so people see problems before saving. */
 export const EVENT_LIMITS = {
   titleMin: 3,
   titleMax: 120,
@@ -14,7 +14,15 @@ export const EVENT_LIMITS = {
   capacityMax: 100000,
   maxLengthDays: 14,
   cancellationReasonMax: 300,
+  ticketUrlMax: 500,
 } as const;
+
+/** Same rule as the database: a full https:// address with a real domain. */
+const TICKET_URL_PATTERN = /^https:\/\/[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:[0-9]{1,5})?([/?#]\S*)?$/;
+
+export function isValidTicketUrl(value: string): boolean {
+  return value.length <= EVENT_LIMITS.ticketUrlMax && TICKET_URL_PATTERN.test(value);
+}
 
 export interface EventFormValues {
   title: string;
@@ -27,6 +35,7 @@ export interface EventFormValues {
   locationAddress: string;
   capacity: string;
   registrationRequired: boolean;
+  ticketUrl: string;
 }
 
 export type EventFormErrors = Partial<Record<keyof EventFormValues, string>>;
@@ -43,6 +52,7 @@ export function emptyEventForm(): EventFormValues {
     locationAddress: '',
     capacity: '',
     registrationRequired: false,
+    ticketUrl: '',
   };
 }
 
@@ -58,6 +68,7 @@ export function eventToForm(event: Event): EventFormValues {
     locationAddress: event.location_address ?? '',
     capacity: event.capacity === null ? '' : String(event.capacity),
     registrationRequired: event.registration_required,
+    ticketUrl: event.ticket_url ?? '',
   };
 }
 
@@ -120,6 +131,14 @@ export function validateEventForm(
     }
   }
 
+  const ticketUrl = values.ticketUrl.trim();
+  if (ticketUrl && !isValidTicketUrl(ticketUrl)) {
+    errors.ticketUrl =
+      ticketUrl.length > EVENT_LIMITS.ticketUrlMax
+        ? `Keep it under ${EVENT_LIMITS.ticketUrlMax} characters.`
+        : 'Use the full link, starting with https://';
+  }
+
   if (Object.keys(errors).length > 0 || !startsAt || !endsAt || !values.category) {
     return { errors, fields: null };
   }
@@ -136,6 +155,7 @@ export function validateEventForm(
       location_address: values.locationAddress.trim() || null,
       capacity,
       registration_required: values.registrationRequired,
+      ticket_url: ticketUrl || null,
     },
   };
 }

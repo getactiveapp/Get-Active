@@ -1,4 +1,5 @@
 import { recommendedEvents, searchEvents } from '@/features/events/api';
+import { isPopular } from '@/features/events/status';
 import { loadInterestCatalog, loadMemberInterests } from '@/features/interests';
 import { listNotifications } from '@/features/notifications';
 import { supabase } from '@/lib/supabase';
@@ -38,7 +39,8 @@ async function loadHome(userId: string, universityId: string | null): Promise<Ho
     recentNotifications: notifications,
     upcomingEvents: upcoming,
     recommendedEvents: recommended,
-    popularEvents: popular.filter((e) => e.going_count > 0),
+    // Spec §19 popularity: only events at the Popular threshold (100+ going).
+    popularEvents: popular.filter(isPopular),
   };
 }
 

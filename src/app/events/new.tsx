@@ -5,7 +5,7 @@ import { Alert } from 'react-native';
 import { EventForm, type EventFormSubmit } from '@/components/event-form';
 import { EmptyState, ErrorState, LoadingState, Screen } from '@/components/ui';
 import { authErrorMessage } from '@/features/auth';
-import { emptyEventForm, saveEvent, useCampus } from '@/features/events';
+import { emptyEventForm, expectedHostKind, saveEvent, useCampus } from '@/features/events';
 import { loadInterestCatalog } from '@/features/interests';
 import { usePermissions } from '@/features/rbac';
 import { logger } from '@/lib/logger';
@@ -67,6 +67,10 @@ export default function NewEventScreen() {
         initial={emptyEventForm()}
         interests={interests.data}
         timeZone={campus.timeZone}
+        hostKind={expectedHostKind(
+          profile.account_type,
+          permissions.permissions.has('events.manage_any'),
+        )}
         saving={saving}
         error={error}
         onSubmit={(s) => void submit(s)}

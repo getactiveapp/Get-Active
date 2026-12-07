@@ -8,6 +8,7 @@ import { Button, Input, Notice, Text } from '@/components/ui';
 import {
   EVENT_CATEGORIES,
   EVENT_LIMITS,
+  audienceText,
   validateEventForm,
   type EventFields,
   type EventFormErrors,
@@ -16,7 +17,7 @@ import {
 import { PhotoPermissionError, pickPhoto } from '@/features/profile';
 import { logger } from '@/lib/logger';
 import { useTheme } from '@/theme';
-import type { Event, Interest } from '@/types/database';
+import type { Event, EventHostKind, Interest } from '@/types/database';
 
 export interface EventFormSubmit {
   fields: EventFields;
@@ -32,6 +33,8 @@ export interface EventFormProps {
   existing?: Event;
   interests: Interest[];
   timeZone: string;
+  /** Who will be able to see the event (alumni rule). */
+  hostKind: EventHostKind;
   saving: boolean;
   error: string | null;
   onSubmit: (submit: EventFormSubmit) => void;
@@ -48,6 +51,7 @@ export function EventForm({
   existing,
   interests,
   timeZone,
+  hostKind,
   saving,
   error,
   onSubmit,
@@ -262,7 +266,20 @@ export function EventForm({
           trackColor={{ true: colors.primary, false: colors.border }}
         />
       </View>
+      <Input
+        label="Ticket link (optional)"
+        value={values.ticketUrl}
+        onChangeText={(t) => set('ticketUrl', t)}
+        placeholder="https://"
+        keyboardType="url"
+        autoCapitalize="none"
+        autoCorrect={false}
+        maxLength={EVENT_LIMITS.ticketUrlMax}
+        error={errors.ticketUrl}
+        hint="Selling tickets on Posh, Eventbrite or another site? Paste the link. Get Active doesn’t handle payments."
+      />
 
+      <Notice message={audienceText(hostKind)} />
       {status === 'published' ? (
         <Notice message="People going are notified when you change the time or place." />
       ) : null}

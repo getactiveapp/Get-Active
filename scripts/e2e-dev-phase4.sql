@@ -14,7 +14,11 @@ begin
     ('e2e00000-0000-4000-8000-00000000000f'::uuid, 'e2e-fay@centralstate.edu',
      jsonb_build_object('account_type','faculty','display_name','E2E Fay','job_title','Professor','university_id',csu)),
     ('e2e00000-0000-4000-8000-0000000000ad'::uuid, 'e2e-dean@centralstate.edu',
-     jsonb_build_object('account_type','staff','display_name','E2E Dean','job_title','Dean of Students','university_id',csu))
+     jsonb_build_object('account_type','staff','display_name','E2E Dean','job_title','Dean of Students','university_id',csu)),
+    ('e2e00000-0000-4000-8000-0000000000a0'::uuid, 'e2e-mo.csu@centralstate.edu',
+     jsonb_build_object('account_type','student','display_name','E2E Mo Promoter','university_id',csu)),
+    ('e2e00000-0000-4000-8000-0000000000a1'::uuid, 'e2e-al@example.com',
+     jsonb_build_object('account_type','alumni','display_name','E2E Al Alumni','graduation_year','2015','university_id',csu))
   ) v(id, email, meta) loop
     insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
       raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -27,7 +31,11 @@ begin
       jsonb_build_object('sub', r.id::text, 'email', r.email, 'email_verified', true), 'email', now(), now(), now());
   end loop;
   update public.profiles set verification_status = 'verified', verified_at = now()
-  where id in ('e2e00000-0000-4000-8000-00000000000f', 'e2e00000-0000-4000-8000-0000000000ad');
+  where id in ('e2e00000-0000-4000-8000-00000000000f', 'e2e00000-0000-4000-8000-0000000000ad',
+               'e2e00000-0000-4000-8000-0000000000a0', 'e2e00000-0000-4000-8000-0000000000a1');
+  -- Mo stands in for an approved Active Member (party promoter).
+  update public.profiles set account_type = 'active_member'
+  where id = 'e2e00000-0000-4000-8000-0000000000a0';
   insert into public.university_admins (university_id, user_id)
   values (csu, 'e2e00000-0000-4000-8000-0000000000ad');
 end $$;
@@ -36,4 +44,5 @@ end $$;
 -- delete from public.audit_log
 --   where actor_id::text like 'e2e00000-%' or target_id like 'e2e00000-%'
 --      or metadata ->> 'user_id' like 'e2e00000-%' or metadata ->> 'created_by' like 'e2e00000-%';
--- delete from auth.users where id::text like 'e2e00000-%';  -- cascades to profiles, events, registrations, notifications
+-- delete from auth.users where id::text like 'e2e00000-%';  -- cascades to profiles, events, registrations,
+--   notifications, reminder times and the reminder ledger

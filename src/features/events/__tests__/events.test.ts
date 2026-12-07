@@ -1,7 +1,12 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
 import {
+  POPULAR_THRESHOLD,
+  audienceText,
   dateWindowRange,
+  expectedHostKind,
+  isPopular,
+  isValidTicketUrl,
   emptyEventForm,
   eventPhase,
   formatEventWhen,
@@ -17,7 +22,9 @@ import {
   wallTimeIn,
   type EventFormValues,
 } from '@/features/events';
+import { describeReminders, normalizeReminderTimes } from '@/features/notifications/reminders';
 import { notificationHref } from '@/features/notifications/routes';
+import { linkHost, splitLinks } from '@/lib/links';
 
 // The real scheme comes from app.config.ts at build time (getactive / getactive-dev).
 jest.mock('expo-linking', () => ({
@@ -110,6 +117,23 @@ describe('event status and popularity', () => {
     expect(spotsLeft({ capacity: null, going_count: 4 })).toBeNull();
   });
 
+  it('calls an event Popular at 100 or more going', () => {
+    expect(POPULAR_THRESHOLD).toBe(100);
+    expect(isPopular({ going_count: 99 })).toBe(false);
+    expect(isPopular({ going_count: 100 })).toBe(true);
+    expect(isPopular(event)).toBe(false);
+  });
+
+  it('says who can see an event (alumni rule)', () => {
+    expect(expectedHostKind('faculty', false)).toBe('university');
+    expect(expectedHostKind('staff', false)).toBe('university');
+    expect(expectedHostKind('student', true)).toBe('university');
+    expect(expectedHostKind('active_member', false)).toBe('member');
+    expect(expectedHostKind('active_alum', false)).toBe('member');
+    expect(audienceText('university')).toContain('including alumni');
+    expect(audienceText('member')).toContain('Alumni only see events from Faculty, Staff');
+  });
+
   it('labels the RSVP button', () => {
     expect(rsvpLabel({ registration_required: true })).toBe('Register');
     expect(rsvpLabel({ registration_required: false })).toBe('I’m Going');
@@ -170,6 +194,7 @@ describe('event form validation', () => {
       location_address: null,
       capacity: 30,
       registration_required: false,
+      ticket_url: null,
     });
   });
 
@@ -215,5 +240,69 @@ describe('event form validation', () => {
         existing: { starts_at: started.toISOString(), going_count: 0 },
       }).errors.startsAt,
     ).toBeUndefined();
+  });
+});
+
+describe('ticket links and description links', () => {
+  it('accepts only full https links up to 500 characters', () => {
+    expect(isValidTicketUrl('https://posh.vip/e/spring-fling?ref=ga')).toBe(true);
+    expect(isValidTicketUrl('https://www.eventbrite.com/e/123')).toBe(true);
+    expect(isValidTicketUrl('http://posh.vip/e/x')).toBe(false);
+    expect(isValidTicketUrl('javascript:alert(1)')).toBe(false);
+    expect(isValidTicketUrl('https://localhost')).toBe(false);
+    expect(isValidTicketUrl('posh.vip/e/x')).toBe(false);
+    expect(isValidTicketUrl(`https://eventbrite.com/${'a'.repeat(500)}`)).toBe(false);
+  });
+
+  it('validates the ticket link in the form and stores it trimmed', () => {
+    const base: EventFormValues = {
+      ...emptyEventForm(),
+      title: 'Spring Fling',
+      category: 'lifestyle',
+      startsAt: new Date('2026-12-10T00:00:00Z'),
+      endsAt: new Date('2026-12-10T02:00:00Z'),
+      locationName: 'Warehouse',
+    };
+    const now = new Date('2026-12-07T19:00:00Z');
+    expect(
+      validateEventForm({ ...base, ticketUrl: ' https://posh.vip/e/fling ' }, { now }).fields
+        ?.ticket_url,
+    ).toBe('https://posh.vip/e/fling');
+    expect(validateEventForm({ ...base, ticketUrl: 'posh.vip' }, { now }).errors.ticketUrl).toBe(
+      'Use the full link, starting with https://',
+    );
+    expect(validateEventForm({ ...base, ticketUrl: '' }, { now }).fields?.ticket_url).toBeNull();
+  });
+
+  it('finds web links in text', () => {
+    expect(
+      splitLinks('Tickets at https://posh.vip/e/fling. See www.csu.edu/rec, or call.'),
+    ).toEqual([
+      { text: 'Tickets at ' },
+      { text: 'https://posh.vip/e/fling', url: 'https://posh.vip/e/fling' },
+      { text: '. See ' },
+      { text: 'www.csu.edu/rec', url: 'https://www.csu.edu/rec' },
+      { text: ', or call.' },
+    ]);
+    expect(splitLinks('No links here')).toEqual([{ text: 'No links here' }]);
+    expect(splitLinks('javascript:alert(1) ftp://x.y')).toEqual([
+      { text: 'javascript:alert(1) ftp://x.y' },
+    ]);
+    expect(linkHost('https://www.Eventbrite.com/e/1')).toBe('eventbrite.com');
+  });
+});
+
+describe('reminder times', () => {
+  it('keeps only offered times, longest first', () => {
+    expect(normalizeReminderTimes([15, 60, 1440, 60, 30])).toEqual([1440, 60, 15]);
+    expect(normalizeReminderTimes([])).toEqual([]);
+  });
+
+  it('describes what you will hear', () => {
+    expect(describeReminders([60])).toBe('1 hour before it starts, and when it starts');
+    expect(describeReminders([15, 1440, 60])).toBe(
+      '1 day, 1 hour and 15 minutes before it starts, and when it starts',
+    );
+    expect(describeReminders([])).toBe('when it starts');
   });
 });
