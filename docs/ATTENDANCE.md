@@ -78,3 +78,13 @@ notifications), §31/§56 (attendance manipulation). Migrations
   `node --env-file=.env scripts/e2e-dev-phase5.mjs`, then its teardown block.
 - Background and app-closed geofencing from the spec's test list aren't applicable to this
   build: I'm Here is foreground-only by design (see open questions).
+
+## Open questions for Jalen
+
+1. Background / app-closed geofencing (auto “you’ve arrived” alerts) needs “Always” location permission. Spec §56 lists Background and App closed. Is foreground-only OK for Phase 5, or should those come later?
+2. Should Alumni / Active Alum be able to check in? Spec §13 doesn’t mention I’m Here for Alumni, and Active Alum’s §14 only mentions tracking attendance for _their_ events. Today they can RSVP to school events but don’t get I’m Here.
+3. Defaults: radius 100 m, opens 15 min before, closes at the end, accuracy ≤ 100 m, 10 tries per event per 10 minutes / 30 per hour. OK?
+4. Manual host check-in for a member whose phone has no GPS? Not built.
+5. Should hosts (not only University Admins) be able to remove a check-in?
+6. Campus-wide geofences (university boundaries) for The Yard and safety are for later phases. Confirm they’re out of scope now.
+7. A map pin picker or address → coordinates would need a maps/geocoding service (an API key). Not built; hosts use their current location at the venue instead.

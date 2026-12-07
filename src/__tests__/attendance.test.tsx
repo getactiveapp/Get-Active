@@ -30,6 +30,8 @@ const mockLocation = {
     accuracy: number | null;
   },
   mocked: false,
+  watchFails: false,
+  currentFails: false,
 };
 
 jest.mock('expo-location', () => {
@@ -57,8 +59,15 @@ jest.mock('expo-location', () => {
       });
     },
     hasServicesEnabledAsync: () => Promise.resolve(true),
-    getCurrentPositionAsync: () => Promise.resolve(pos()),
+    getCurrentPositionAsync: () =>
+      mockLocation.currentFails
+        ? Promise.reject(new Error('Location request failed due to unsatisfied device settings'))
+        : Promise.resolve(pos()),
     watchPositionAsync: (_opts: unknown, cb: (p: ReturnType<typeof pos>) => void) => {
+      if (mockLocation.watchFails)
+        return Promise.reject(
+          new Error('Location request failed due to unsatisfied device settings'),
+        );
       cb(pos());
       return Promise.resolve({ remove: () => undefined });
     },
@@ -244,6 +253,8 @@ describe('Attendance (Phase 5)', () => {
     mockLocation.canAskAgain = true;
     mockLocation.fix = { latitude: 39.7101, longitude: -83.8801, accuracy: 8 };
     mockLocation.mocked = false;
+    mockLocation.watchFails = false;
+    mockLocation.currentFails = false;
   });
 
   it('turns on I’m Here inside the area and verifies on the server', async () => {
@@ -279,6 +290,16 @@ describe('Attendance (Phase 5)', () => {
     expect(await screen.findByText(/Waiting for a more precise GPS signal/)).toBeTruthy();
   });
 
+  it('says so when the phone can’t provide a location, with Try again', async () => {
+    mockLocation.watchFails = true;
+    setup({ me: ana, perms: MEMBER_PERMS, registered: true });
+    await renderRouter(routes, { initialUrl: `/events/${EVENT_ID}` });
+    expect(await screen.findByText(/couldn’t read your location on this phone/)).toBeTruthy();
+    mockLocation.watchFails = false;
+    await fireEvent.press(screen.getByText('Try again'));
+    expect(await screen.findByText(/You’re at the event/)).toBeTruthy();
+  });
+
   it('asks for location first, and points to Settings once it’s denied', async () => {
     mockLocation.status = 'undetermined';
     setup({ me: ana, perms: MEMBER_PERMS, registered: true });
@@ -308,6 +329,18 @@ describe('Attendance (Phase 5)', () => {
     expect(await screen.findByText('You’re not at the event yet')).toBeTruthy();
     expect(screen.getByText(/about 160 m from the check-in area/)).toBeTruthy();
     expect(screen.getByText('Try again')).toBeTruthy();
+  });
+
+  it('verification screen names a location failure, not a connection problem', async () => {
+    mockLocation.currentFails = true;
+    setup({ me: ana, perms: MEMBER_PERMS, registered: true });
+    await renderRouter(routes, { initialUrl: `/events/${EVENT_ID}/here` });
+    expect(await screen.findByText(/couldn’t read your location on this phone/)).toBeTruthy();
+    expect(screen.queryByText(/Check your connection/)).toBeNull();
+    expect(rpc).not.toHaveBeenCalledWith('check_in', expect.anything());
+    mockLocation.currentFails = false;
+    await fireEvent.press(screen.getByText('Try again'));
+    expect(await screen.findByText('You’re checked in')).toBeTruthy();
   });
 
   it('asks members to tap I’m Going first, and says when I’m Here opens', async () => {

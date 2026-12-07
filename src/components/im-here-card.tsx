@@ -43,6 +43,8 @@ export function ImHereCard({ event, fence, attendance, registered, timeZone }: I
   const [access, setAccess] = useState<LocationAccess | null>(null);
   const [canAsk, setCanAsk] = useState(true);
   const [fix, setFix] = useState<Fix | null>(null);
+  const [watchFailed, setWatchFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   // Permission state, re-read when the app comes back (e.g. from Settings).
   useEffect(() => {
@@ -78,12 +80,16 @@ export function ImHereCard({ event, fence, attendance, registered, timeZone }: I
         if (alive) sub = s;
         else s.remove();
       })
-      .catch((e: unknown) => logger.warn('Watching location failed', e));
+      .catch((e: unknown) => {
+        // e.g. Location set to "device only"/off, or no location service on the phone.
+        logger.warn('Watching location failed', e);
+        if (alive) setWatchFailed(true);
+      });
     return () => {
       alive = false;
       sub?.remove();
     };
-  }, [open, access]);
+  }, [open, access, attempt]);
 
   if (attendance) {
     return attendance.status === 'verified' ? (
@@ -160,6 +166,16 @@ export function ImHereCard({ event, fence, attendance, registered, timeZone }: I
     action = { label: 'Open Settings', onPress: () => void Linking.openSettings() };
   } else if (access === 'services_off') {
     status = 'Location Services are off on this phone. Turn them on to use I’m Here.';
+  } else if (watchFailed && !fix) {
+    status =
+      'We couldn’t read your location on this phone. Make sure Location is on and set to high accuracy, then try again.';
+    action = {
+      label: 'Try again',
+      onPress: () => {
+        setWatchFailed(false);
+        setAttempt((n) => n + 1);
+      },
+    };
   } else if (!fix) {
     status = 'Finding your location…';
   } else {

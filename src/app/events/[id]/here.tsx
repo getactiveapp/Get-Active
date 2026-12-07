@@ -44,7 +44,18 @@ export default function ImHereVerificationScreen() {
         });
         return;
       }
-      const fix = await currentFix();
+      let fix;
+      try {
+        fix = await currentFix();
+      } catch (e) {
+        logger.warn('Reading location failed', e);
+        setStep({
+          kind: 'error',
+          message:
+            'We couldn’t read your location on this phone. Make sure Location is on and set to high accuracy, then try again.',
+        });
+        return;
+      }
       setStep({ kind: 'verifying' });
       const result = await checkIn(id, fix);
       setStep({ kind: 'done', result });
@@ -52,8 +63,7 @@ export default function ImHereVerificationScreen() {
       logger.warn('Check-in failed', e);
       setStep({
         kind: 'error',
-        message:
-          'We couldn’t reach Get Active or read your location. Check your connection and try again.',
+        message: 'We couldn’t reach Get Active. Check your connection and try again.',
       });
     }
   }, [id]);
