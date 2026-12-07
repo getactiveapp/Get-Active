@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Applies the shim, every migration, the seed and the RLS test suite to a
+# throwaway local PostgreSQL database. Usage:
+#   PGHOST=/tmp PGPORT=54329 PGUSER=postgres supabase/tests/run-local.sh
+set -euo pipefail
+cd "$(dirname "$0")/.."
+DB="${TEST_DB:-get_active_test}"
+dropdb --if-exists "$DB"
+createdb "$DB"
+PSQL=(psql -X -q -v ON_ERROR_STOP=1 -d "$DB")
+"${PSQL[@]}" -f tests/supabase_shim.sql
+for f in migrations/*.sql; do
+  echo "applying $f"
+  "${PSQL[@]}" -f "$f"
+done
+"${PSQL[@]}" -f seed.sql
+echo "running tests/rls_test.sql"
+"${PSQL[@]}" -t -f tests/rls_test.sql >/dev/null
+echo "All database checks passed."
