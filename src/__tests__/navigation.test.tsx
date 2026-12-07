@@ -15,7 +15,7 @@ describe('root navigation', () => {
   it('development preview opens the tab shell and can exit back to Welcome', async () => {
     await renderRouter(routes, { initialUrl: '/' });
     await fireEvent.press(await screen.findByText('Preview app shell (development only)'));
-    expect(await screen.findByText('Your campus assistant')).toBeTruthy();
+    expect(await screen.findByLabelText('Open HYPE MAN, your campus assistant')).toBeTruthy();
     await fireEvent.press(screen.getByText('Profile'));
     await fireEvent.press(await screen.findByText('Exit preview'));
     expect(await screen.findByText('Discover what’s happening on campus.')).toBeTruthy();

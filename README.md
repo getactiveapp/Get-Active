@@ -4,13 +4,14 @@ Get Active is a mobile student engagement and campus-life app for **iOS and Andr
 built from one shared React Native + Expo codebase. The full product spec lives with the
 Get Active team. This repository follows its locked stack and 15-phase roadmap.
 
-> **Status: Phase 3, Home & Core Navigation.** A personalized Home, in-app notifications
-> with preferences and a live unread badge, interests, campus search, member profiles and
-> profile photos are built on Phases 1-2 (sign-up for every account type, verification,
-> Active Member applications, account deletion). Screens that belong to later phases show
-> clear empty states. There is no fake data. See
-> [docs/AUTH_AND_ACCOUNTS.md](docs/AUTH_AND_ACCOUNTS.md) and
-> [docs/HOME_AND_PROFILE.md](docs/HOME_AND_PROFILE.md).
+> **Status: Phase 4, Events.** Event discovery, search and filters, details, Register /
+> I'm Going, sharing, outside ticket links, reminders at times each member picks, the
+> alumni visibility rule and event-change notifications, plus event creation and
+> management for authorized creators, are built on Phases 1-3 (accounts and verification,
+> personalized Home, notifications, interests, campus search and profile photos). Screens
+> that belong to later phases show clear empty states. There is no fake data. See
+> [docs/AUTH_AND_ACCOUNTS.md](docs/AUTH_AND_ACCOUNTS.md),
+> [docs/HOME_AND_PROFILE.md](docs/HOME_AND_PROFILE.md) and [docs/EVENTS.md](docs/EVENTS.md).
 
 The original SwiftUI iOS app is kept unchanged in [`legacy-ios/`](legacy-ios/) for reference.
 See [docs/LEGACY_IOS_NOTES.md](docs/LEGACY_IOS_NOTES.md) for what was carried over.
@@ -93,7 +94,7 @@ npx supabase db push            # apply migrations to the linked DEV project
 npx supabase gen types typescript --linked --schema public > src/types/database.ts
 ```
 
-`npm run test:db` runs the migrations, [`supabase/tests/rls_test.sql`](supabase/tests/rls_test.sql) [`supabase/tests/auth_test.sql`](supabase/tests/auth_test.sql) and [`supabase/tests/home_test.sql`](supabase/tests/home_test.sql)
+`npm run test:db` runs the migrations, [`supabase/tests/rls_test.sql`](supabase/tests/rls_test.sql), [`supabase/tests/auth_test.sql`](supabase/tests/auth_test.sql), [`supabase/tests/home_test.sql`](supabase/tests/home_test.sql) , [`supabase/tests/events_test.sql`](supabase/tests/events_test.sql) and [`supabase/tests/events_followup_test.sql`](supabase/tests/events_followup_test.sql)
 against plain PostgreSQL 15+ (set `PGHOST`/`PGPORT`/`PGUSER`). It uses a small shim for the
 Supabase `auth` schema and roles, so it needs no Docker.
 
@@ -139,8 +140,8 @@ Each phase is planned, built, tested, fixed, verified and approved before the ne
 | ----- | ------------------------------------------------------------------------------------------------------------------------------- | ----------- |
 | 1     | **Project Foundation**: architecture, navigation, design system, environments, DB/auth architecture, roles, security foundation | ✅ Approved |
 | 2     | **Authentication & Accounts**: all six account types, verification, profiles, permissions                                       | ✅ Approved |
-| 3     | **Home & Core Navigation**: personalization, search, notifications, profile                                                     | ✅ This PR  |
-| 4     | Events: discovery, details, search, filtering, registration, I'm Going, reminders                                               |             |
+| 3     | **Home & Core Navigation**: personalization, search, notifications, profile                                                     | ✅ Approved |
+| 4     | **Events**: discovery, details, search, filtering, registration, I'm Going, reminders                                           | ✅ This PR  |
 | 5     | Attendance: geofencing, I'm Going → I'm Here, verification, history, anti-abuse                                                 |             |
 | 6     | Organizations / Active Members: profiles, event creation, posts, analytics                                                      |             |
 | 7     | Social: feed, posts, interactions, sharing, Friend Finder, Next Door                                                            |             |

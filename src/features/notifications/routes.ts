@@ -11,9 +11,14 @@ const ALLOWED_ROUTES = [
   '/notification-settings',
 ] as const;
 
+const EVENT_ROUTE = /^\/events\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
 export function notificationHref(data: Json): Href | null {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
   const route = data.route;
   if (typeof route !== 'string') return null;
-  return (ALLOWED_ROUTES as readonly string[]).includes(route) ? (route as Href) : null;
+  if ((ALLOWED_ROUTES as readonly string[]).includes(route)) return route as Href;
+  // Event notifications (reminders, changes) open that event.
+  if (EVENT_ROUTE.test(route)) return route as Href;
+  return null;
 }

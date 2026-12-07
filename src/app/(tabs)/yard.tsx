@@ -5,7 +5,7 @@ import { useTheme } from '@/theme';
 export default function YardScreen() {
   const { colors } = useTheme();
   return (
-    <Screen>
+    <Screen inTabBar>
       <Text variant="title">The Yard</Text>
       <EmptyState
         icon="storefront-outline"

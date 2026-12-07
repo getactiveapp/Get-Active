@@ -176,14 +176,17 @@ select test_helpers.act_as('30000000-0000-0000-0000-000000000001');
 select test_helpers.expect_error(
   $$insert into public.notification_preferences (user_id, category, in_app_enabled) values (auth.uid(), 'account', false)$$,
   'account notifications cannot be turned off');
+select test_helpers.expect_error(
+  $$insert into public.notification_preferences (user_id, category, in_app_enabled) values (auth.uid(), 'event_reminders', false)$$,
+  'event reminders cannot be turned off (the at-start notice always goes out)');
 insert into public.notification_preferences (user_id, category, in_app_enabled)
-values (auth.uid(), 'event_reminders', false);
+values (auth.uid(), 'hype_man', false);
 select test_helpers.expect_error(
   $$insert into public.notification_preferences (user_id, category, in_app_enabled)
     values ('30000000-0000-0000-0000-000000000002', 'posts', false)$$,
   'members cannot change someone else''s preferences');
 select test_helpers.reset_actor();
-select private.notify('30000000-0000-0000-0000-000000000001', 'event_reminders', 'Starts soon', '');
+select private.notify('30000000-0000-0000-0000-000000000001', 'hype_man', 'Starts soon', '');
 select private.notify('30000000-0000-0000-0000-000000000001', 'university_announcements', 'Snow day', '');
 select test_helpers.expect(
   not exists (select 1 from public.notifications where user_id = '30000000-0000-0000-0000-000000000001' and title = 'Starts soon')

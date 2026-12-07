@@ -4,7 +4,7 @@ export interface CategoryInfo {
   category: NotificationCategory;
   label: string;
   description: string;
-  /** Account notifications can't be turned off (verification, role decisions). */
+  /** Can't be turned off: account decisions, and the event-start reminder. */
   locked?: boolean;
 }
 
@@ -19,7 +19,8 @@ export const NOTIFICATION_CATEGORIES: readonly CategoryInfo[] = [
   {
     category: 'event_reminders',
     label: 'Event reminders',
-    description: 'Before events you’re going to, and when they start.',
+    description: 'When events you’re going to start. Always on. Choose early reminders below.',
+    locked: true,
   },
   {
     category: 'attendance',
@@ -54,6 +55,6 @@ export function isCategoryEnabled(
   category: NotificationCategory,
   prefs: readonly { category: NotificationCategory; in_app_enabled: boolean }[],
 ): boolean {
-  if (category === 'account') return true;
+  if (category === 'account' || category === 'event_reminders') return true;
   return prefs.find((p) => p.category === category)?.in_app_enabled ?? true;
 }

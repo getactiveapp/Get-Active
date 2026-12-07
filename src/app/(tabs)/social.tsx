@@ -5,7 +5,7 @@ import { useTheme } from '@/theme';
 export default function SocialScreen() {
   const { colors } = useTheme();
   return (
-    <Screen>
+    <Screen inTabBar>
       <Text variant="title">Social</Text>
       <EmptyState
         icon="people-outline"

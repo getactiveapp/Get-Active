@@ -25,6 +25,10 @@ import Member from '@/app/members/[id]';
 import NotificationSettings from '@/app/notification-settings';
 import Notifications from '@/app/notifications';
 import Search from '@/app/search';
+import EventDetails from '@/app/events/[id]/index';
+import EditEvent from '@/app/events/[id]/edit';
+import MyEvents from '@/app/events/mine';
+import NewEvent from '@/app/events/new';
 
 // Without EXPO_PUBLIC_SUPABASE_* the app must start, show a clear setup message,
 // and keep the signed-in area behind the auth guard.
@@ -55,4 +59,8 @@ export const routes = {
   interests: Interests,
   search: Search,
   'members/[id]': Member,
+  'events/[id]/index': EventDetails,
+  'events/[id]/edit': EditEvent,
+  'events/new': NewEvent,
+  'events/mine': MyEvents,
 };

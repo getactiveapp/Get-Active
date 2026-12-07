@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
+import { EventImage } from '@/components/event-image';
 import {
   Button,
   Card,
@@ -29,7 +30,7 @@ function useDebounced(value: string, ms: number): string {
   return debounced;
 }
 
-/** Spec §33. Active Members and organizations today; events, posts and The Yard join as they launch. */
+/** Spec §33. Events, Active Members and organizations today; posts and The Yard join as they launch. */
 export default function SearchScreen() {
   const { spacing } = useTheme();
   const [text, setText] = useState('');
@@ -72,7 +73,7 @@ export default function SearchScreen() {
         label="Search your campus"
         value={text}
         onChangeText={setText}
-        placeholder="Active Members and organizations"
+        placeholder="Events, Active Members, organizations"
         autoFocus
         autoCapitalize="none"
         autoCorrect={false}
@@ -80,8 +81,8 @@ export default function SearchScreen() {
       />
       {query.length < SEARCH_MIN_LENGTH ? (
         <Text color="textMuted">
-          Search Active Members and their organizations at your university. Events, posts and The
-          Yard become searchable as they launch.
+          Search upcoming events, Active Members and their organizations at your university. Posts
+          and The Yard become searchable as they launch.
         </Text>
       ) : first.status === 'loading' || first.status === 'idle' ? (
         <LoadingState message="Searching…" />
@@ -98,11 +99,23 @@ export default function SearchScreen() {
           {rows.map((r) => (
             <Card
               key={`${r.kind}:${r.id}`}
-              onPress={() => router.push(`/members/${r.id}`)}
+              onPress={() =>
+                router.push(r.kind === 'event' ? `/events/${r.id}` : `/members/${r.id}`)
+              }
               accessibilityLabel={`${r.title}, ${r.subtitle}`}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-                <Avatar path={r.avatar_path} name={r.title} size={44} />
+                {r.kind === 'event' ? (
+                  <EventImage
+                    path={r.avatar_path}
+                    category=""
+                    title={r.title}
+                    width={44}
+                    height={44}
+                  />
+                ) : (
+                  <Avatar path={r.avatar_path} name={r.title} size={44} />
+                )}
                 <View style={{ flex: 1 }}>
                   <Text variant="bodyStrong">{r.title}</Text>
                   <Text color="textMuted">{r.subtitle}</Text>

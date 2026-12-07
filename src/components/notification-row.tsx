@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 
 import { Text } from '@/components/ui';
+import { useNow } from '@/lib/use-now';
 import { useTheme } from '@/theme';
 import type { Notification } from '@/types/database';
 
@@ -28,6 +29,7 @@ export function NotificationRow({
 }) {
   const { colors, spacing, radius } = useTheme();
   const unread = notification.read_at === null;
+  const now = useNow();
   return (
     <Pressable
       accessibilityRole="button"
@@ -56,7 +58,7 @@ export function NotificationRow({
         <Text variant="bodyStrong">{notification.title}</Text>
         {notification.body ? <Text color="textMuted">{notification.body}</Text> : null}
         <Text variant="caption" color="textMuted">
-          {timeAgo(notification.created_at)}
+          {timeAgo(notification.created_at, now)}
         </Text>
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />

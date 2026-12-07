@@ -1,6 +1,6 @@
 /**
  * A small in-memory stand-in for the supabase-js client used by component tests.
- * It supports the query-builder calls the app makes (eq/is/in/lt filters, limit,
+ * It supports the query-builder calls the app makes (eq/is/in/lt/gt filters, limit,
  * head counts, maybeSingle), RPCs, realtime channels and storage, and records
  * writes so tests can assert on them. It is test-only and never shipped.
  */
@@ -23,13 +23,21 @@ export function createMockDb(partial: Partial<MockDb> = {}): MockDb {
   };
 }
 
+function valueAt(row: Row, path: string): unknown {
+  // "event.status" reads an embedded resource, like PostgREST's foreign-table filters.
+  return path.split('.').reduce<unknown>((v, key) => {
+    return v !== null && typeof v === 'object' ? (v as Row)[key] : undefined;
+  }, row);
+}
+
 function matches(row: Row, filters: [string, string, unknown][]): boolean {
   return filters.every(([op, col, value]) => {
-    const v = row[col];
+    const v = valueAt(row, col);
     if (op === 'eq') return v === value;
     if (op === 'is') return v === value;
     if (op === 'in') return Array.isArray(value) && value.includes(v);
     if (op === 'lt') return typeof v === 'string' && typeof value === 'string' && v < value;
+    if (op === 'gt') return typeof v === 'string' && typeof value === 'string' && v > value;
     return true;
   });
 }
@@ -40,19 +48,31 @@ export function createSupabaseMock(db: () => MockDb) {
     let op = 'select';
     let values: unknown;
     let head = false;
+    let returning = false;
     let limit: number | null = null;
+    let settled: { data: Row[] | null; error: null; count: number | null } | null = null;
     const settle = () => {
+      // A builder runs once, however it's awaited.
+      if (settled) return settled;
       if (op !== 'select') {
         db().writes.push({ table, op, values, filters: [...filters] });
-        return { data: null, error: null, count: null };
+        // `.insert(...).select()` returns the written row(s), like PostgREST.
+        const written = (Array.isArray(values) ? values : [values]).map((v, i) => ({
+          id: `new-${table}-${i + 1}`,
+          ...(v as Row),
+        }));
+        settled = { data: returning ? written : null, error: null, count: null };
+        return settled;
       }
       const rows = (db().tables[table] ?? []).filter((r) => matches(r, filters));
       const page = limit === null ? rows : rows.slice(0, limit);
-      return { data: head ? null : page, error: null, count: rows.length };
+      settled = { data: head ? null : page, error: null, count: rows.length };
+      return settled;
     };
     const chain = {
       select: (_cols?: string, opts?: { head?: boolean }) => {
         head = Boolean(opts?.head);
+        if (op !== 'select') returning = true;
         return chain;
       },
       insert: (v: unknown) => ((op = 'insert'), (values = v), chain),
@@ -63,6 +83,7 @@ export function createSupabaseMock(db: () => MockDb) {
       is: (c: string, v: unknown) => (filters.push(['is', c, v]), chain),
       in: (c: string, v: unknown) => (filters.push(['in', c, v]), chain),
       lt: (c: string, v: unknown) => (filters.push(['lt', c, v]), chain),
+      gt: (c: string, v: unknown) => (filters.push(['gt', c, v]), chain),
       order: () => chain,
       limit: (n: number) => ((limit = n), chain),
       maybeSingle: () => {

@@ -1,10 +1,11 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, type Href } from 'expo-router';
-import type { ComponentProps } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { EventCard } from '@/components/event-card';
+import { EventImage } from '@/components/event-image';
+import { FeaturedCarousel } from '@/components/featured-carousel';
+import { HypeManBubble } from '@/components/hype-man-bubble';
 import { IconButton } from '@/components/icon-button';
-import { NotificationRow } from '@/components/notification-row';
 import {
   Badge,
   Button,
@@ -18,62 +19,71 @@ import {
 } from '@/components/ui';
 import { phaseLabel } from '@/constants/roadmap';
 import { useSession } from '@/features/auth';
-import { greeting, useHomeData } from '@/features/home';
-import { markRead, notificationHref, useNotifications } from '@/features/notifications';
+import { formatEventWhen } from '@/features/events';
+import { greeting, HOME_UPCOMING, useHomeData } from '@/features/home';
+import { useNotifications } from '@/features/notifications';
 import { useMyProfile } from '@/features/profile';
 import { usePermissions } from '@/features/rbac';
-import { logger } from '@/lib/logger';
 import { useTheme } from '@/theme';
+import type { Event } from '@/types/database';
 
-interface Tool {
-  label: string;
-  icon: ComponentProps<typeof Ionicons>['name'];
-  href: Href;
-}
-
-function HypeManCard() {
+function CampusActivity() {
   const { colors, spacing } = useTheme();
   return (
-    <Card
-      onPress={() => router.push('/hype-man')}
-      accessibilityLabel="Open HYPE MAN, your campus assistant"
-      accentColor={colors.primary}
-    >
-      <View style={[styles.row, { gap: spacing.md }]}>
-        <Ionicons name="chatbubble-ellipses" size={28} color={colors.primary} />
-        <View style={styles.flex}>
-          <Text variant="subheading">HYPE MAN</Text>
-          <Text color="textMuted">Your campus assistant</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
-      </View>
-    </Card>
+    <View style={{ gap: spacing.sm }}>
+      <Badge label="Campus activity" tone="green" />
+      <EmptyState
+        icon="megaphone-outline"
+        iconColor={colors.accent.green}
+        title="Nothing posted yet"
+        message={`Posts, announcements and organization activity appear here with ${phaseLabel(7)}.`}
+      />
+    </View>
   );
 }
 
-function UpcomingSections() {
-  const { colors, spacing } = useTheme();
+function SectionHeader({ title }: { title: string }) {
+  const { spacing } = useTheme();
   return (
-    <>
-      <View style={{ gap: spacing.sm }}>
-        <Badge label="Events for you" tone="blue" />
-        <EmptyState
-          icon="calendar-outline"
-          iconColor={colors.accent.blue}
-          title="No events yet"
-          message={`Upcoming, recommended and popular events at your university, matched to your interests, show up here once events launch in ${phaseLabel(4)}.`}
+    <View style={[styles.row, { gap: spacing.sm }]}>
+      <Text variant="subheading" style={styles.flex}>
+        {title}
+      </Text>
+      <Button
+        label="All events"
+        variant="ghost"
+        size="md"
+        fullWidth={false}
+        onPress={() => router.push('/events')}
+      />
+    </View>
+  );
+}
+
+/** Compact horizontal cards for "Recommended for you". */
+function MiniCard({ event, timeZone }: { event: Event; timeZone: string }) {
+  const { spacing } = useTheme();
+  const when = formatEventWhen(event.starts_at, event.ends_at, timeZone);
+  return (
+    <Card
+      onPress={() => router.push(`/events/${event.id}`)}
+      accessibilityLabel={`${event.title}, ${when}`}
+    >
+      <View style={{ width: 180, gap: spacing.xs }}>
+        <EventImage
+          path={event.image_path}
+          category={event.category}
+          title={event.title}
+          height={100}
         />
+        <Text variant="bodyStrong" numberOfLines={2}>
+          {event.title}
+        </Text>
+        <Text variant="caption" color="textMuted" numberOfLines={1}>
+          {when}
+        </Text>
       </View>
-      <View style={{ gap: spacing.sm }}>
-        <Badge label="Campus activity" tone="green" />
-        <EmptyState
-          icon="megaphone-outline"
-          iconColor={colors.accent.green}
-          title="Nothing posted yet"
-          message={`Posts, announcements and organization activity appear here with ${phaseLabel(7)}.`}
-        />
-      </View>
-    </>
+    </Card>
   );
 }
 
@@ -85,8 +95,7 @@ export default function HomeScreen() {
   const { unread, refresh: refreshUnread } = useNotifications();
 
   const ready = profile.status === 'ready' ? profile.profile : null;
-  // Reload Home when notifications change so the preview stays current.
-  const home = useHomeData(ready?.id ?? null, ready?.university_id ?? null, String(unread ?? ''));
+  const home = useHomeData(ready?.id ?? null, ready?.university_id ?? null, '');
 
   const header = (
     <View style={[styles.row, { gap: spacing.md }]}>
@@ -111,10 +120,14 @@ export default function HomeScreen() {
   // Development preview without an account: no personal data exists.
   if (devPreview && status !== 'signed_in') {
     return (
-      <Screen>
+      <Screen inTabBar overlay={<HypeManBubble />}>
         {header}
-        <HypeManCard />
-        <UpcomingSections />
+        <EmptyState
+          icon="calendar-outline"
+          title="Sign in to see events"
+          message="Featured, upcoming and recommended events come from your university."
+        />
+        <CampusActivity />
       </Screen>
     );
   }
@@ -128,45 +141,30 @@ export default function HomeScreen() {
     );
   }
 
-  const { university, interests, recentNotifications } = home.data;
-  const perms = permissions.permissions;
-  const tools: Tool[] = [];
-  if (perms.has('users.manage')) {
-    tools.push({
-      label: 'Verify accounts',
-      icon: 'shield-checkmark-outline',
-      href: '/review-accounts',
-    });
-  }
-  if (perms.has('applications.review_active_member')) {
-    tools.push({
-      label: 'Review Active Member applications',
-      icon: 'ribbon-outline',
-      href: '/review-applications',
-    });
-  }
-  if (ready.account_type === 'student') {
-    tools.push({
-      label: 'Become an Active Member',
-      icon: 'rocket-outline',
-      href: '/active-member',
-    });
-  }
+  const { university, carousel, upcomingEvents, recommendedEvents } = home.data;
+  const tz = university?.timezone ?? 'America/New_York';
+  // Featured events already lead; recommendations get their own row then.
+  const extraPicks =
+    carousel.source === 'featured'
+      ? recommendedEvents.filter((e) => !carousel.events.some((c) => c.id === e.id))
+      : [];
 
   return (
     <Screen
+      inTabBar
       refreshing={false}
       onRefresh={() => {
         home.reload();
         refreshUnread();
         permissions.reload();
       }}
+      // Room for the floating HYPE MAN bubble below the last card.
+      contentStyle={{ paddingBottom: spacing.lg + 72 }}
+      overlay={<HypeManBubble />}
     >
       {header}
       <View style={{ gap: spacing.xs }}>
-        <Text variant="heading">
-          {greeting(ready.display_name, university?.timezone ?? 'America/New_York')}
-        </Text>
+        <Text variant="heading">{greeting(ready.display_name, tz)}</Text>
         {university ? (
           <Text color="textMuted">
             {[university.name, [university.city, university.state].filter(Boolean).join(', ')]
@@ -176,94 +174,57 @@ export default function HomeScreen() {
         ) : null}
       </View>
 
-      <HypeManCard />
+      {upcomingEvents.length === 0 && carousel.events.length === 0 ? (
+        <EmptyState
+          icon="calendar-outline"
+          iconColor={colors.accent.blue}
+          title="No upcoming events"
+          message="Nothing is scheduled at your university yet. New events show up here."
+        />
+      ) : (
+        <>
+          {carousel.events.length ? (
+            <FeaturedCarousel events={carousel.events} source={carousel.source} timeZone={tz} />
+          ) : null}
 
-      <Card accessibilityLabel="Your interests">
-        <View style={{ gap: spacing.sm }}>
-          <View style={[styles.row, { gap: spacing.sm }]}>
-            <Text variant="subheading" style={styles.flex}>
-              Your interests
-            </Text>
-            <Button
-              label={interests.length ? 'Edit' : 'Choose'}
-              variant="ghost"
-              size="md"
-              fullWidth={false}
-              onPress={() => router.push('/interests')}
-            />
-          </View>
-          {interests.length ? (
-            <View style={styles.wrap}>
-              {interests.map((i) => (
-                <Badge key={i.key} label={i.label} tone="neutral" />
-              ))}
+          {extraPicks.length ? (
+            <View style={{ gap: spacing.sm }}>
+              <Text variant="subheading">Recommended for you</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={{ marginHorizontal: -spacing.lg }}
+                contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: spacing.sm }}
+              >
+                {extraPicks.map((e) => (
+                  <MiniCard key={e.id} event={e} timeZone={tz} />
+                ))}
+              </ScrollView>
             </View>
-          ) : (
-            <Text color="textMuted">
-              Pick what you’re into so Get Active can recommend events and people that fit you.
-            </Text>
-          )}
-        </View>
-      </Card>
+          ) : null}
 
-      {tools.length ? (
-        <View style={{ gap: spacing.sm }}>
-          <Text variant="subheading">Your tools</Text>
-          {tools.map((t) => (
-            <Card key={t.label} onPress={() => router.push(t.href)} accessibilityLabel={t.label}>
-              <View style={[styles.row, { gap: spacing.md }]}>
-                <Ionicons name={t.icon} size={22} color={colors.accent.orange} />
-                <Text variant="bodyStrong" style={styles.flex}>
-                  {t.label}
-                </Text>
-                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-              </View>
-            </Card>
-          ))}
-        </View>
-      ) : null}
+          <View style={{ gap: spacing.sm }}>
+            <SectionHeader title="Upcoming events" />
+            {upcomingEvents.map((e) => (
+              <EventCard key={e.id} event={e} timeZone={tz} />
+            ))}
+            {upcomingEvents.length >= HOME_UPCOMING ? (
+              <Button
+                label="See all upcoming events"
+                variant="outline"
+                onPress={() => router.push('/events')}
+              />
+            ) : null}
+          </View>
+        </>
+      )}
 
-      <View style={{ gap: spacing.sm }}>
-        <View style={[styles.row, { gap: spacing.sm }]}>
-          <Text variant="subheading" style={styles.flex}>
-            Notifications
-          </Text>
-          <Button
-            label="See all"
-            variant="ghost"
-            size="md"
-            fullWidth={false}
-            onPress={() => router.push('/notifications')}
-          />
-        </View>
-        {recentNotifications.length ? (
-          recentNotifications.map((n) => (
-            <NotificationRow
-              key={n.id}
-              notification={n}
-              onPress={() => {
-                if (!n.read_at) {
-                  markRead(n.id)
-                    .then(refreshUnread)
-                    .catch((e: unknown) => logger.warn('Mark read failed', e));
-                }
-                const href = notificationHref(n.data);
-                router.push(href ?? '/notifications');
-              }}
-            />
-          ))
-        ) : (
-          <Text color="textMuted">You’re all caught up.</Text>
-        )}
-      </View>
-
-      <UpcomingSections />
+      <CampusActivity />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   flex: { flex: 1 },
 });

@@ -1,30 +1,44 @@
-import { loadInterestCatalog, loadMemberInterests } from '@/features/interests';
-import { listNotifications } from '@/features/notifications';
+import {
+  homeCarousel,
+  listFeaturedEvents,
+  recommendedEvents,
+  searchEvents,
+  type FeaturedSource,
+} from '@/features/events';
 import { supabase } from '@/lib/supabase';
 import { useQuery } from '@/lib/use-query';
-import type { Interest, Notification, University } from '@/types/database';
+import type { Event, University } from '@/types/database';
 
 export interface HomeData {
   university: University | null;
-  interests: Interest[];
-  recentNotifications: Notification[];
+  /** Top carousel: admin-featured events, or popular + recommended picks. */
+  carousel: { source: FeaturedSource; events: Event[] };
+  /** Spec §18: upcoming, recommended and popular events. */
+  upcomingEvents: Event[];
+  /** Shown separately only when admins featured events (otherwise they lead the carousel). */
+  recommendedEvents: Event[];
 }
 
-async function loadHome(userId: string, universityId: string | null): Promise<HomeData> {
+export const HOME_UPCOMING = 10;
+const HOME_PICKS = 6;
+
+async function loadHome(universityId: string | null): Promise<HomeData> {
   if (!supabase) throw new Error('Backend not configured');
-  const [university, catalog, mine, notifications] = await Promise.all([
+  const [university, featured, upcoming, recommended, popular] = await Promise.all([
     universityId
       ? supabase.from('universities').select('*').eq('id', universityId).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
-    loadInterestCatalog(),
-    loadMemberInterests(userId),
-    listNotifications(undefined, 3),
+    listFeaturedEvents(),
+    searchEvents({ limit: HOME_UPCOMING }),
+    recommendedEvents(HOME_PICKS),
+    searchEvents({ sort: 'popular', limit: HOME_PICKS }),
   ]);
   if (university.error) throw university.error;
   return {
     university: university.data,
-    interests: catalog.filter((i) => mine.includes(i.key)),
-    recentNotifications: notifications,
+    carousel: homeCarousel(featured, popular, recommended, upcoming),
+    upcomingEvents: upcoming,
+    recommendedEvents: recommended,
   };
 }
 
@@ -32,7 +46,7 @@ async function loadHome(userId: string, universityId: string | null): Promise<Ho
 export function useHomeData(userId: string | null, universityId: string | null, version: string) {
   return useQuery(
     userId ? `home:${userId}:${version}` : null,
-    () => loadHome(userId ?? '', universityId),
+    () => loadHome(universityId),
     'We couldn’t load your Home. Check your connection and try again.',
     { keepPrevious: true },
   );

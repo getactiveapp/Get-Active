@@ -79,7 +79,9 @@ beforeEach(() => {
           ? [{ permission: 'posts.view' }, { permission: 'events.rsvp' }]
           : name === 'mark_all_notifications_read'
             ? 1
-            : null,
+            : name === 'search_events' || name === 'recommended_events'
+              ? []
+              : null,
       error: null,
     }),
   );
@@ -101,17 +103,26 @@ beforeEach(() => {
 });
 
 describe('Home (Phase 3)', () => {
-  it('greets a verified member with campus info, their interests and unread notifications', async () => {
+  it('greets a verified member with campus info, the notifications bell and the HYPE MAN bubble', async () => {
     await renderRouter(routes, { initialUrl: '/' });
     expect(await screen.findByText(/, Jo$/)).toBeTruthy();
     expect(screen.getByText('Central State University · Wilberforce, OH')).toBeTruthy();
-    expect(screen.getByText('Poetry & Spoken Word')).toBeTruthy();
-    expect(screen.getByText('You’re verified')).toBeTruthy();
-    expect(screen.getByText('Become an Active Member')).toBeTruthy();
     expect(screen.getByLabelText('Notifications, 1 unread')).toBeTruthy();
-    // Events and posts arrive in later phases and say so; nothing is faked.
-    expect(screen.getByText('No events yet')).toBeTruthy();
+    expect(screen.getByLabelText('Open HYPE MAN, your campus assistant')).toBeTruthy();
+    // Interests, Active Member and the notification list moved off Home.
+    expect(screen.queryByText('Your interests')).toBeNull();
+    expect(screen.queryByText('Become an Active Member')).toBeNull();
+    expect(screen.queryByText('You’re verified')).toBeNull();
+    // No events exist yet, and posts arrive in a later phase; nothing is faked.
+    expect(screen.getByText('No upcoming events')).toBeTruthy();
     expect(screen.getByText('Nothing posted yet')).toBeTruthy();
+  });
+
+  it('keeps Become an Active Member and Interests under Settings on Profile', async () => {
+    await renderRouter(routes, { initialUrl: '/profile' });
+    expect(await screen.findByText('Settings')).toBeTruthy();
+    expect(screen.getByText('Become an Active Member')).toBeTruthy();
+    expect(screen.getByText('Interests')).toBeTruthy();
   });
 
   it('opens notifications and marks all read through the database function', async () => {

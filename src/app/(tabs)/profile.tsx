@@ -11,7 +11,7 @@ import {
   Screen,
   Text,
 } from '@/components/ui';
-import { appVariant } from '@/config/env';
+import { appVariant, isDevelopment } from '@/config/env';
 import { Avatar } from '@/components/avatar';
 import { DeleteAccountButton } from '@/features/account';
 import { useSession } from '@/features/auth';
@@ -73,16 +73,23 @@ function ProfileDetails() {
           {p.job_title ? <Text>{p.job_title}</Text> : null}
           {p.graduation_year ? <Text color="textMuted">Class of {p.graduation_year}</Text> : null}
           {p.bio ? <Text>{p.bio}</Text> : null}
-          <Text color="textMuted">
-            {permissions.status === 'ready'
-              ? `${perms.size} permissions active`
-              : permissions.status === 'error'
-                ? permissions.message
-                : 'Checking permissions…'}
-          </Text>
+          {/* Developer detail: only in development builds. */}
+          {isDevelopment ? (
+            <Text color="textMuted">
+              {permissions.status === 'ready'
+                ? `${perms.size} permissions active`
+                : permissions.status === 'error'
+                  ? permissions.message
+                  : 'Checking permissions…'}
+            </Text>
+          ) : permissions.status === 'error' ? (
+            <Text color="textMuted">{permissions.message}</Text>
+          ) : null}
         </View>
       </Card>
       <Button label="Edit profile" variant="outline" onPress={() => router.push('/edit-profile')} />
+      <Button label="Your events" variant="outline" onPress={() => router.push('/events/mine')} />
+      <Text variant="subheading">Settings</Text>
       <Button label="Interests" variant="outline" onPress={() => router.push('/interests')} />
       <Button
         label="Notification settings"
@@ -126,7 +133,7 @@ export default function ProfileScreen() {
   const { status, devPreview, setDevPreview, signOut } = useSession();
 
   return (
-    <Screen>
+    <Screen inTabBar>
       <Text variant="title">Profile</Text>
       {devPreview && status !== 'signed_in' ? (
         <Card>
@@ -141,9 +148,11 @@ export default function ProfileScreen() {
       ) : (
         <ProfileDetails />
       )}
-      <Text variant="caption" color="textMuted">
-        Build: {appVariant}
-      </Text>
+      {isDevelopment ? (
+        <Text variant="caption" color="textMuted">
+          Build: {appVariant}
+        </Text>
+      ) : null}
       {devPreview && status !== 'signed_in' ? (
         <Button label="Exit preview" variant="outline" onPress={() => setDevPreview(false)} />
       ) : (
