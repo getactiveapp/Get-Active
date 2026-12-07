@@ -14,7 +14,7 @@ for f in migrations/*.sql; do
   "${PSQL[@]}" -f "$f"
 done
 "${PSQL[@]}" -f seed.sql
-for t in tests/rls_test.sql tests/auth_test.sql; do
+for t in tests/rls_test.sql tests/auth_test.sql tests/home_test.sql; do
   echo "running $t"
   "${PSQL[@]}" -t -f "$t" >/dev/null
 done
