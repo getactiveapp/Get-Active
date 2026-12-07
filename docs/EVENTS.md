@@ -7,26 +7,38 @@ Everything here runs against the real backend; nothing is mocked in the app.
 
 ## Screens
 
-| Route                 | What it does                                                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `(tabs)/events`       | Search (title, place, host), date filter (Upcoming, Today, Next 7 days, This weekend), category, sort, 20 per page |
-| `events/[id]`         | Cover image, category, campus-time date and time, location (Open in Maps), host, description, tags, going count    |
-|                       | Register / I'm Going, Can't go anymore, Get tickets (outside link), Share, tappable links in the description       |
-|                       | For hosts: Edit, Publish, Cancel (with reason), Delete draft                                                       |
-| `events/new`          | Create (creators only): cover image, title, description, category, up to 5 tags, start/end, place, capacity,       |
-|                       | ticket link; says who will see the event (alumni rule)                                                             |
-| `events/[id]/edit`    | Edit an upcoming draft or published event                                                                          |
-| `events/mine`         | Going, Hosting, Past and cancelled                                                                                 |
-| Home                  | Recommended for you, Upcoming, Popular (100+ going), plus "Create an event" for creators                           |
-| Notification settings | Early reminder times: 1 day, 1 hour, 15 minutes before (any or none); the at-start notice is always on             |
-| Search                | Campus search now includes upcoming events                                                                         |
+| Route                 | What it does                                                                                                        |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `(tabs)/events`       | Search (title, place, host), date filter (Upcoming, Today, Next 7 days, This weekend), category, sort, 20 per page  |
+|                       | Filter button next to search: filter by your interests (any match), or jump to editing them                         |
+| `events/[id]`         | Cover image, category, campus-time date and time, location (Open in Maps), host, description, tags, going count     |
+|                       | Register / I'm Going, Can't go anymore, Get tickets (outside link), Share, tappable links in the description        |
+|                       | For hosts: Edit, Publish, Cancel (with reason), Delete draft                                                        |
+| `events/new`          | Create (creators only): cover image, title, description, category, up to 5 tags, start/end, place, capacity,        |
+|                       | ticket link; says who will see the event (alumni rule)                                                              |
+| `events/[id]/edit`    | Edit an upcoming draft or published event                                                                           |
+| `events/mine`         | Going, Hosting, Past and cancelled                                                                                  |
+| Home                  | Swipeable cover-image carousel: **Featured** (admin picks) or, with none, **Top picks** (Popular 100+, then         |
+|                       | recommended, then busiest, then soonest). Then Recommended for you (only when Featured is shown) and Upcoming.      |
+|                       | Floating HYPE MAN bubble; notifications bell in the header. Interests, Active Member and admin tools are on Profile |
+| Event page (admins)   | "Feature on Home" switch for University Admins                                                                      |
+| Notification settings | Early reminder times: 1 day, 1 hour, 15 minutes before (any or none); the at-start notice is always on              |
+| Search                | Campus search now includes upcoming events                                                                          |
 
-## Rules (migrations `1100` to `1700`)
+## Rules (migrations `1100` to `1800`)
 
 - **Who**: `events.view` to see published events at your university; `events.register`
   to register; `events.create` / `events.manage_own` for Faculty, Staff, Active Members and
   Active Alum; University Admins (`events.manage_any`) can edit, cancel or remove any event
   at their university, and those actions are written to the audit log.
+- **Featured (1800, DEV only until approved)**: `public.event_features`, one row per
+  featured event. Only University Admins of the event's university can add or remove rows
+  (RLS); rows can't be edited; the database sets the university, admin and time; only
+  published, upcoming events; at most 10 per university. Every feature/unfeature is written
+  to the audit log. Reading a feature requires being able to read the event, so the alumni
+  rule carries over.
+- **Interest filter (1800)**: `search_events(p_tags)` matches events tagged with any of the
+  given interests.
 - **Lifecycle**: draft → published → cancelled. Drafts are visible only to the host and
   admins. Published events can't go back to draft or be deleted by the host (they're
   cancelled, so people going are told). Cancelled and ended events can't be edited.
@@ -98,8 +110,9 @@ Everything here runs against the real backend; nothing is mocked in the app.
 
 ## Testing
 
-- `npm run test:db` adds `supabase/tests/events_test.sql` and
-  `supabase/tests/events_followup_test.sql` (alumni rule, ticket links, reminder times).
+- `npm run test:db` adds `supabase/tests/events_test.sql`,
+  `supabase/tests/events_followup_test.sql` (alumni rule, ticket links, reminder times) and
+  `supabase/tests/featured_test.sql` (admin-only featuring, audit, visibility, interest filter).
 - `npm test` adds `src/features/events/__tests__` and `src/__tests__/events.test.tsx`.
 - DEV end-to-end: run the setup block of `scripts/e2e-dev-phase4.sql` on DEV, then
   `node --env-file=.env scripts/e2e-dev-phase4.mjs` (refuses any URL but DEV; waits for

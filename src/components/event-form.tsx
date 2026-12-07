@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { DateTimeField } from '@/components/date-time-field';
+import { TagPicker } from '@/components/tag-picker';
+import { Toggle } from '@/components/toggle';
 import { EventImage } from '@/components/event-image';
 import { Button, Input, Notice, Text } from '@/components/ui';
 import {
@@ -56,7 +58,7 @@ export function EventForm({
   error,
   onSubmit,
 }: EventFormProps) {
-  const { colors, spacing } = useTheme();
+  const { spacing } = useTheme();
   const [values, setValues] = useState<EventFormValues>(initial);
   const [errors, setErrors] = useState<EventFormErrors>({});
   const [imageUri, setImageUri] = useState<string | null>(null);
@@ -176,29 +178,13 @@ export function EventForm({
         ) : null}
       </View>
 
-      <View style={{ gap: spacing.sm }}>
-        <Text variant="label">
-          Tags ({values.tags.length}/{EVENT_LIMITS.tagsMax})
-        </Text>
-        <Text variant="caption" color="textMuted">
-          Tags match your event to members with these interests.
-        </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-          {interests
-            .filter(
-              (i) =>
-                !values.category || i.category === values.category || values.tags.includes(i.key),
-            )
-            .map((i) => (
-              <Chip
-                key={i.key}
-                label={i.label}
-                selected={values.tags.includes(i.key)}
-                onPress={() => toggleTag(i.key)}
-              />
-            ))}
-        </View>
-      </View>
+      <TagPicker
+        interests={interests}
+        selected={values.tags}
+        max={EVENT_LIMITS.tagsMax}
+        category={values.category}
+        onToggle={toggleTag}
+      />
 
       <DateTimeField
         label="Starts"
@@ -259,11 +245,10 @@ export function EventForm({
             Members tap Register instead of I’m Going. Both count toward capacity.
           </Text>
         </View>
-        <Switch
-          accessibilityLabel="Require registration"
+        <Toggle
+          label="Require registration"
           value={values.registrationRequired}
           onValueChange={(v) => set('registrationRequired', v)}
-          trackColor={{ true: colors.primary, false: colors.border }}
         />
       </View>
       <Input

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Fragment, type ReactNode } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Chip } from '@/components/chip';
+import { Toggle } from '@/components/toggle';
 
 import { ErrorState, LoadingState, Notice, Screen, Text } from '@/components/ui';
 import { authErrorMessage } from '@/features/auth';
@@ -25,7 +26,7 @@ import type { NotificationCategory } from '@/types/database';
 
 /** Spec §32: user-controlled notification preferences (in-app; push arrives in Phase 12). */
 export default function NotificationSettingsScreen() {
-  const { colors, spacing } = useTheme();
+  const { spacing } = useTheme();
   const profile = useMyProfile();
   const userId = profile.status === 'ready' ? profile.profile.id : null;
   const prefs = useQuery(
@@ -131,13 +132,12 @@ export default function NotificationSettingsScreen() {
                   {c.description}
                 </Text>
               </View>
-              <Switch
-                accessibilityLabel={c.label}
-                accessibilityHint={c.locked ? 'Always on' : undefined}
+              <Toggle
+                label={c.label}
                 value={value}
-                disabled={c.locked === true || saving === c.category}
+                locked={c.locked === true}
+                disabled={saving === c.category}
                 onValueChange={(v) => void toggle(c.category, v)}
-                trackColor={{ true: colors.primary, false: colors.border }}
               />
             </View>
             {c.category === 'event_reminders' ? reminderPicker : null}

@@ -6,3 +6,4 @@ export * from './time';
 export * from './use-campus';
 export * from './categories';
 export * from './save';
+export * from './featured';

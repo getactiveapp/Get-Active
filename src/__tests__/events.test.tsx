@@ -102,22 +102,29 @@ function setup(opts: {
   events?: unknown[];
   registered?: boolean;
   reminderTimes?: number[];
+  featured?: string[];
+  myInterests?: string[];
 }) {
   const events = (opts.events ?? [event()]) as Record<string, unknown>[];
   rpc.mockReset();
-  rpc.mockImplementation((name) =>
-    Promise.resolve({
+  rpc.mockImplementation((name, args) => {
+    const tags = (args as { p_tags?: string[] } | undefined)?.p_tags;
+    return Promise.resolve({
       data:
         name === 'my_permissions'
           ? opts.perms.map((permission) => ({ permission }))
           : name === 'search_events'
-            ? events.filter((e) => e.status === 'published')
+            ? events.filter(
+                (e) =>
+                  e.status === 'published' &&
+                  (!tags || (e.tags as string[]).some((t) => tags.includes(t))),
+              )
             : name === 'recommended_events'
               ? []
               : null,
       error: null,
-    }),
-  );
+    });
+  });
   mockDb.current = createMockDb({
     rpc,
     session: { user: { id: opts.me.id }, access_token: 't', refresh_token: 'r' },
@@ -125,9 +132,18 @@ function setup(opts: {
       profiles: [opts.me],
       universities: [university],
       interests: [{ key: 'basketball', label: 'Basketball', category: 'sports', sort_order: 1 }],
-      profile_interests: [],
+      profile_interests: (opts.myInterests ?? []).map((k) => ({
+        user_id: opts.me.id,
+        interest_key: k,
+      })),
       notifications: [],
       events,
+      event_features: (opts.featured ?? []).map((id) => ({
+        event_id: id,
+        university_id: CSU,
+        featured_at: '2026-12-07T12:00:00Z',
+        event: events.find((e) => e.id === id),
+      })),
       event_reminder_preferences: opts.reminderTimes
         ? [{ user_id: opts.me.id, minutes_before: opts.reminderTimes, updated_at: '' }]
         : [],
@@ -274,9 +290,70 @@ describe('Events (Phase 4)', () => {
   it('Home shows upcoming events from the university', async () => {
     setup({ me: ana, perms: STUDENT_PERMS });
     await renderRouter(routes, { initialUrl: '/' });
-    expect(await screen.findByText('Upcoming')).toBeTruthy();
-    expect(screen.getAllByText('Hoops Night').length).toBeGreaterThan(0);
-    expect(screen.getByText('Choose your interests to get event recommendations.')).toBeTruthy();
+    expect(await screen.findByText('Upcoming events')).toBeTruthy();
+    // Nothing featured: the carousel falls back to picks, so Home is never empty.
+    expect(screen.getByText('Top picks')).toBeTruthy();
+    expect(screen.getAllByText('Hoops Night').length).toBeGreaterThan(1);
+  });
+
+  it('Home leads with events a University Admin featured', async () => {
+    setup({
+      me: ana,
+      perms: STUDENT_PERMS,
+      events: [
+        event({ id: 'e-feat', title: 'Homecoming' }),
+        event({ id: 'e-2', title: 'Study Jam' }),
+      ],
+      featured: ['e-feat'],
+    });
+    await renderRouter(routes, { initialUrl: '/' });
+    expect(await screen.findByLabelText(/^Featured: Homecoming/)).toBeTruthy();
+    expect(screen.queryByLabelText(/^Featured: Study Jam/)).toBeNull();
+    expect(screen.queryByText('Top picks')).toBeNull();
+  });
+
+  it('University Admins can feature an event; others don’t see the control', async () => {
+    setup({ me: fay, perms: FACULTY_PERMS });
+    await renderRouter(routes, { initialUrl: `/events/${event().id}` });
+    expect(await screen.findByText('Share event')).toBeTruthy();
+    expect(screen.queryByText('Feature on Home')).toBeNull();
+  });
+
+  it('a University Admin features an event from its page', async () => {
+    setup({ me: fay, perms: [...FACULTY_PERMS, 'roles.manage', 'events.manage_any'] });
+    await renderRouter(routes, { initialUrl: `/events/${event().id}` });
+    await fireEvent(await screen.findByLabelText('Feature on Home'), 'valueChange', true);
+    expect(mockDb.current?.writes).toContainEqual(
+      expect.objectContaining({
+        table: 'event_features',
+        op: 'insert',
+        values: { event_id: event().id, university_id: CSU },
+      }),
+    );
+  });
+
+  it('filters events by your interests from the Filter sheet', async () => {
+    setup({
+      me: ana,
+      perms: STUDENT_PERMS,
+      myInterests: ['basketball'],
+      events: [
+        event({ id: 'e-hoops', title: 'Hoops Night', tags: ['basketball'] }),
+        event({ id: 'e-jazz', title: 'Jazz Night', tags: ['music'] }),
+      ],
+    });
+    await renderRouter(routes, { initialUrl: '/events' });
+    expect(await screen.findByText('Jazz Night')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Filter'));
+    await fireEvent.press(await screen.findByLabelText('Basketball'));
+    expect(screen.getByText('Edit your interests')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Done'));
+    expect(rpc).toHaveBeenCalledWith(
+      'search_events',
+      expect.objectContaining({ p_tags: ['basketball'] }),
+    );
+    expect(await screen.findByLabelText('Filter, 1 interests selected')).toBeTruthy();
+    expect(screen.queryByText('Jazz Night')).toBeNull();
   });
 
   it('shows a Get tickets button for outside ticket links, and tappable links in the description', async () => {
@@ -329,8 +406,10 @@ describe('Events (Phase 4)', () => {
     setup({ me: ana, perms: STUDENT_PERMS });
     await renderRouter(routes, { initialUrl: '/notification-settings' });
     expect(await screen.findByText('Early reminders')).toBeTruthy();
-    const lockedSwitch = screen.getByLabelText('Event reminders');
-    expect(lockedSwitch.props.disabled === true || lockedSwitch.props.enabled === false).toBe(true);
+    // Locked categories read as on (not a grayed-out switch).
+    expect(screen.getByLabelText('Event reminders').props.accessibilityState).toEqual(
+      expect.objectContaining({ checked: true, disabled: true }),
+    );
     expect(screen.getByLabelText('1 hour before').props.accessibilityState).toEqual(
       expect.objectContaining({ checked: true }),
     );
@@ -395,7 +474,7 @@ describe('Events (Phase 4)', () => {
     ).toBeTruthy();
   });
 
-  it('Home lists Popular events only at 100 or more going', async () => {
+  it('Home shows Popular only at 100 or more going', async () => {
     setup({
       me: ana,
       perms: STUDENT_PERMS,
@@ -405,16 +484,15 @@ describe('Events (Phase 4)', () => {
       ],
     });
     await renderRouter(routes, { initialUrl: '/' });
-    expect((await screen.findAllByText('Popular')).length).toBeGreaterThan(0);
-    // Upcoming lists both; Popular adds a second Homecoming card only.
-    expect(screen.getAllByText('Homecoming')).toHaveLength(2);
-    expect(screen.getAllByText('Study Jam')).toHaveLength(1);
+    // Homecoming's carousel slide and its Upcoming card; never Study Jam's.
+    expect(await screen.findAllByText('Popular')).toHaveLength(2);
+    expect(screen.getAllByText('Study Jam').length).toBeGreaterThan(0);
   });
 
-  it('Home has no Popular section when nothing reaches 100 going', async () => {
+  it('Home has no Popular badge when nothing reaches 100 going', async () => {
     setup({ me: ana, perms: STUDENT_PERMS });
     await renderRouter(routes, { initialUrl: '/' });
-    expect(await screen.findByText('Upcoming')).toBeTruthy();
+    expect(await screen.findByText('Upcoming events')).toBeTruthy();
     expect(screen.queryByText('Popular')).toBeNull();
   });
 });

@@ -1,9 +1,11 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { EventCard } from '@/components/event-card';
+import { InterestFilterSheet } from '@/components/interest-filter-sheet';
 import { Button, EmptyState, Input, LoadingState, Notice, Screen, Text } from '@/components/ui';
 import { authErrorMessage, useSession } from '@/features/auth';
 import {
@@ -16,6 +18,7 @@ import {
   type DateWindow,
   type EventSort,
 } from '@/features/events';
+import { loadInterestCatalog, loadMemberInterests } from '@/features/interests';
 import { usePermissions } from '@/features/rbac';
 import { logger } from '@/lib/logger';
 import { useQuery } from '@/lib/use-query';
@@ -31,6 +34,39 @@ function useDebounced(value: string, ms: number): string {
   return debounced;
 }
 
+function FilterButton({ count, onPress }: { count: number; onPress: () => void }) {
+  const { colors, palette, radius, spacing, minTouchTarget } = useTheme();
+  const active = count > 0;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={active ? `Filter, ${count} interests selected` : 'Filter'}
+      accessibilityHint="Filter events by your interests"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: minTouchTarget,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.xs,
+        paddingHorizontal: spacing.md,
+        borderRadius: radius.md,
+        borderWidth: 1.5,
+        borderColor: active ? colors.primary : colors.border,
+        backgroundColor: active ? colors.primary : pressed ? colors.surfaceAlt : colors.surface,
+      })}
+    >
+      <Ionicons
+        name="options-outline"
+        size={20}
+        color={active ? palette.neutral[0] : colors.text}
+      />
+      <Text variant="bodyStrong" style={active ? { color: palette.neutral[0] } : undefined}>
+        {active ? `Filter · ${count}` : 'Filter'}
+      </Text>
+    </Pressable>
+  );
+}
+
 /** Spec §19: discover, search, filter and browse categories. */
 export default function EventsScreen() {
   const { spacing } = useTheme();
@@ -42,6 +78,9 @@ export default function EventsScreen() {
   const [window, setWindow] = useState<DateWindow>('upcoming');
   const [category, setCategory] = useState<string | null>(null);
   const [sort, setSort] = useState<EventSort>('soonest');
+  const [tags, setTags] = useState<string[]>([]);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [filterVersion, setFilterVersion] = useState(0);
   const [more, setMore] = useState<{ key: string; rows: Event[]; done: boolean }>({
     key: '',
     rows: [],
@@ -51,7 +90,8 @@ export default function EventsScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
 
   const signedIn = status === 'signed_in' && campus.profile !== null;
-  const key = `${query}|${window}|${category ?? ''}|${sort}|${campus.timeZone}`;
+  const userId = campus.profile?.id ?? null;
+  const key = `${query}|${window}|${category ?? ''}|${sort}|${tags.join(',')}|${campus.timeZone}`;
   const first = useQuery(
     signedIn ? `events:${key}` : null,
     () =>
@@ -59,15 +99,28 @@ export default function EventsScreen() {
         query: query.length >= 2 ? query : undefined,
         category,
         sort,
+        tags,
         ...dateWindowRange(window, campus.timeZone),
       }),
     'We couldn’t load events. Check your connection and try again.',
     { keepPrevious: true },
   );
+  // Loaded when the sheet opens, so edits made on the Interests screen show up.
+  const myInterests = useQuery(
+    filterOpen && userId ? `my-interests:${userId}:${filterVersion}` : null,
+    async () => {
+      const [catalog, mine] = await Promise.all([
+        loadInterestCatalog(),
+        loadMemberInterests(userId ?? ''),
+      ]);
+      return catalog.filter((i) => mine.includes(i.key));
+    },
+    'We couldn’t load your interests.',
+  );
 
   if (devPreview && status !== 'signed_in') {
     return (
-      <Screen>
+      <Screen inTabBar>
         <Text variant="title">Events</Text>
         <EmptyState
           icon="calendar-outline"
@@ -91,6 +144,7 @@ export default function EventsScreen() {
         query: query.length >= 2 ? query : undefined,
         category,
         sort,
+        tags,
         offset: rows.length,
         ...dateWindowRange(window, campus.timeZone),
       });
@@ -105,8 +159,8 @@ export default function EventsScreen() {
 
   const chipRow = { flexDirection: 'row' as const, gap: spacing.sm, paddingRight: spacing.lg };
 
-  return (
-    <Screen refreshing={false} onRefresh={first.reload} keyboardAware>
+  const header = (
+    <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
         <Text variant="title" style={{ flex: 1 }}>
           Events
@@ -119,18 +173,54 @@ export default function EventsScreen() {
           onPress={() => router.push('/events/mine')}
         />
       </View>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm }}>
+        <View style={{ flex: 1 }}>
+          <Input
+            label="Search events"
+            value={text}
+            onChangeText={setText}
+            placeholder="Title, place or host"
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
+          />
+        </View>
+        <FilterButton
+          count={tags.length}
+          onPress={() => {
+            setFilterVersion((v) => v + 1);
+            setFilterOpen(true);
+          }}
+        />
+      </View>
+    </>
+  );
+
+  return (
+    <Screen
+      inTabBar
+      header={header}
+      refreshing={false}
+      onRefresh={first.reload}
+      keyboardAware
+      overlay={
+        <InterestFilterSheet
+          visible={filterOpen}
+          interests={myInterests.status === 'ready' ? myInterests.data : null}
+          error={myInterests.status === 'error' ? myInterests.message : null}
+          selected={tags}
+          onChange={setTags}
+          onClose={() => setFilterOpen(false)}
+          onEditInterests={() => {
+            setFilterOpen(false);
+            router.push('/interests');
+          }}
+        />
+      }
+    >
       {permissions.has('events.create') ? (
         <Button label="Create event" onPress={() => router.push('/events/new')} />
       ) : null}
-      <Input
-        label="Search events"
-        value={text}
-        onChangeText={setText}
-        placeholder="Title, place or host"
-        autoCapitalize="none"
-        autoCorrect={false}
-        returnKeyType="search"
-      />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={chipRow}>
         {DATE_WINDOWS.map((w) => (
           <Chip
@@ -183,7 +273,7 @@ export default function EventsScreen() {
           icon="calendar-outline"
           title="No events found"
           message={
-            query || category || window !== 'upcoming'
+            query || category || tags.length || window !== 'upcoming'
               ? 'Try a different search or filter.'
               : 'Nothing is scheduled at your university yet. Check back soon.'
           }

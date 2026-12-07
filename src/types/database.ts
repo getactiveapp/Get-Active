@@ -140,6 +140,50 @@ export type Database = {
           },
         ];
       };
+      event_features: {
+        Row: {
+          event_id: string;
+          featured_at: string;
+          featured_by: string | null;
+          university_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          event_id: string;
+          featured_at?: string;
+          featured_by?: string | null;
+          university_id: string;
+        };
+        Update: {
+          event_id?: string;
+          featured_at?: string;
+          featured_by?: string | null;
+          university_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'event_features_event_id_fkey';
+            columns: ['event_id'];
+            isOneToOne: true;
+            referencedRelation: 'events';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'event_features_featured_by_fkey';
+            columns: ['featured_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'event_features_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       event_registrations: {
         Row: {
           created_at: string;
@@ -925,6 +969,7 @@ export type Database = {
           p_sort?: string;
           p_starts_after?: string;
           p_starts_before?: string;
+          p_tags?: string[];
         };
         Returns: {
           cancellation_reason: string | null;
@@ -1152,3 +1197,4 @@ export type Event = Tables<'events'>;
 export type EventRegistration = Tables<'event_registrations'>;
 export type EventHostKind = Database['public']['Enums']['event_host_kind'];
 export type EventReminderPreference = Tables<'event_reminder_preferences'>;
+export type EventFeature = Tables<'event_features'>;

@@ -59,7 +59,9 @@ export function Button({
         styles.base,
         {
           minHeight: size === 'lg' ? minTouchTarget + 4 : minTouchTarget,
-          paddingHorizontal: size === 'lg' ? spacing.xl : spacing.lg,
+          // Inline text links (ghost, not full width) line up with the text around them.
+          paddingHorizontal:
+            variant === 'ghost' && !fullWidth ? 0 : size === 'lg' ? spacing.xl : spacing.lg,
           borderRadius: radius.md,
           backgroundColor: pressed ? c.pressed : c.bg,
           borderColor: c.border ?? 'transparent',

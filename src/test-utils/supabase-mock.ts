@@ -1,6 +1,6 @@
 /**
  * A small in-memory stand-in for the supabase-js client used by component tests.
- * It supports the query-builder calls the app makes (eq/is/in/lt filters, limit,
+ * It supports the query-builder calls the app makes (eq/is/in/lt/gt filters, limit,
  * head counts, maybeSingle), RPCs, realtime channels and storage, and records
  * writes so tests can assert on them. It is test-only and never shipped.
  */
@@ -23,13 +23,21 @@ export function createMockDb(partial: Partial<MockDb> = {}): MockDb {
   };
 }
 
+function valueAt(row: Row, path: string): unknown {
+  // "event.status" reads an embedded resource, like PostgREST's foreign-table filters.
+  return path.split('.').reduce<unknown>((v, key) => {
+    return v !== null && typeof v === 'object' ? (v as Row)[key] : undefined;
+  }, row);
+}
+
 function matches(row: Row, filters: [string, string, unknown][]): boolean {
   return filters.every(([op, col, value]) => {
-    const v = row[col];
+    const v = valueAt(row, col);
     if (op === 'eq') return v === value;
     if (op === 'is') return v === value;
     if (op === 'in') return Array.isArray(value) && value.includes(v);
     if (op === 'lt') return typeof v === 'string' && typeof value === 'string' && v < value;
+    if (op === 'gt') return typeof v === 'string' && typeof value === 'string' && v > value;
     return true;
   });
 }
@@ -75,6 +83,7 @@ export function createSupabaseMock(db: () => MockDb) {
       is: (c: string, v: unknown) => (filters.push(['is', c, v]), chain),
       in: (c: string, v: unknown) => (filters.push(['in', c, v]), chain),
       lt: (c: string, v: unknown) => (filters.push(['lt', c, v]), chain),
+      gt: (c: string, v: unknown) => (filters.push(['gt', c, v]), chain),
       order: () => chain,
       limit: (n: number) => ((limit = n), chain),
       maybeSingle: () => {

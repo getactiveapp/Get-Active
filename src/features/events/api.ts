@@ -25,6 +25,8 @@ export interface EventSearch {
   sort?: EventSort;
   offset?: number;
   limit?: number;
+  /** Interest keys: match events tagged with any of them. */
+  tags?: string[];
 }
 
 /** public.search_events(): published, upcoming events at your university (RLS applies). */
@@ -37,6 +39,7 @@ export async function searchEvents(search: EventSearch = {}): Promise<Event[]> {
     p_sort: search.sort ?? 'soonest',
     p_limit: search.limit ?? EVENTS_PAGE_SIZE,
     p_offset: search.offset ?? 0,
+    p_tags: search.tags?.length ? search.tags : undefined,
   });
   if (error) throw error;
   return data;

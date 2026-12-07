@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Alert, Linking, Platform, View } from 'react-native';
 
 import { EventImage } from '@/components/event-image';
 import { LinkedText } from '@/components/linked-text';
+import { Toggle } from '@/components/toggle';
 import {
   Badge,
   Button,
@@ -27,6 +28,7 @@ import {
   eventPhase,
   formatEventWhen,
   getEvent,
+  isEventFeatured,
   isPopular,
   isRegistered,
   mapsUrl,
@@ -34,6 +36,7 @@ import {
   publishEvent,
   registerForEvent,
   rsvpLabel,
+  setEventFeatured,
   shareEvent,
   spotsLeft,
   useCampus,
@@ -47,15 +50,17 @@ import { useQuery } from '@/lib/use-query';
 import { useTheme } from '@/theme';
 
 async function load(id: string, userId: string) {
-  const [event, registered, catalog, reminderTimes] = await Promise.all([
+  const [event, registered, catalog, reminderTimes, featured] = await Promise.all([
     getEvent(id),
     isRegistered(id, userId),
     loadInterestCatalog(),
     loadReminderTimes(),
+    isEventFeatured(id),
   ]);
   return {
     event,
     registered,
+    featured,
     reminderTimes,
     tags: event ? catalog.filter((i) => event.tags.includes(i.key)) : [],
   };
@@ -101,7 +106,7 @@ export default function EventDetailsScreen() {
       <ErrorState message={data.message} retry={{ label: 'Try again', onPress: data.reload }} />
     );
   }
-  const { event, registered, reminderTimes, tags } = data.data;
+  const { event, registered, featured, reminderTimes, tags } = data.data;
   if (!event || !userId) {
     return (
       <EmptyState
@@ -119,6 +124,8 @@ export default function EventDetailsScreen() {
     (event.created_by === userId && permissions.has('events.manage_own')) ||
     permissions.has('events.manage_any');
   const canRegister = permissions.has('events.register');
+  // Only University Admins hold roles.manage; the database enforces featuring itself.
+  const canFeature = permissions.has('roles.manage');
   const popularity = popularityText(event);
 
   async function run(label: string, action: () => Promise<unknown>, after?: () => void) {
@@ -140,10 +147,10 @@ export default function EventDetailsScreen() {
   const ev = event;
   return (
     <Screen edges={['left', 'right']} refreshing={false} onRefresh={data.reload} keyboardAware>
-      <Stack.Screen options={{ title: categoryLabel(ev.category) }} />
       <EventImage path={ev.image_path} category={ev.category} title={ev.title} height={200} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
         <Badge label={categoryLabel(ev.category)} tone="neutral" />
+        {featured ? <Badge label="Featured" tone="brand" /> : null}
         {phase === 'draft' ? <Badge label="Draft" tone="yellow" /> : null}
         {phase === 'cancelled' ? <Badge label="Cancelled" tone="brand" /> : null}
         {phase === 'live' ? <Badge label="Happening now" tone="green" /> : null}
@@ -266,7 +273,8 @@ export default function EventDetailsScreen() {
       {phase !== 'draft' ? (
         <Button
           label="Share event"
-          variant="secondary"
+          variant="outline"
+          leftIcon={<Ionicons name="share-outline" size={18} color={colors.text} />}
           onPress={() =>
             void shareEvent(ev, tz).catch((e: unknown) => {
               logger.warn('Share failed', e);
@@ -292,6 +300,26 @@ export default function EventDetailsScreen() {
             <Badge key={t.key} label={t.label} tone="neutral" />
           ))}
         </View>
+      ) : null}
+
+      {canFeature && (phase === 'upcoming' || phase === 'live' || featured) ? (
+        <Card>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+            <View style={{ flex: 1, gap: spacing.xxs }}>
+              <Text variant="bodyStrong">Feature on Home</Text>
+              <Text variant="caption" color="textMuted">
+                Featured events lead the Home carousel for everyone who can see them. Admins only;
+                changes are recorded in the audit log.
+              </Text>
+            </View>
+            <Toggle
+              label="Feature on Home"
+              value={featured}
+              disabled={busy === 'Feature'}
+              onValueChange={(v) => void run('Feature', () => setEventFeatured(ev, v))}
+            />
+          </View>
+        </Card>
       ) : null}
 
       {canManage && phase !== 'cancelled' && phase !== 'ended' ? (

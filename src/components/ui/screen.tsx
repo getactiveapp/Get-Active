@@ -9,7 +9,7 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
-import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme';
 
@@ -26,6 +26,18 @@ export interface ScreenProps {
   onRefresh?: () => void;
   /** Avoid the software keyboard (forms). */
   keyboardAware?: boolean;
+  /**
+   * Fixed content above the scrolling area (e.g. a title and search field).
+   * It stays put while the rest scrolls, so nothing slides under the status bar.
+   */
+  header?: ReactNode;
+  /**
+   * Tab screens sit above the tab bar, which already clears the system
+   * navigation bar. Everywhere else the content is padded past it.
+   */
+  inTabBar?: boolean;
+  /** Floating content (e.g. a chat bubble) drawn over the screen. */
+  overlay?: ReactNode;
 }
 
 export function Screen({
@@ -37,12 +49,27 @@ export function Screen({
   refreshing,
   onRefresh,
   keyboardAware = false,
+  header,
+  inTabBar = false,
+  overlay,
 }: ScreenProps) {
   const { colors, spacing, scheme } = useTheme();
+  const insets = useSafeAreaInsets();
+  // Android draws edge-to-edge: without this, the last items (e.g. "Save draft")
+  // end up behind the system navigation bar.
+  const bottomInset = inTabBar || edges.includes('bottom') ? 0 : insets.bottom;
   const inner: ViewStyle = {
     paddingHorizontal: padded ? spacing.lg : 0,
-    paddingVertical: spacing.lg,
+    paddingTop: header ? spacing.sm : spacing.lg,
+    paddingBottom: spacing.lg + bottomInset,
     gap: spacing.lg,
+  };
+  const headerStyle: ViewStyle = {
+    paddingHorizontal: padded ? spacing.lg : 0,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.sm,
+    gap: spacing.md,
+    backgroundColor: colors.background,
   };
 
   const body = scroll ? (
@@ -69,6 +96,7 @@ export function Screen({
   return (
     <SafeAreaView edges={edges} style={[styles.flex, { backgroundColor: colors.background }]}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      {header ? <View style={headerStyle}>{header}</View> : null}
       {keyboardAware ? (
         <KeyboardAvoidingView
           style={styles.flex}
@@ -79,6 +107,7 @@ export function Screen({
       ) : (
         body
       )}
+      {overlay}
     </SafeAreaView>
   );
 }
