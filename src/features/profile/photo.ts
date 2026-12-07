@@ -1,6 +1,7 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 
+import { signedUrl } from '@/lib/signed-url';
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/types/database';
 
@@ -21,12 +22,15 @@ export function avatarObjectPath(profile: Pick<Profile, 'id' | 'university_id'>,
   return `${profile.university_id}/${profile.id}/${now}.jpg`;
 }
 
-/** Lets the member pick (or take) a square photo. Returns null when cancelled. */
-export async function pickPhoto(source: 'library' | 'camera'): Promise<string | null> {
+/** Lets the member pick (or take) a photo, cropped to `aspect`. Returns null when cancelled. */
+export async function pickPhoto(
+  source: 'library' | 'camera',
+  aspect: [number, number] = [1, 1],
+): Promise<string | null> {
   const options: ImagePicker.ImagePickerOptions = {
     mediaTypes: ['images'],
     allowsEditing: true,
-    aspect: [1, 1],
+    aspect,
     quality: 1,
   };
   if (source === 'camera') {
@@ -92,17 +96,6 @@ export async function removeProfilePhoto(
   if (removeError) throw removeError;
 }
 
-// Signed URLs are reused until shortly before they expire.
-const SIGNED_URL_SECONDS = 60 * 60;
-const cache = new Map<string, { url: string; expiresAt: number }>();
-
-export async function avatarUrl(path: string): Promise<string> {
-  const hit = cache.get(path);
-  if (hit && hit.expiresAt > Date.now() + 60_000) return hit.url;
-  const { data, error } = await client()
-    .storage.from(AVATAR_BUCKET)
-    .createSignedUrl(path, SIGNED_URL_SECONDS);
-  if (error) throw error;
-  cache.set(path, { url: data.signedUrl, expiresAt: Date.now() + SIGNED_URL_SECONDS * 1000 });
-  return data.signedUrl;
+export function avatarUrl(path: string): Promise<string> {
+  return signedUrl(AVATAR_BUCKET, path);
 }

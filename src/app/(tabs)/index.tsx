@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, type Href } from 'expo-router';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { EventCard } from '@/components/event-card';
 import { IconButton } from '@/components/icon-button';
 import { NotificationRow } from '@/components/notification-row';
 import {
@@ -24,6 +25,7 @@ import { useMyProfile } from '@/features/profile';
 import { usePermissions } from '@/features/rbac';
 import { logger } from '@/lib/logger';
 import { useTheme } from '@/theme';
+import type { Event } from '@/types/database';
 
 interface Tool {
   label: string;
@@ -51,29 +53,52 @@ function HypeManCard() {
   );
 }
 
-function UpcomingSections() {
+function CampusActivity() {
   const { colors, spacing } = useTheme();
   return (
-    <>
-      <View style={{ gap: spacing.sm }}>
-        <Badge label="Events for you" tone="blue" />
-        <EmptyState
-          icon="calendar-outline"
-          iconColor={colors.accent.blue}
-          title="No events yet"
-          message={`Upcoming, recommended and popular events at your university, matched to your interests, show up here once events launch in ${phaseLabel(4)}.`}
+    <View style={{ gap: spacing.sm }}>
+      <Badge label="Campus activity" tone="green" />
+      <EmptyState
+        icon="megaphone-outline"
+        iconColor={colors.accent.green}
+        title="Nothing posted yet"
+        message={`Posts, announcements and organization activity appear here with ${phaseLabel(7)}.`}
+      />
+    </View>
+  );
+}
+
+function EventSection({
+  title,
+  events,
+  timeZone,
+  empty,
+}: {
+  title: string;
+  events: Event[];
+  timeZone: string;
+  empty?: ReactNode;
+}) {
+  const { spacing } = useTheme();
+  if (events.length === 0 && !empty) return null;
+  return (
+    <View style={{ gap: spacing.sm }}>
+      <View style={[styles.row, { gap: spacing.sm }]}>
+        <Text variant="subheading" style={styles.flex}>
+          {title}
+        </Text>
+        <Button
+          label="All events"
+          variant="ghost"
+          size="md"
+          fullWidth={false}
+          onPress={() => router.push('/events')}
         />
       </View>
-      <View style={{ gap: spacing.sm }}>
-        <Badge label="Campus activity" tone="green" />
-        <EmptyState
-          icon="megaphone-outline"
-          iconColor={colors.accent.green}
-          title="Nothing posted yet"
-          message={`Posts, announcements and organization activity appear here with ${phaseLabel(7)}.`}
-        />
-      </View>
-    </>
+      {events.length
+        ? events.map((e) => <EventCard key={e.id} event={e} timeZone={timeZone} />)
+        : empty}
+    </View>
   );
 }
 
@@ -114,7 +139,12 @@ export default function HomeScreen() {
       <Screen>
         {header}
         <HypeManCard />
-        <UpcomingSections />
+        <EmptyState
+          icon="calendar-outline"
+          title="Sign in to see events"
+          message="Upcoming, recommended and popular events come from your university."
+        />
+        <CampusActivity />
       </Screen>
     );
   }
@@ -128,7 +158,9 @@ export default function HomeScreen() {
     );
   }
 
-  const { university, interests, recentNotifications } = home.data;
+  const { university, interests, recentNotifications, upcomingEvents, popularEvents } = home.data;
+  const recommended = home.data.recommendedEvents;
+  const tz = university?.timezone ?? 'America/New_York';
   const perms = permissions.permissions;
   const tools: Tool[] = [];
   if (perms.has('users.manage')) {
@@ -144,6 +176,9 @@ export default function HomeScreen() {
       icon: 'ribbon-outline',
       href: '/review-applications',
     });
+  }
+  if (perms.has('events.create')) {
+    tools.push({ label: 'Create an event', icon: 'add-circle-outline', href: '/events/new' });
   }
   if (ready.account_type === 'student') {
     tools.push({
@@ -164,9 +199,7 @@ export default function HomeScreen() {
     >
       {header}
       <View style={{ gap: spacing.xs }}>
-        <Text variant="heading">
-          {greeting(ready.display_name, university?.timezone ?? 'America/New_York')}
-        </Text>
+        <Text variant="heading">{greeting(ready.display_name, tz)}</Text>
         {university ? (
           <Text color="textMuted">
             {[university.name, [university.city, university.state].filter(Boolean).join(', ')]
@@ -257,7 +290,33 @@ export default function HomeScreen() {
         )}
       </View>
 
-      <UpcomingSections />
+      {upcomingEvents.length === 0 ? (
+        <EmptyState
+          icon="calendar-outline"
+          iconColor={colors.accent.blue}
+          title="No upcoming events"
+          message="Nothing is scheduled at your university yet. New events show up here."
+        />
+      ) : (
+        <>
+          <EventSection
+            title="Recommended for you"
+            events={recommended}
+            timeZone={tz}
+            empty={
+              <Text color="textMuted">
+                {interests.length
+                  ? 'No upcoming events match your interests yet.'
+                  : 'Choose your interests to get event recommendations.'}
+              </Text>
+            }
+          />
+          <EventSection title="Upcoming" events={upcomingEvents} timeZone={tz} />
+          <EventSection title="Popular" events={popularEvents} timeZone={tz} />
+        </>
+      )}
+
+      <CampusActivity />
     </Screen>
   );
 }

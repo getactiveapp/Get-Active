@@ -79,7 +79,9 @@ beforeEach(() => {
           ? [{ permission: 'posts.view' }, { permission: 'events.rsvp' }]
           : name === 'mark_all_notifications_read'
             ? 1
-            : null,
+            : name === 'search_events' || name === 'recommended_events'
+              ? []
+              : null,
       error: null,
     }),
   );
@@ -109,8 +111,8 @@ describe('Home (Phase 3)', () => {
     expect(screen.getByText('You’re verified')).toBeTruthy();
     expect(screen.getByText('Become an Active Member')).toBeTruthy();
     expect(screen.getByLabelText('Notifications, 1 unread')).toBeTruthy();
-    // Events and posts arrive in later phases and say so; nothing is faked.
-    expect(screen.getByText('No events yet')).toBeTruthy();
+    // No events exist yet, and posts arrive in a later phase; nothing is faked.
+    expect(screen.getByText('No upcoming events')).toBeTruthy();
     expect(screen.getByText('Nothing posted yet')).toBeTruthy();
   });
 

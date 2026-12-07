@@ -40,19 +40,31 @@ export function createSupabaseMock(db: () => MockDb) {
     let op = 'select';
     let values: unknown;
     let head = false;
+    let returning = false;
     let limit: number | null = null;
+    let settled: { data: Row[] | null; error: null; count: number | null } | null = null;
     const settle = () => {
+      // A builder runs once, however it's awaited.
+      if (settled) return settled;
       if (op !== 'select') {
         db().writes.push({ table, op, values, filters: [...filters] });
-        return { data: null, error: null, count: null };
+        // `.insert(...).select()` returns the written row(s), like PostgREST.
+        const written = (Array.isArray(values) ? values : [values]).map((v, i) => ({
+          id: `new-${table}-${i + 1}`,
+          ...(v as Row),
+        }));
+        settled = { data: returning ? written : null, error: null, count: null };
+        return settled;
       }
       const rows = (db().tables[table] ?? []).filter((r) => matches(r, filters));
       const page = limit === null ? rows : rows.slice(0, limit);
-      return { data: head ? null : page, error: null, count: rows.length };
+      settled = { data: head ? null : page, error: null, count: rows.length };
+      return settled;
     };
     const chain = {
       select: (_cols?: string, opts?: { head?: boolean }) => {
         head = Boolean(opts?.head);
+        if (op !== 'select') returning = true;
         return chain;
       },
       insert: (v: unknown) => ((op = 'insert'), (values = v), chain),

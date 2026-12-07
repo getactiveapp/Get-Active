@@ -83,6 +83,7 @@ function ProfileDetails() {
         </View>
       </Card>
       <Button label="Edit profile" variant="outline" onPress={() => router.push('/edit-profile')} />
+      <Button label="Your events" variant="outline" onPress={() => router.push('/events/mine')} />
       <Button label="Interests" variant="outline" onPress={() => router.push('/interests')} />
       <Button
         label="Notification settings"

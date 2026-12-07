@@ -140,6 +140,147 @@ export type Database = {
           },
         ];
       };
+      event_registrations: {
+        Row: {
+          created_at: string;
+          event_id: string;
+          reminder_sent_at: string | null;
+          start_notified_at: string | null;
+          university_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          event_id: string;
+          reminder_sent_at?: string | null;
+          start_notified_at?: string | null;
+          university_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          event_id?: string;
+          reminder_sent_at?: string | null;
+          start_notified_at?: string | null;
+          university_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'event_registrations_event_id_fkey';
+            columns: ['event_id'];
+            isOneToOne: false;
+            referencedRelation: 'events';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'event_registrations_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'event_registrations_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      events: {
+        Row: {
+          cancellation_reason: string | null;
+          cancelled_at: string | null;
+          capacity: number | null;
+          category: string;
+          created_at: string;
+          created_by: string | null;
+          description: string;
+          ends_at: string;
+          going_count: number;
+          host_name: string;
+          id: string;
+          image_path: string | null;
+          location_address: string | null;
+          location_name: string;
+          published_at: string | null;
+          registration_required: boolean;
+          starts_at: string;
+          status: Database['public']['Enums']['event_status'];
+          tags: string[];
+          title: string;
+          university_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancellation_reason?: string | null;
+          cancelled_at?: string | null;
+          capacity?: number | null;
+          category: string;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string;
+          ends_at: string;
+          going_count?: number;
+          host_name?: string;
+          id?: string;
+          image_path?: string | null;
+          location_address?: string | null;
+          location_name: string;
+          published_at?: string | null;
+          registration_required?: boolean;
+          starts_at: string;
+          status?: Database['public']['Enums']['event_status'];
+          tags?: string[];
+          title: string;
+          university_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          cancellation_reason?: string | null;
+          cancelled_at?: string | null;
+          capacity?: number | null;
+          category?: string;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string;
+          ends_at?: string;
+          going_count?: number;
+          host_name?: string;
+          id?: string;
+          image_path?: string | null;
+          location_address?: string | null;
+          location_name?: string;
+          published_at?: string | null;
+          registration_required?: boolean;
+          starts_at?: string;
+          status?: Database['public']['Enums']['event_status'];
+          tags?: string[];
+          title?: string;
+          university_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'events_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'events_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       interests: {
         Row: {
           category: string;
@@ -649,6 +790,39 @@ export type Database = {
           permission: string;
         }[];
       };
+      recommended_events: {
+        Args: { p_limit?: number };
+        Returns: {
+          cancellation_reason: string | null;
+          cancelled_at: string | null;
+          capacity: number | null;
+          category: string;
+          created_at: string;
+          created_by: string | null;
+          description: string;
+          ends_at: string;
+          going_count: number;
+          host_name: string;
+          id: string;
+          image_path: string | null;
+          location_address: string | null;
+          location_name: string;
+          published_at: string | null;
+          registration_required: boolean;
+          starts_at: string;
+          status: Database['public']['Enums']['event_status'];
+          tags: string[];
+          title: string;
+          university_id: string;
+          updated_at: string;
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'events';
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       review_active_member_application: {
         Args: { p_application_id: string; p_approve: boolean; p_notes?: string };
         Returns: {
@@ -709,6 +883,47 @@ export type Database = {
           title: string;
         }[];
       };
+      search_events: {
+        Args: {
+          p_category?: string;
+          p_limit?: number;
+          p_offset?: number;
+          p_query?: string;
+          p_sort?: string;
+          p_starts_after?: string;
+          p_starts_before?: string;
+        };
+        Returns: {
+          cancellation_reason: string | null;
+          cancelled_at: string | null;
+          capacity: number | null;
+          category: string;
+          created_at: string;
+          created_by: string | null;
+          description: string;
+          ends_at: string;
+          going_count: number;
+          host_name: string;
+          id: string;
+          image_path: string | null;
+          location_address: string | null;
+          location_name: string;
+          published_at: string | null;
+          registration_required: boolean;
+          starts_at: string;
+          status: Database['public']['Enums']['event_status'];
+          tags: string[];
+          title: string;
+          university_id: string;
+          updated_at: string;
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'events';
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
     };
     Enums: {
       account_type: 'student' | 'faculty' | 'staff' | 'active_member' | 'alumni' | 'active_alum';
@@ -721,6 +936,7 @@ export type Database = {
         | 'active_alum'
         | 'university_admin';
       application_status: 'pending' | 'approved' | 'rejected' | 'withdrawn';
+      event_status: 'draft' | 'published' | 'cancelled';
       notification_category:
         | 'account'
         | 'event_reminders'
@@ -863,6 +1079,7 @@ export const Constants = {
         'university_admin',
       ],
       application_status: ['pending', 'approved', 'rejected', 'withdrawn'],
+      event_status: ['draft', 'published', 'cancelled'],
       notification_category: [
         'account',
         'event_reminders',
@@ -892,3 +1109,6 @@ export type Notification = Tables<'notifications'>;
 export type NotificationCategory = Database['public']['Enums']['notification_category'];
 export type NotificationPreference = Tables<'notification_preferences'>;
 export type SearchResult = Database['public']['Functions']['search_campus']['Returns'][number];
+export type EventStatus = Database['public']['Enums']['event_status'];
+export type Event = Tables<'events'>;
+export type EventRegistration = Tables<'event_registrations'>;
