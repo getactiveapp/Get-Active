@@ -4,4 +4,3 @@
 -- The launch university (Central State University) and its email rules are
 -- real data and live in migration 20261207000600, so every environment gets
 -- them. Nothing else is seeded yet.
-select 1;

@@ -265,7 +265,8 @@
       // they signed in with a one-time password, magic link, or recovery link.
       // "require_current_password": true,
       // Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
-      "max_frequency": "1s",
+      // 60s matches the app's resend cooldown (RESEND_COOLDOWN_SECONDS).
+      "max_frequency": "60s",
       // Number of characters used in the email OTP.
       "otp_length": 6,
       // Number of seconds before the email OTP expires (defaults to 1 hour).
@@ -282,13 +283,21 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Link + one-time code templates (see supabase/templates/README.md).
+      "template": {
+        "confirmation": {
+          "subject": "Confirm your Get Active email",
+          "content_path": "./supabase/templates/confirmation.html",
+        },
+        "recovery": {
+          "subject": "Reset your Get Active password",
+          "content_path": "./supabase/templates/recovery.html",
+        },
+        "email_change": {
+          "subject": "Confirm your new Get Active email",
+          "content_path": "./supabase/templates/email_change.html",
+        },
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

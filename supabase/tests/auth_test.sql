@@ -308,6 +308,23 @@ select test_helpers.expect(
   (select account_type = 'active_member' from public.profiles where id = '20000000-0000-0000-0000-000000000001'),
   'approved applicant becomes an Active Member');
 
+select test_helpers.act_as('20000000-0000-0000-0000-000000000002');
+select test_helpers.expect_error(
+  $$insert into public.active_member_applications
+      (applicant_id, university_id, organization_name, organization_category, applicant_role_title, description)
+    values (auth.uid(), current_setting('test.csu')::uuid, 'Faculty Club', 'Club', 'Advisor',
+            'Faculty should keep their own role instead of becoming Active Members.')$$,
+  'verified faculty cannot apply for Active Member (would lose faculty role)');
+select test_helpers.reset_actor();
+select test_helpers.act_as('20000000-0000-0000-0000-000000000001');
+select test_helpers.expect_error(
+  $$insert into public.active_member_applications
+      (applicant_id, university_id, organization_name, organization_category, applicant_role_title, description)
+    values (auth.uid(), current_setting('test.csu')::uuid, 'Second Club', 'Club', 'Lead',
+            'An existing Active Member cannot apply again for the same upgrade.')$$,
+  'an Active Member cannot apply again');
+select test_helpers.reset_actor();
+
 -- ---------------------------------------------------------------------------
 -- Account deletion
 -- ---------------------------------------------------------------------------
