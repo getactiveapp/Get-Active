@@ -5,9 +5,9 @@ rebuild. It stays in `legacy-ios/` for reference and isn't part of the Expo buil
 
 ## Reused
 
-- **App icon / logo**: `Assets.xcassets/AppIcon.appiconset` (red G + A mark on black)
-  became `assets/images/icon.png`, the Android adaptive and monochrome icons, the splash
-  mark, and the in-app `logo-mark.png`.
+- **App icon / logo**: the original Swift app icon was used for the first Expo assets.
+  Those have been replaced by a cleaner master of the same G+A mark, stored at
+  `assets/brand/ga-logo-master.png` and generated into `assets/images/`.
 - **Bundle id** `Active.Get.Get-Active` (Apple team `G87DM5F89R`) is reused for the
   production iOS build.
 - **Brand colors**: the Swift app used pure `#FF0000` red and `#000000` black. The rebuild

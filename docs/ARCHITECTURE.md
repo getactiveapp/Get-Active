@@ -54,10 +54,10 @@ Route guards only control navigation and are **not** a security boundary (see §
   `Card`, `Input` (label, hint, error), `Screen` (safe area, scroll, pull-to-refresh,
   keyboard avoidance), `EmptyState`, `LoadingState`, `ErrorState`, `Badge`, `Logo`.
   All of them set accessibility roles, labels and states.
-- **Logo**: `assets/images/logo-mark.png` and the app and adaptive icons are derived from
-  the official icon in the Swift project. They're cropped and placed on a black
-  background with no redesign. A vector master from the Get Active team would improve
-  sharpness and should replace these when it's available.
+- **Logo**: `assets/brand/ga-logo-master.png` is the official G+A mark (red letters,
+  white outline). App icons, the splash mark and the in-app `logo-mark` (including
+  @2x/@3x) are generated from it by `scripts/generate-brand-assets.py`. Do not
+  redesign or recolor the mark.
 
 ## 4. Environments
 
