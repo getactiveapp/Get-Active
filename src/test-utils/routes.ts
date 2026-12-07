@@ -29,6 +29,10 @@ import EventDetails from '@/app/events/[id]/index';
 import EditEvent from '@/app/events/[id]/edit';
 import MyEvents from '@/app/events/mine';
 import NewEvent from '@/app/events/new';
+import ImHere from '@/app/events/[id]/here';
+import CheckInArea from '@/app/events/[id]/check-in-area';
+import EventAttendance from '@/app/events/[id]/attendance';
+import AttendanceHistory from '@/app/attendance';
 
 // Without EXPO_PUBLIC_SUPABASE_* the app must start, show a clear setup message,
 // and keep the signed-in area behind the auth guard.
@@ -63,4 +67,8 @@ export const routes = {
   'events/[id]/edit': EditEvent,
   'events/new': NewEvent,
   'events/mine': MyEvents,
+  'events/[id]/here': ImHere,
+  'events/[id]/check-in-area': CheckInArea,
+  'events/[id]/attendance': EventAttendance,
+  attendance: AttendanceHistory,
 };

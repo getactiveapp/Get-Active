@@ -79,6 +79,21 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     [
+      'expo-location',
+      {
+        // Foreground only: location is read when you open an event you're going to
+        // and tap I'm Here. No background tracking.
+        locationWhenInUsePermission:
+          'Get Active uses your location while the app is open to confirm you’re at an event when you tap I’m Here. Your exact location isn’t saved.',
+        locationAlwaysAndWhenInUsePermission: false,
+        locationAlwaysPermission: false,
+        isIosBackgroundLocationEnabled: false,
+        isAndroidBackgroundLocationEnabled: false,
+        isAndroidForegroundServiceEnabled: false,
+        motionUsagePermission: false,
+      },
+    ],
+    [
       'expo-splash-screen',
       {
         image: './assets/images/splash-icon.png',

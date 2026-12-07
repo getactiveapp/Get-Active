@@ -1,0 +1,122 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+
+import { Button, Screen, Text } from '@/components/ui';
+import {
+  checkIn,
+  currentFix,
+  locationAccess,
+  outcomeMessage,
+  type CheckInResult,
+} from '@/features/attendance';
+import { formatEventTime, useCampus } from '@/features/events';
+import { logger } from '@/lib/logger';
+import { useTheme } from '@/theme';
+
+type Step =
+  | { kind: 'locating' }
+  | { kind: 'verifying' }
+  | { kind: 'done'; result: CheckInResult }
+  | { kind: 'error'; message: string };
+
+/**
+ * Verification screen (spec §20): takes one fresh high-accuracy fix and asks the
+ * database to verify it. Nothing is recorded unless the database says verified.
+ */
+export default function ImHereVerificationScreen() {
+  const { colors, spacing } = useTheme();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const campus = useCampus();
+  const [step, setStep] = useState<Step>({ kind: 'locating' });
+  const started = useRef(false);
+
+  const run = useCallback(async () => {
+    if (!id) return;
+    setStep({ kind: 'locating' });
+    try {
+      const { access } = await locationAccess();
+      if (access !== 'granted') {
+        setStep({
+          kind: 'error',
+          message: 'Location is off for Get Active. Go back and allow location to use I’m Here.',
+        });
+        return;
+      }
+      const fix = await currentFix();
+      setStep({ kind: 'verifying' });
+      const result = await checkIn(id, fix);
+      setStep({ kind: 'done', result });
+    } catch (e) {
+      logger.warn('Check-in failed', e);
+      setStep({
+        kind: 'error',
+        message:
+          'We couldn’t reach Get Active or read your location. Check your connection and try again.',
+      });
+    }
+  }, [id]);
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    void run();
+  }, [run]);
+
+  const ok =
+    step.kind === 'done' &&
+    (step.result.outcome === 'verified' || step.result.outcome === 'already_checked_in');
+  const msg = step.kind === 'done' ? outcomeMessage(step.result) : null;
+  const retryable =
+    step.kind === 'error' ||
+    (step.kind === 'done' &&
+      ['outside_area', 'low_accuracy', 'invalid_location', 'mock_location'].includes(
+        step.result.outcome,
+      ));
+
+  return (
+    <Screen>
+      <View style={{ alignItems: 'center', gap: spacing.md, paddingTop: spacing.xl }}>
+        {step.kind === 'locating' || step.kind === 'verifying' ? (
+          <>
+            <ActivityIndicator size="large" color={colors.primary} />
+            <Text variant="subheading" accessibilityLiveRegion="polite">
+              {step.kind === 'locating' ? 'Checking your location…' : 'Confirming with Get Active…'}
+            </Text>
+            <Text color="textMuted" style={{ textAlign: 'center' }}>
+              Hold on a moment. Only your distance from the venue is saved, not where you are.
+            </Text>
+          </>
+        ) : (
+          <>
+            <Ionicons
+              name={ok ? 'checkmark-circle' : 'alert-circle'}
+              size={72}
+              color={ok ? colors.success : colors.danger}
+            />
+            <Text variant="title" style={{ textAlign: 'center' }} accessibilityRole="header">
+              {msg ? msg.title : 'Something went wrong'}
+            </Text>
+            <Text color="textMuted" style={{ textAlign: 'center' }}>
+              {msg ? msg.message : step.kind === 'error' ? step.message : ''}
+            </Text>
+            {ok && step.kind === 'done' && step.result.checkedInAt ? (
+              <Text variant="bodyStrong">
+                Checked in at {formatEventTime(new Date(step.result.checkedInAt), campus.timeZone)}
+              </Text>
+            ) : null}
+          </>
+        )}
+      </View>
+      {retryable ? <Button label="Try again" onPress={() => void run()} /> : null}
+      {step.kind === 'done' || step.kind === 'error' ? (
+        <Button
+          label={ok ? 'Back to event' : 'Back'}
+          variant={retryable ? 'outline' : 'primary'}
+          onPress={() => router.back()}
+        />
+      ) : null}
+    </Screen>
+  );
+}

@@ -79,6 +79,19 @@ function RootNavigator() {
           options={{ headerShown: true, title: 'Edit event' }}
         />
         <Stack.Screen name="events/new" options={{ headerShown: true, title: 'New event' }} />
+        <Stack.Screen name="events/[id]/here" options={{ headerShown: true, title: 'I’m Here' }} />
+        <Stack.Screen
+          name="events/[id]/check-in-area"
+          options={{ headerShown: true, title: 'Check-in area' }}
+        />
+        <Stack.Screen
+          name="events/[id]/attendance"
+          options={{ headerShown: true, title: 'Attendance' }}
+        />
+        <Stack.Screen
+          name="attendance"
+          options={{ headerShown: true, title: 'Attendance history' }}
+        />
         <Stack.Screen name="events/mine" options={{ headerShown: true, title: 'Your events' }} />
       </Stack.Protected>
       <Stack.Protected guard={access === 'account'}>

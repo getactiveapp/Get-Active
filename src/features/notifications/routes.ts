@@ -9,6 +9,7 @@ const ALLOWED_ROUTES = [
   '/review-accounts',
   '/review-applications',
   '/notification-settings',
+  '/attendance',
 ] as const;
 
 const EVENT_ROUTE = /^\/events\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

@@ -140,6 +140,84 @@ export type Database = {
           },
         ];
       };
+      event_attendance: {
+        Row: {
+          accuracy_m: number;
+          checked_in_at: string;
+          distance_m: number;
+          event_id: string;
+          id: string;
+          method: string;
+          radius_m: number;
+          revoke_reason: string | null;
+          revoked_at: string | null;
+          revoked_by: string | null;
+          status: Database['public']['Enums']['attendance_status'];
+          university_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accuracy_m: number;
+          checked_in_at?: string;
+          distance_m: number;
+          event_id: string;
+          id?: string;
+          method?: string;
+          radius_m: number;
+          revoke_reason?: string | null;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          status?: Database['public']['Enums']['attendance_status'];
+          university_id: string;
+          user_id: string;
+        };
+        Update: {
+          accuracy_m?: number;
+          checked_in_at?: string;
+          distance_m?: number;
+          event_id?: string;
+          id?: string;
+          method?: string;
+          radius_m?: number;
+          revoke_reason?: string | null;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          status?: Database['public']['Enums']['attendance_status'];
+          university_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'event_attendance_event_id_fkey';
+            columns: ['event_id'];
+            isOneToOne: false;
+            referencedRelation: 'events';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'event_attendance_revoked_by_fkey';
+            columns: ['revoked_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'event_attendance_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'event_attendance_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       event_features: {
         Row: {
           event_id: string;
@@ -180,6 +258,65 @@ export type Database = {
             columns: ['university_id'];
             isOneToOne: false;
             referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      event_geofences: {
+        Row: {
+          created_at: string;
+          event_id: string;
+          latitude: number;
+          longitude: number;
+          opens_minutes_before: number;
+          radius_m: number;
+          university_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          event_id: string;
+          latitude: number;
+          longitude: number;
+          opens_minutes_before?: number;
+          radius_m?: number;
+          university_id: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          event_id?: string;
+          latitude?: number;
+          longitude?: number;
+          opens_minutes_before?: number;
+          radius_m?: number;
+          university_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'event_geofences_event_id_fkey';
+            columns: ['event_id'];
+            isOneToOne: true;
+            referencedRelation: 'events';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'event_geofences_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'event_geofences_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
         ];
@@ -813,6 +950,21 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      check_in: {
+        Args: {
+          p_accuracy_m: number;
+          p_event_id: string;
+          p_latitude: number;
+          p_longitude: number;
+          p_mocked?: boolean;
+        };
+        Returns: {
+          checked_in_at: string | null;
+          distance_m: number | null;
+          outcome: string;
+          radius_m: number | null;
+        }[];
+      };
       check_signup_email: {
         Args: {
           p_account_type: Database['public']['Enums']['account_type'];
@@ -820,6 +972,10 @@ export type Database = {
           p_university_id: string;
         };
         Returns: boolean;
+      };
+      revoke_attendance: {
+        Args: { p_attendance_id: string; p_reason: string };
+        Returns: undefined;
       };
       delete_my_account: {
         Args: Record<PropertyKey, never>;
@@ -1007,6 +1163,7 @@ export type Database = {
       };
     };
     Enums: {
+      attendance_status: 'verified' | 'revoked';
       account_type: 'student' | 'faculty' | 'staff' | 'active_member' | 'alumni' | 'active_alum';
       app_role:
         | 'student'
@@ -1150,6 +1307,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      attendance_status: ['verified', 'revoked'],
       account_type: ['student', 'faculty', 'staff', 'active_member', 'alumni', 'active_alum'],
       app_role: [
         'student',
@@ -1198,3 +1356,6 @@ export type EventRegistration = Tables<'event_registrations'>;
 export type EventHostKind = Database['public']['Enums']['event_host_kind'];
 export type EventReminderPreference = Tables<'event_reminder_preferences'>;
 export type EventFeature = Tables<'event_features'>;
+export type EventAttendance = Tables<'event_attendance'>;
+export type EventGeofence = Tables<'event_geofences'>;
+export type AttendanceStatus = Database['public']['Enums']['attendance_status'];

@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { Alert, Linking, Platform, View } from 'react-native';
 
 import { EventImage } from '@/components/event-image';
+import { ImHereCard } from '@/components/im-here-card';
 import { LinkedText } from '@/components/linked-text';
 import { Toggle } from '@/components/toggle';
 import {
@@ -18,6 +19,7 @@ import {
   Screen,
   Text,
 } from '@/components/ui';
+import { formatDistance, getGeofence, getMyAttendance } from '@/features/attendance';
 import { authErrorMessage } from '@/features/auth';
 import {
   EVENT_LIMITS,
@@ -50,17 +52,22 @@ import { useQuery } from '@/lib/use-query';
 import { useTheme } from '@/theme';
 
 async function load(id: string, userId: string) {
-  const [event, registered, catalog, reminderTimes, featured] = await Promise.all([
-    getEvent(id),
-    isRegistered(id, userId),
-    loadInterestCatalog(),
-    loadReminderTimes(),
-    isEventFeatured(id),
-  ]);
+  const [event, registered, catalog, reminderTimes, featured, fence, attendance] =
+    await Promise.all([
+      getEvent(id),
+      isRegistered(id, userId),
+      loadInterestCatalog(),
+      loadReminderTimes(),
+      isEventFeatured(id),
+      getGeofence(id),
+      getMyAttendance(id, userId),
+    ]);
   return {
     event,
     registered,
     featured,
+    fence,
+    attendance,
     reminderTimes,
     tags: event ? catalog.filter((i) => event.tags.includes(i.key)) : [],
   };
@@ -106,7 +113,7 @@ export default function EventDetailsScreen() {
       <ErrorState message={data.message} retry={{ label: 'Try again', onPress: data.reload }} />
     );
   }
-  const { event, registered, featured, reminderTimes, tags } = data.data;
+  const { event, registered, featured, fence, attendance, reminderTimes, tags } = data.data;
   if (!event || !userId) {
     return (
       <EmptyState
@@ -127,6 +134,10 @@ export default function EventDetailsScreen() {
   // Only University Admins hold roles.manage; the database enforces featuring itself.
   const canFeature = permissions.has('roles.manage');
   const popularity = popularityText(event);
+  const canCheckIn = permissions.has('attendance.check_in');
+  const canViewAttendance =
+    (event.created_by === userId && permissions.has('attendance.view_own_events')) ||
+    permissions.has('attendance.view_university');
 
   async function run(label: string, action: () => Promise<unknown>, after?: () => void) {
     setBusy(label);
@@ -230,12 +241,14 @@ export default function EventDetailsScreen() {
               fullWidth={false}
               onPress={() => router.push('/notification-settings')}
             />
-            <Button
-              label="Can’t go anymore"
-              variant="outline"
-              loading={busy === 'Cancel RSVP'}
-              onPress={() => void run('Cancel RSVP', () => cancelRegistration(ev.id, userId))}
-            />
+            {attendance ? null : (
+              <Button
+                label="Can’t go anymore"
+                variant="outline"
+                loading={busy === 'Cancel RSVP'}
+                onPress={() => void run('Cancel RSVP', () => cancelRegistration(ev.id, userId))}
+              />
+            )}
           </View>
         ) : left === 0 ? (
           <Notice message="This event is full." />
@@ -246,6 +259,16 @@ export default function EventDetailsScreen() {
             onPress={() => void run('Register', () => registerForEvent(ev, userId))}
           />
         ) : null
+      ) : null}
+
+      {canCheckIn && (phase === 'upcoming' || phase === 'live' || attendance) ? (
+        <ImHereCard
+          event={ev}
+          fence={fence}
+          attendance={attendance}
+          registered={registered}
+          timeZone={tz}
+        />
       ) : null}
 
       {ev.ticket_url && phase !== 'cancelled' && phase !== 'ended' ? (
@@ -318,6 +341,38 @@ export default function EventDetailsScreen() {
               disabled={busy === 'Feature'}
               onValueChange={(v) => void run('Feature', () => setEventFeatured(ev, v))}
             />
+          </View>
+        </Card>
+      ) : null}
+
+      {(canManage && (phase === 'upcoming' || phase === 'live')) ||
+      (canViewAttendance && phase !== 'draft') ? (
+        <Card>
+          <View style={{ gap: spacing.sm }}>
+            <Text variant="subheading">Check-in</Text>
+            <Text color="textMuted">
+              {fence
+                ? `I’m Here works within ${formatDistance(fence.radius_m)} of the venue, from ${
+                    fence.opens_minutes_before > 0
+                      ? `${fence.opens_minutes_before} minutes before the start`
+                      : 'the start'
+                  } until the end.`
+                : 'Set a check-in area so people going can record attendance with I’m Here.'}
+            </Text>
+            {canManage && (phase === 'upcoming' || phase === 'live') ? (
+              <Button
+                label={fence ? 'Edit check-in area' : 'Set check-in area'}
+                variant={fence ? 'outline' : 'primary'}
+                onPress={() => router.push(`/events/${ev.id}/check-in-area`)}
+              />
+            ) : null}
+            {canViewAttendance ? (
+              <Button
+                label="View attendance"
+                variant="outline"
+                onPress={() => router.push(`/events/${ev.id}/attendance`)}
+              />
+            ) : null}
           </View>
         </Card>
       ) : null}
