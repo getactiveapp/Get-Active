@@ -172,6 +172,7 @@ export type Database = {
           university_id: string | null;
           updated_at: string;
           username: string | null;
+          verification_note: string | null;
           verification_status: Database['public']['Enums']['verification_status'];
           verified_at: string | null;
         };
@@ -188,6 +189,7 @@ export type Database = {
           university_id?: string | null;
           updated_at?: string;
           username?: string | null;
+          verification_note?: string | null;
           verification_status?: Database['public']['Enums']['verification_status'];
           verified_at?: string | null;
         };
@@ -203,6 +205,7 @@ export type Database = {
           university_id?: string | null;
           updated_at?: string;
           username?: string | null;
+          verification_note?: string | null;
           verification_status?: Database['public']['Enums']['verification_status'];
           verified_at?: string | null;
         };
@@ -340,29 +343,38 @@ export type Database = {
           },
         ];
       };
-      university_email_domains: {
+      university_email_rules: {
         Row: {
+          account_type: Database['public']['Enums']['account_type'];
           created_at: string;
           domain: string;
+          example: string;
+          id: string;
+          required_local_suffix: string | null;
           university_id: string;
-          verifies: Database['public']['Enums']['account_type'][];
         };
         ComputedFields: never;
         Insert: {
+          account_type: Database['public']['Enums']['account_type'];
           created_at?: string;
           domain: string;
+          example: string;
+          id?: string;
+          required_local_suffix?: string | null;
           university_id: string;
-          verifies?: Database['public']['Enums']['account_type'][];
         };
         Update: {
+          account_type?: Database['public']['Enums']['account_type'];
           created_at?: string;
           domain?: string;
+          example?: string;
+          id?: string;
+          required_local_suffix?: string | null;
           university_id?: string;
-          verifies?: Database['public']['Enums']['account_type'][];
         };
         Relationships: [
           {
-            foreignKeyName: 'university_email_domains_university_id_fkey';
+            foreignKeyName: 'university_email_rules_university_id_fkey';
             columns: ['university_id'];
             isOneToOne: false;
             referencedRelation: 'universities';
@@ -448,6 +460,47 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      check_signup_email: {
+        Args: {
+          p_account_type: Database['public']['Enums']['account_type'];
+          p_email: string;
+          p_university_id: string;
+        };
+        Returns: boolean;
+      };
+      delete_my_account: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
+      list_pending_active_member_applications: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          applicant_email: string;
+          applicant_id: string;
+          applicant_name: string;
+          applicant_role_title: string;
+          applicant_type: Database['public']['Enums']['account_type'];
+          application_id: string;
+          contact_email: string;
+          created_at: string;
+          description: string;
+          organization_category: string;
+          organization_name: string;
+        }[];
+      };
+      list_pending_affiliations: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          account_type: Database['public']['Enums']['account_type'];
+          created_at: string;
+          display_name: string;
+          email: string;
+          email_confirmed: boolean;
+          graduation_year: number;
+          job_title: string;
+          user_id: string;
+        }[];
+      };
       my_permissions: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -475,6 +528,31 @@ export type Database = {
         SetofOptions: {
           from: '*';
           to: 'active_member_applications';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      review_affiliation: {
+        Args: { p_approve: boolean; p_note?: string; p_user_id: string };
+        Returns: {
+          account_type: Database['public']['Enums']['account_type'];
+          avatar_path: string | null;
+          bio: string;
+          created_at: string;
+          display_name: string;
+          graduation_year: number | null;
+          id: string;
+          job_title: string | null;
+          university_id: string | null;
+          updated_at: string;
+          username: string | null;
+          verification_note: string | null;
+          verification_status: Database['public']['Enums']['verification_status'];
+          verified_at: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'profiles';
           isOneToOne: true;
           isSetofReturn: false;
         };
@@ -636,3 +714,5 @@ export type ApplicationStatus = Database['public']['Enums']['application_status'
 
 export type Profile = Tables<'profiles'>;
 export type University = Tables<'universities'>;
+export type UniversityEmailRule = Tables<'university_email_rules'>;
+export type ActiveMemberApplication = Tables<'active_member_applications'>;

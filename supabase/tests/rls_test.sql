@@ -51,46 +51,48 @@ grant execute on all functions in schema test_helpers to anon, authenticated;
 -- ---------------------------------------------------------------------------
 insert into public.universities (id, name, short_name, slug)
 values ('00000000-0000-0000-0000-0000000000b2', 'Other University', 'OU', 'other-university');
+insert into public.university_email_rules (university_id, account_type, domain, required_local_suffix, example)
+values ('00000000-0000-0000-0000-0000000000b2', 'student', 'ou.test', null, 'jdoe@ou.test');
 
-insert into auth.users (id, email, raw_user_meta_data) values
-  ('00000000-0000-0000-0000-00000000000a', 'student@csu.test',  '{"account_type":"student","display_name":"Sam Student"}'),
-  ('00000000-0000-0000-0000-00000000000b', 'faculty@csu.test',  '{"account_type":"faculty"}'),
-  ('00000000-0000-0000-0000-00000000000c', 'staff@csu.test',    '{"account_type":"staff"}'),
-  ('00000000-0000-0000-0000-00000000000d', 'admin@csu.test',    '{"account_type":"staff"}'),
-  ('00000000-0000-0000-0000-00000000000e', 'unverified@csu.test','{"account_type":"student"}'),
-  ('00000000-0000-0000-0000-00000000000f', 'student@ou.test',   '{"account_type":"student"}'),
-  ('00000000-0000-0000-0000-000000000010', 'alum@csu.test',     '{"account_type":"alumni"}'),
-  ('00000000-0000-0000-0000-000000000011', 'sneaky@csu.test',   '{"account_type":"active_member"}'),
-  ('00000000-0000-0000-0000-000000000012', 'sneaky2@csu.test',  '{"account_type":"active_alum"}');
+-- Users arrive the way Supabase Auth creates them: metadata from the sign-up
+-- form, email confirmed (students then verify automatically).
+insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
+select f.id::uuid, f.email, now(),
+       jsonb_build_object('account_type', f.account_type, 'display_name', f.display_name,
+                          'university_id', coalesce(f.university_id::uuid, csu.id),
+                          'job_title', f.job_title, 'graduation_year', f.graduation_year)
+from public.universities csu
+cross join (values
+  ('00000000-0000-0000-0000-00000000000a', 'sam.csu@centralstate.edu',   'student', 'Sam Student',  null::text, null::text, null::text),
+  ('00000000-0000-0000-0000-00000000000b', 'fran@centralstate.edu',      'faculty', 'Fran Faculty', null, 'Professor of Biology', null),
+  ('00000000-0000-0000-0000-00000000000c', 'stan@centralstate.edu',      'staff',   'Stan Staff',   null, 'Student Life Coordinator', null),
+  ('00000000-0000-0000-0000-00000000000d', 'ada@centralstate.edu',       'staff',   'Ada Admin',    null, 'Registrar', null),
+  ('00000000-0000-0000-0000-00000000000f', 'olive@ou.test',              'student', 'Olive Other',  '00000000-0000-0000-0000-0000000000b2', null, null),
+  ('00000000-0000-0000-0000-000000000010', 'alum@example.com',           'alumni',  'Al Alum',      null, null, '2015')
+) as f(id, email, account_type, display_name, university_id, job_title, graduation_year)
+where csu.slug = 'central-state';
+
+-- Signed up but has not confirmed the email yet.
+insert into auth.users (id, email, raw_user_meta_data)
+select '00000000-0000-0000-0000-00000000000e', 'una.csu@centralstate.edu',
+       jsonb_build_object('account_type', 'student', 'display_name', 'Una Unconfirmed', 'university_id', id)
+from public.universities where slug = 'central-state';
 
 select test_helpers.expect(
-  (select count(*) = 9 from public.profiles), 'auth trigger creates a profile per user');
+  (select count(*) = 7 from public.profiles), 'auth trigger creates a profile per user');
 select test_helpers.expect(
-  (select account_type = 'student' from public.profiles where id = '00000000-0000-0000-0000-000000000011'),
-  'active_member cannot be self-selected at sign-up');
+  (select verification_status = 'verified' from public.profiles where id = '00000000-0000-0000-0000-00000000000a'),
+  'confirmed .csu student is verified automatically');
 select test_helpers.expect(
-  (select account_type = 'student' from public.profiles where id = '00000000-0000-0000-0000-000000000012'),
-  'active_alum cannot be self-selected at sign-up');
-select test_helpers.expect(
-  (select account_type = 'faculty' and verification_status = 'unverified'
+  (select account_type = 'faculty' and verification_status = 'pending'
      from public.profiles where id = '00000000-0000-0000-0000-00000000000b'),
-  'faculty sign-up starts unverified');
+  'faculty with a confirmed employee email waits for admin review');
 
--- Verify affiliations (in production: Phase 2 verification flow / service role).
-update public.profiles p
-set university_id = u.id, verification_status = 'verified', verified_at = now()
-from public.universities u
-where u.slug = 'central-state'
-  and p.id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b',
-               '00000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-00000000000d',
-               '00000000-0000-0000-0000-000000000010');
-update public.profiles
-set university_id = (select id from public.universities where slug = 'central-state')
-where id = '00000000-0000-0000-0000-00000000000e';
-update public.profiles
-set university_id = '00000000-0000-0000-0000-0000000000b2', verification_status = 'verified',
-    verified_at = now()
-where id = '00000000-0000-0000-0000-00000000000f';
+-- Bootstrap: the first University Admin and the reviewed affiliations are set
+-- by the service role / SQL editor (there is no admin yet to review them).
+update public.profiles set verification_status = 'verified', verified_at = now()
+where id in ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000c',
+             '00000000-0000-0000-0000-00000000000d', '00000000-0000-0000-0000-000000000010');
 
 insert into public.university_admins (university_id, user_id)
 select id, '00000000-0000-0000-0000-00000000000d' from public.universities where slug = 'central-state';
