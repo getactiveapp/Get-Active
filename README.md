@@ -4,10 +4,12 @@ Get Active is a mobile student engagement and campus-life app for **iOS and Andr
 built from one shared React Native + Expo codebase. The full product spec lives with the
 Get Active team. This repository follows its locked stack and 15-phase roadmap.
 
-> **Status: Phase 1, Project Foundation.** The architecture, navigation, design system,
-> environments, database schema, roles and security foundation are in place. Product
-> features start in Phase 2. Screens that belong to later phases show clear empty
-> states. There is no fake data.
+> **Status: Phase 2, Authentication & Accounts.** Sign-up for Students, Faculty, Staff
+> and Alumni with university email rules, email verification, sign-in, password recovery,
+> profiles, Active Member applications, University Admin verification and account
+> deletion are built on the Phase 1 foundation. Screens that belong to later phases show
+> clear empty states. There is no fake data. See
+> [docs/AUTH_AND_ACCOUNTS.md](docs/AUTH_AND_ACCOUNTS.md).
 
 The original SwiftUI iOS app is kept unchanged in [`legacy-ios/`](legacy-ios/) for reference.
 See [docs/LEGACY_IOS_NOTES.md](docs/LEGACY_IOS_NOTES.md) for what was carried over.
@@ -90,7 +92,7 @@ npx supabase db push            # apply migrations to the linked DEV project
 npx supabase gen types typescript --linked --schema public > src/types/database.ts
 ```
 
-`npm run test:db` runs the migrations and [`supabase/tests/rls_test.sql`](supabase/tests/rls_test.sql)
+`npm run test:db` runs the migrations, [`supabase/tests/rls_test.sql`](supabase/tests/rls_test.sql) and [`supabase/tests/auth_test.sql`](supabase/tests/auth_test.sql)
 against plain PostgreSQL 15+ (set `PGHOST`/`PGPORT`/`PGUSER`). It uses a small shim for the
 Supabase `auth` schema and roles, so it needs no Docker.
 
@@ -132,20 +134,20 @@ More detail is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 Each phase is planned, built, tested, fixed, verified and approved before the next begins.
 
-| Phase | Scope                                                                                                                           | Status     |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| 1     | **Project Foundation**: architecture, navigation, design system, environments, DB/auth architecture, roles, security foundation | ✅ This PR |
-| 2     | Authentication & Accounts: all six account types, verification, profiles, permissions                                           | Next       |
-| 3     | Home & Core Navigation: personalization, search, notifications, profile                                                         |            |
-| 4     | Events: discovery, details, search, filtering, registration, I'm Going, reminders                                               |            |
-| 5     | Attendance: geofencing, I'm Going → I'm Here, verification, history, anti-abuse                                                 |            |
-| 6     | Organizations / Active Members: profiles, event creation, posts, analytics                                                      |            |
-| 7     | Social: feed, posts, interactions, sharing, Friend Finder, Next Door                                                            |            |
-| 8     | HYPE MAN: AI assistant, campus info, weather, recommendations, safety                                                           |            |
-| 9     | The Yard: marketplace, services, trading, giveaways, auctions, moderation                                                       |            |
-| 10    | Faculty / Staff / University Admin dashboards and management                                                                    |            |
-| 11    | Alumni / Active Alum                                                                                                            |            |
-| 12    | Notifications & Engagement                                                                                                      |            |
-| 13    | Security / Privacy / Safety                                                                                                     |            |
-| 14    | Full Testing & Optimization                                                                                                     |            |
-| 15    | Production & Store Launch                                                                                                       |            |
+| Phase | Scope                                                                                                                           | Status      |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| 1     | **Project Foundation**: architecture, navigation, design system, environments, DB/auth architecture, roles, security foundation | ✅ Approved |
+| 2     | **Authentication & Accounts**: all six account types, verification, profiles, permissions                                       | ✅ This PR  |
+| 3     | Home & Core Navigation: personalization, search, notifications, profile                                                         |             |
+| 4     | Events: discovery, details, search, filtering, registration, I'm Going, reminders                                               |             |
+| 5     | Attendance: geofencing, I'm Going → I'm Here, verification, history, anti-abuse                                                 |             |
+| 6     | Organizations / Active Members: profiles, event creation, posts, analytics                                                      |             |
+| 7     | Social: feed, posts, interactions, sharing, Friend Finder, Next Door                                                            |             |
+| 8     | HYPE MAN: AI assistant, campus info, weather, recommendations, safety                                                           |             |
+| 9     | The Yard: marketplace, services, trading, giveaways, auctions, moderation                                                       |             |
+| 10    | Faculty / Staff / University Admin dashboards and management                                                                    |             |
+| 11    | Alumni / Active Alum                                                                                                            |             |
+| 12    | Notifications & Engagement                                                                                                      |             |
+| 13    | Security / Privacy / Safety                                                                                                     |             |
+| 14    | Full Testing & Optimization                                                                                                     |             |
+| 15    | Production & Store Launch                                                                                                       |             |

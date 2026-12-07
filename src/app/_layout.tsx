@@ -3,7 +3,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { SessionProvider, useSession } from '@/features/auth';
+import { SessionProvider, resolveAccess, useSession, type ProfileGate } from '@/features/auth';
+import { MyProfileProvider, useMyProfile } from '@/features/profile';
 import { ThemeProvider, useTheme } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -11,33 +12,66 @@ void SplashScreen.preventAutoHideAsync();
 export { ErrorBoundary } from '@/components/error-boundary';
 
 function RootNavigator() {
-  const { status, devPreview } = useSession();
+  const { status, devPreview, recovery } = useSession();
+  const profile = useMyProfile();
   const { colors } = useTheme();
 
+  const gate: ProfileGate =
+    profile.status === 'ready'
+      ? { status: 'ready', verification: profile.profile.verification_status }
+      : { status: profile.status };
+  const access = resolveAccess({ status, devPreview, recovery, profile: gate });
+
   useEffect(() => {
-    if (status !== 'loading') void SplashScreen.hideAsync();
-  }, [status]);
+    if (access !== 'loading') void SplashScreen.hideAsync();
+  }, [access]);
 
-  // Keep the native splash screen up while the saved session is restored.
-  if (status === 'loading') return null;
+  // Keep the native splash screen up while the session and profile load.
+  if (access === 'loading') return null;
 
-  const signedIn = status === 'signed_in' || devPreview;
+  const app = access === 'app';
 
   return (
     <Stack
       screenOptions={{
         headerShown: false,
+        headerShadowVisible: false,
+        headerTintColor: colors.text,
+        headerStyle: { backgroundColor: colors.background },
+        headerBackButtonDisplayMode: 'minimal',
         contentStyle: { backgroundColor: colors.background },
       }}
     >
-      <Stack.Protected guard={signedIn}>
+      <Stack.Protected guard={app}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen
           name="hype-man"
           options={{ presentation: 'modal', headerShown: true, title: 'HYPE MAN' }}
         />
+        <Stack.Screen name="edit-profile" options={{ headerShown: true, title: 'Edit profile' }} />
+        <Stack.Screen
+          name="active-member"
+          options={{ headerShown: true, title: 'Active Member' }}
+        />
+        <Stack.Screen
+          name="review-accounts"
+          options={{ headerShown: true, title: 'Verify accounts' }}
+        />
+        <Stack.Screen
+          name="review-applications"
+          options={{ headerShown: true, title: 'Active Member applications' }}
+        />
       </Stack.Protected>
-      <Stack.Protected guard={!signedIn}>
+      <Stack.Protected guard={access === 'account'}>
+        <Stack.Screen name="account-status" />
+      </Stack.Protected>
+      <Stack.Protected guard={access === 'recovery' || access === 'account' || app}>
+        <Stack.Screen
+          name="update-password"
+          options={{ headerShown: access !== 'recovery', title: 'Change password' }}
+        />
+      </Stack.Protected>
+      <Stack.Protected guard={access === 'auth'}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
     </Stack>
@@ -49,7 +83,9 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ThemeProvider>
         <SessionProvider>
-          <RootNavigator />
+          <MyProfileProvider>
+            <RootNavigator />
+          </MyProfileProvider>
         </SessionProvider>
       </ThemeProvider>
     </SafeAreaProvider>

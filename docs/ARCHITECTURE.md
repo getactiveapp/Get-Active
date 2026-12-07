@@ -25,17 +25,20 @@ Config (src/config)                 ← validated env, app variant
 
 ## 2. Navigation
 
-`src/app/_layout.tsx` wraps the app in `SafeAreaProvider → ThemeProvider → SessionProvider`
-and renders a root `Stack` with two `Stack.Protected` groups:
+`src/app/_layout.tsx` wraps the app in
+`SafeAreaProvider → ThemeProvider → SessionProvider → MyProfileProvider` and renders a root
+`Stack` whose `Stack.Protected` groups follow `resolveAccess()`
+(`src/features/auth/access.ts`):
 
-| Group      | Guard                      | Screens                                               |
-| ---------- | -------------------------- | ----------------------------------------------------- |
-| `(auth)`   | signed out                 | `welcome`, `sign-in`, `sign-up`                       |
-| `(tabs)`   | signed in (or dev preview) | `index` (Home), `events`, `social`, `yard`, `profile` |
-| `hype-man` | signed in                  | modal                                                 |
+| Access     | When                                 | Screens                                                                                                            |
+| ---------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `auth`     | signed out                           | `(auth)`: `welcome`, `sign-up`, `sign-in`, `verify-email`, `forgot-password`, `auth-callback`                      |
+| `recovery` | signed in from a password-reset link | `update-password` only                                                                                             |
+| `account`  | signed in, profile not verified      | `account-status`, `update-password`                                                                                |
+| `app`      | verified member (or dev preview)     | `(tabs)`, `hype-man`, `edit-profile`, `active-member`, `review-accounts`, `review-applications`, `update-password` |
 
-The native splash screen stays visible while the saved session is restored from secure
-storage, so users never see a flash of the wrong screen. Unknown routes go to `+not-found`.
+The native splash screen stays visible while the saved session and profile load, so
+users never see a flash of the wrong screen. See [AUTH_AND_ACCOUNTS.md](AUTH_AND_ACCOUNTS.md). Unknown routes go to `+not-found`.
 Each route exports a shared `ErrorBoundary` that shows a friendly message and logs the
 technical error.
 
@@ -125,13 +128,16 @@ Default permissions follow the spec:
 ### Integrity rules enforced in SQL
 
 - New profiles are created by a trigger on `auth.users`. Sign-up can request only
-  `student`, `faculty`, `staff` or `alumni`, and every new account starts `unverified`.
-  `active_member` needs an approved application. `active_alum` will need a verified paid
-  subscription (Stripe, a later phase).
+  `student`, `faculty`, `staff` or `alumni` (anything else is refused), must match the
+  university's email rule, and every new account starts `unverified`. Students become
+  verified when their `.csu` email is confirmed; Faculty, Staff and Alumni go to `pending`
+  for University Admin review. `active_member` needs an approved application (Students
+  only). `active_alum` will need a verified paid subscription (Stripe, a later phase).
+  Details: [AUTH_AND_ACCOUNTS.md](AUTH_AND_ACCOUNTS.md).
 - Users can edit their own profile details but never their `account_type` or verification
   state. They also can't change their university after verification. These rules are
   enforced by trigger, not by RLS alone.
-- Active Member applications: a verified member applies. The applicant can edit or
+- Active Member applications: a verified Student applies. The applicant can edit or
   withdraw only while the application is pending. Approval or rejection goes only through
   `review_active_member_application()`, which checks the permission, blocks self-review,
   upgrades the account and writes an audit record.
@@ -143,14 +149,14 @@ Default permissions follow the spec:
 
 ### Verifying it
 
-`npm run test:db` runs 40+ assertions covering anonymous access, role escalation,
+`npm run test:db` runs about 100 assertions (`rls_test.sql`, `auth_test.sql`) covering anonymous access, role escalation,
 cross-university access, self-approval, audit log tampering, grant abuse and more
 (spec §56 "Security").
 
-## 6. Data model (Phase 1)
+## 6. Data model (Phases 1-2)
 
 ```
-auth.users 1─1 profiles ─┬─ universities ─┬─ university_email_domains
+auth.users 1─1 profiles ─┬─ universities ─┬─ university_email_rules
                          │                ├─ university_admins (user ↔ university)
                          │                └─ user_permission_grants
                          └─ active_member_applications
@@ -181,3 +187,8 @@ migration that creates it, plus tests in `supabase/tests`.
 | 2026-12-07 | Elevated permissions require verified affiliation                        | Spec §9-§14 require verification, and it blocks role escalation by sign-up metadata |
 | 2026-12-07 | Per-user grants for "when authorized" permissions                        | Spec §10 says Faculty approve Active Members only when authorized                   |
 | 2026-12-07 | `react-dom` pinned as a dependency                                       | Required peer of Expo Router's internals. It's not used to build a web target.      |
+| 2026-12-07 | Central State University added by migration, not seed                    | It's the real launch school, so DEV and PROD must have the identical row            |
+| 2026-12-07 | `university_email_rules` replaces `university_email_domains`             | One domain carries both student (`.csu`) and employee addresses                     |
+| 2026-12-07 | Faculty, Staff and Alumni verified by a University Admin                 | Email can't tell faculty from staff, and alumni have no campus email                |
+| 2026-12-07 | Active Member applications limited to Students                           | Approval replaces the account type; other types would lose their own permissions    |
+| 2026-12-07 | Account deletion as a SQL RPC instead of an Edge Function                | Same effect (deletes the Auth user, cascades), less infrastructure, fully tested    |

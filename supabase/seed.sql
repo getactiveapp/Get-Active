@@ -1,5 +1,6 @@
 -- Development-only seed data. `supabase db reset` loads this into LOCAL / DEV
 -- databases. Never run against production (spec §48).
-insert into public.universities (name, short_name, slug, timezone, city, state)
-values ('Central State University', 'CSU', 'central-state', 'America/New_York', 'Wilberforce', 'OH')
-on conflict (slug) do nothing;
+--
+-- The launch university (Central State University) and its email rules are
+-- real data and live in migration 20261207000600, so every environment gets
+-- them. Nothing else is seeded yet.

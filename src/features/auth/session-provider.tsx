@@ -12,7 +12,7 @@ import { startAuthAutoRefresh, supabase } from '@/lib/supabase';
  *   - 'loading'        restoring a saved session from secure storage
  *   - 'unconfigured'   Supabase env vars are missing (dev setup problem)
  *   - 'signed_out'     no session → (auth) routes
- *   - 'signed_in'      valid session → (tabs) routes
+ *   - 'signed_in'      valid session → account status / (tabs) routes
  */
 export type SessionStatus = 'loading' | 'unconfigured' | 'signed_out' | 'signed_in';
 
@@ -24,11 +24,17 @@ interface SessionContextValue {
   signOut: () => Promise<void>;
   /**
    * Development builds only: browse the signed-in app shell without an account so
-   * navigation and the design system can be reviewed before Phase 2 auth exists.
+   * navigation and the design system can be reviewed without creating an account.
    * Always false in preview / production builds.
    */
   devPreview: boolean;
   setDevPreview: (enabled: boolean) => void;
+  /**
+   * True after a password-recovery link or code signed the user in. Routing then
+   * shows only the "set a new password" screen until the password is changed.
+   */
+  recovery: boolean;
+  finishRecovery: () => void;
 }
 
 const SessionContext = createContext<SessionContextValue | null>(null);
@@ -37,6 +43,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [status, setStatus] = useState<SessionStatus>(supabase ? 'loading' : 'unconfigured');
   const [devPreview, setDevPreviewState] = useState(false);
+  const [recovery, setRecovery] = useState(false);
 
   useEffect(() => {
     const client = supabase;
@@ -56,7 +63,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (!cancelled) setStatus('signed_out');
       });
 
-    const { data: listener } = client.auth.onAuthStateChange((_event, next) => {
+    const { data: listener } = client.auth.onAuthStateChange((event, next) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovery(true);
+      if (event === 'SIGNED_OUT') setRecovery(false);
       setSession(next);
       setStatus(next ? 'signed_in' : 'signed_out');
     });
@@ -81,8 +90,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       devPreview: isDevelopment && devPreview,
       setDevPreview: (enabled: boolean) => setDevPreviewState(isDevelopment && enabled),
+      recovery: recovery && status === 'signed_in',
+      finishRecovery: () => setRecovery(false),
     }),
-    [status, session, devPreview],
+    [status, session, devPreview, recovery],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
