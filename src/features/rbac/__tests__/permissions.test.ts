@@ -1,0 +1,76 @@
+/// <reference types="node" />
+import { describe, expect, it } from '@jest/globals';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import {
+  GRANTABLE_PERMISSIONS,
+  PERMISSIONS,
+  PermissionSet,
+  ROLE_PERMISSIONS,
+  isPermission,
+} from '../permissions';
+
+const migration = readFileSync(
+  join(__dirname, '../../../../supabase/migrations/20261207000200_profiles_roles_permissions.sql'),
+  'utf8',
+);
+
+/** Parses `('key', 'description', grantable)` rows from the permission catalog insert. */
+function sqlCatalog(): { key: string; grantable: boolean }[] {
+  const block = migration.split('insert into public.permissions')[1]?.split(';')[0] ?? '';
+  return [
+    ...block.matchAll(/\(\s*'([a-z_]+\.[a-z_]+)',\s*'(?:[^']|'')*',\s*(true|false)\s*\)/g),
+  ].map((m) => ({ key: m[1] ?? '', grantable: m[2] === 'true' }));
+}
+
+describe('permission catalog', () => {
+  it('matches the SQL migration exactly', () => {
+    expect(sqlCatalog().map((p) => p.key)).toEqual([...PERMISSIONS]);
+  });
+
+  it('marks the same permissions as individually grantable', () => {
+    const grantable = sqlCatalog()
+      .filter((p) => p.grantable)
+      .map((p) => p.key)
+      .sort();
+    expect(grantable).toEqual([...GRANTABLE_PERMISSIONS].sort());
+  });
+});
+
+describe('role defaults (spec §9-§15)', () => {
+  it('students cannot post, create events, or administer', () => {
+    const s = new PermissionSet(ROLE_PERMISSIONS.student);
+    expect(s.has('events.register')).toBe(true);
+    expect(s.hasAny('posts.create', 'events.create', 'users.manage')).toBe(false);
+  });
+
+  it('only Active Members, Faculty, Staff and Active Alum can post (spec §26)', () => {
+    const posters = Object.entries(ROLE_PERMISSIONS)
+      .filter(([role, perms]) => role !== 'university_admin' && perms.includes('posts.create'))
+      .map(([role]) => role)
+      .sort();
+    expect(posters).toEqual(['active_alum', 'active_member', 'faculty', 'staff']);
+  });
+
+  it('staff do not get university-wide analytics or approval authority', () => {
+    const s = new PermissionSet(ROLE_PERMISSIONS.staff);
+    expect(s.hasAny('analytics.view_university', 'applications.review_active_member')).toBe(false);
+  });
+
+  it('university admin holds every permission', () => {
+    expect(new PermissionSet(ROLE_PERMISSIONS.university_admin).size).toBe(PERMISSIONS.length);
+  });
+});
+
+describe('PermissionSet', () => {
+  it('ignores unknown permission keys from the server', () => {
+    const s = new PermissionSet(['events.view', 'future.feature']);
+    expect(s.size).toBe(1);
+    expect(isPermission('future.feature')).toBe(false);
+  });
+
+  it('empty set fails closed', () => {
+    expect(PermissionSet.empty().has('events.view')).toBe(false);
+  });
+});
