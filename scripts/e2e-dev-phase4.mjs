@@ -318,11 +318,15 @@ check(
   reminder?.title,
 );
 await sleep(75000); // at least one more cron run
-const { count: reminderCount } = await ana.client
+const { data: reminderRows } = await ana.client
   .from('notifications')
-  .select('id', { count: 'exact', head: true })
+  .select('title, created_at')
   .eq('category', 'event_reminders');
-check(reminderCount === 1, 'the next cron runs send no duplicate', String(reminderCount));
+check(
+  reminderRows?.length === 1,
+  'the next cron runs send no duplicate',
+  JSON.stringify(reminderRows),
+);
 
 // At-start notice fires even with no early reminders chosen.
 await ana.client

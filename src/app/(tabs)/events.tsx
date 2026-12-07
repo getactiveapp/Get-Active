@@ -221,7 +221,13 @@ export default function EventsScreen() {
       {permissions.has('events.create') ? (
         <Button label="Create event" onPress={() => router.push('/events/new')} />
       ) : null}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={chipRow}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        // Don't stretch when the results below are short (the screen content grows).
+        style={{ flexGrow: 0 }}
+        contentContainerStyle={chipRow}
+      >
         {DATE_WINDOWS.map((w) => (
           <Chip
             key={w.value}
@@ -232,7 +238,13 @@ export default function EventsScreen() {
           />
         ))}
       </ScrollView>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={chipRow}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        // Don't stretch when the results below are short (the screen content grows).
+        style={{ flexGrow: 0 }}
+        contentContainerStyle={chipRow}
+      >
         <Chip
           role="radio"
           label="All"
@@ -249,7 +261,10 @@ export default function EventsScreen() {
           />
         ))}
       </ScrollView>
-      <View style={{ flexDirection: 'row', gap: spacing.sm }} accessibilityLabel="Sort">
+      <View
+        style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm }}
+        accessibilityLabel="Sort"
+      >
         <Chip
           role="radio"
           label="Soonest"
