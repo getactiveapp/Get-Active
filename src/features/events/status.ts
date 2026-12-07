@@ -43,14 +43,17 @@ export function rsvpLabel(event: Pick<Event, 'registration_required'>): string {
 /**
  * Who an event is for. The database decides this when the event is created
  * (migration 1400); this only predicts it so the form can say so up front.
- * University Admins, Faculty and Staff make school events; everyone else makes
- * member events.
+ * University Admins, Faculty, Staff and Active Alum make school events; Active
+ * Members (and anyone else) make member events.
  */
 export function expectedHostKind(
   accountType: AccountType | null | undefined,
   isUniversityAdmin: boolean,
 ): EventHostKind {
-  return isUniversityAdmin || accountType === 'faculty' || accountType === 'staff'
+  return isUniversityAdmin ||
+    accountType === 'faculty' ||
+    accountType === 'staff' ||
+    accountType === 'active_alum'
     ? 'university'
     : 'member';
 }
@@ -58,5 +61,5 @@ export function expectedHostKind(
 export function audienceText(kind: EventHostKind): string {
   return kind === 'university'
     ? 'Everyone at your university can see this event, including alumni.'
-    : 'Students, Faculty and Staff can see this event. Alumni only see events from Faculty, Staff and University Admins.';
+    : 'Students, Faculty and Staff can see this event. Alumni only see events from Faculty, Staff, Active Alum and University Admins.';
 }

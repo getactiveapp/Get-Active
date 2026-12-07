@@ -114,8 +114,8 @@ select test_helpers.make_event('f0000000-0000-0000-0000-000000000005', '50000000
 
 select test_helpers.expect(
   (select array_agg(host_kind::text order by id) from public.events where id::text like 'f0000000%')
-    = array['university', 'university', 'university', 'member', 'member'],
-  'Admin, Faculty and Staff events are school events; Active Member and Active Alum events are member events');
+    = array['university', 'university', 'university', 'member', 'university'],
+  'Admin, Faculty, Staff and Active Alum events are school events; Active Member events are member events (1700)');
 select test_helpers.act_as('50000000-0000-0000-0000-000000000005');
 select test_helpers.expect_error(
   $$update public.events set host_kind = 'university' where id = 'f0000000-0000-0000-0000-000000000004'$$,
@@ -128,20 +128,21 @@ select test_helpers.reset_actor();
 select test_helpers.act_as('50000000-0000-0000-0000-000000000007');
 select test_helpers.expect(
   (select array_agg(title order by title) from public.events)
-    = array['Admin homecoming', 'Faculty lecture', 'Staff rec night'],
-  'alumni see only events made by University Admins, Faculty and Staff');
+    = array['Admin homecoming', 'Alum mixer', 'Faculty lecture', 'Staff rec night'],
+  'alumni see only events made by University Admins, Faculty, Staff and Active Alum');
 select test_helpers.expect(
-  (select count(*) = 3 from public.search_events()),
+  (select count(*) = 4 from public.search_events()),
   'alumni event search follows the same rule');
 select test_helpers.expect(
-  (select count(*) = 3 from public.search_events(null, null, null, null, 'popular')),
+  (select count(*) = 4 from public.search_events(null, null, null, null, 'popular')),
   'alumni popular list follows the same rule');
 select test_helpers.expect(
-  (select count(*) = 3 from public.recommended_events()),
+  (select count(*) = 4 from public.recommended_events()),
   'alumni recommendations skip member events even when the interests match');
 select test_helpers.expect(
   (select count(*) = 0 from public.search_campus('party') where kind = 'event')
-  and (select count(*) = 1 from public.search_campus('lecture') where kind = 'event'),
+  and (select count(*) = 1 from public.search_campus('lecture') where kind = 'event')
+  and (select count(*) = 1 from public.search_campus('mixer') where kind = 'event'),
   'alumni campus search skips member events');
 select test_helpers.expect_error(
   $$insert into public.event_registrations (event_id, user_id, university_id)
@@ -152,18 +153,24 @@ values ('f0000000-0000-0000-0000-000000000001', auth.uid(), current_setting('tes
 select test_helpers.expect(
   (select going_count = 1 from public.events where id = 'f0000000-0000-0000-0000-000000000001'),
   'alumni can RSVP to school events');
+insert into public.event_registrations (event_id, user_id, university_id)
+values ('f0000000-0000-0000-0000-000000000005', auth.uid(), current_setting('test.csu')::uuid);
+select test_helpers.expect(
+  (select going_count = 1 from public.events where id = 'f0000000-0000-0000-0000-000000000005'),
+  'alumni can RSVP to Active Alum events');
 select test_helpers.reset_actor();
 
 select test_helpers.act_as('50000000-0000-0000-0000-000000000006');
 select test_helpers.expect(
   (select array_agg(title order by title) from public.events)
     = array['Admin homecoming', 'Alum mixer', 'Faculty lecture', 'Staff rec night'],
-  'Active Alum see school events and their own, not other member events');
+  'Active Alum see school events (including their own), not Active Member events');
 select test_helpers.reset_actor();
 select test_helpers.act_as('50000000-0000-0000-0000-000000000007');
 select test_helpers.expect(
-  not exists (select 1 from public.events where title = 'Alum mixer'),
-  'events made by an Active Alum are not shown to other alumni');
+  exists (select 1 from public.events where title = 'Alum mixer')
+  and not exists (select 1 from public.events where title = 'Promoter party'),
+  'regular alumni see Active Alum events but not Active Member events');
 select test_helpers.reset_actor();
 
 select test_helpers.act_as('50000000-0000-0000-0000-000000000001');

@@ -39,6 +39,7 @@ const fay = await signIn('e2e-fay@centralstate.edu');
 const dean = await signIn('e2e-dean@centralstate.edu');
 const mo = await signIn('e2e-mo.csu@centralstate.edu');
 const al = await signIn('e2e-al@example.com');
+const ari = await signIn('e2e-ari@example.com');
 const { data: me } = await fay.client.from('profiles').select('*').eq('id', fay.user.id).single();
 const uni = me.university_id;
 const inHours = (h) => new Date(Date.now() + h * 3600000).toISOString();
@@ -150,6 +151,41 @@ check(
   'alumni can’t RSVP to member events',
   alRsvp?.message,
 );
+// Active Alum events are school events (1700): regular alumni see them.
+const { data: reunion, error: reunionErr } = await ari.client
+  .from('events')
+  .insert({
+    ...base,
+    created_by: ari.user.id,
+    title: 'E2E Alumni Reunion',
+    category: 'community',
+    tags: [],
+    status: 'published',
+  })
+  .select('*')
+  .single();
+check(
+  !reunionErr && reunion.host_kind === 'university',
+  'Active Alum events are school events',
+  reunionErr?.message ?? reunion?.host_kind,
+);
+const { data: alReunion } = await al.client.rpc('search_events', { p_query: 'reunion' });
+check(
+  alReunion?.some((e) => e.id === reunion?.id),
+  'alumni find the Active Alum event',
+);
+const { data: alReunionCampus } = await al.client.rpc('search_campus', { p_query: 'reunion' });
+check(
+  alReunionCampus?.some((r) => r.kind === 'event' && r.id === reunion?.id),
+  'alumni campus search lists the Active Alum event',
+);
+const { error: alReunionRsvp } = await al.client
+  .from('event_registrations')
+  .insert({ event_id: reunion?.id, user_id: al.user.id, university_id: uni });
+check(!alReunionRsvp, 'alumni RSVP to the Active Alum event', alReunionRsvp?.message);
+const { data: ariParty } = await ari.client.from('events').select('id').eq('id', party?.id);
+check(ariParty?.length === 0, 'Active Alum still don’t see Active Member events');
+
 const { data: anaParty } = await ana.client.from('events').select('ticket_url').eq('id', party?.id);
 check(
   anaParty?.[0]?.ticket_url === 'https://posh.vip/e/e2e-party',

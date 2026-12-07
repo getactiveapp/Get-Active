@@ -142,6 +142,7 @@ function setup(opts: {
 const ana = person('ana', 'student', 'Ana Student');
 const fay = person('fay', 'faculty', 'Fay Faculty');
 const mo = person('mo', 'active_member', 'Mo Promoter');
+const ari = person('ari', 'active_alum', 'Ari Alum');
 
 describe('Events (Phase 4)', () => {
   beforeEach(() => {
@@ -357,7 +358,7 @@ describe('Events (Phase 4)', () => {
     await renderRouter(routes, { initialUrl: '/events/new' });
     expect(
       await screen.findByText(
-        'Students, Faculty and Staff can see this event. Alumni only see events from Faculty, Staff and University Admins.',
+        'Students, Faculty and Staff can see this event. Alumni only see events from Faculty, Staff, Active Alum and University Admins.',
       ),
     ).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Title'), 'Spring Fling');
@@ -380,6 +381,14 @@ describe('Events (Phase 4)', () => {
 
   it('Faculty are told everyone, including alumni, can see their event', async () => {
     setup({ me: fay, perms: FACULTY_PERMS, events: [] });
+    await renderRouter(routes, { initialUrl: '/events/new' });
+    expect(
+      await screen.findByText('Everyone at your university can see this event, including alumni.'),
+    ).toBeTruthy();
+  });
+
+  it('Active Alum are told alumni can see their event (school event)', async () => {
+    setup({ me: ari, perms: FACULTY_PERMS, events: [] });
     await renderRouter(routes, { initialUrl: '/events/new' });
     expect(
       await screen.findByText('Everyone at your university can see this event, including alumni.'),

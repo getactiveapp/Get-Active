@@ -186,24 +186,24 @@ migration that creates it, plus tests in `supabase/tests`.
 
 ## Decision log
 
-| Date       | Decision                                                                 | Reason                                                                               |
-| ---------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| 2026-12-07 | Reuse iOS bundle id `Active.Get.Get-Active`; Android `com.getactive.app` | Keep the existing Apple record. Android doesn't allow `-` in package names.          |
-| 2026-12-07 | Chunked SecureStore session storage instead of AsyncStorage + encryption | Keeps tokens in the Keychain/Keystore only, with no extra crypto dependency          |
-| 2026-12-07 | Elevated permissions require verified affiliation                        | Spec §9-§14 require verification, and it blocks role escalation by sign-up metadata  |
-| 2026-12-07 | Per-user grants for "when authorized" permissions                        | Spec §10 says Faculty approve Active Members only when authorized                    |
-| 2026-12-07 | `react-dom` pinned as a dependency                                       | Required peer of Expo Router's internals. It's not used to build a web target.       |
-| 2026-12-07 | Central State University added by migration, not seed                    | It's the real launch school, so DEV and PROD must have the identical row             |
-| 2026-12-07 | `university_email_rules` replaces `university_email_domains`             | One domain carries both student (`.csu`) and employee addresses                      |
-| 2026-12-07 | Faculty, Staff and Alumni verified by a University Admin                 | Email can't tell faculty from staff, and alumni have no campus email                 |
-| 2026-12-07 | Active Member applications limited to Students                           | Approval replaces the account type; other types would lose their own permissions     |
-| 2026-12-07 | Account deletion as a SQL RPC instead of an Edge Function                | Same effect (deletes the Auth user, cascades), less infrastructure, fully tested     |
-| 2026-12-07 | Notifications are created only by SQL (`private.notify`)                 | Clients can't forge alerts; preferences are enforced in one place                    |
-| 2026-12-07 | `search_campus` as a checked SECURITY DEFINER RPC                        | Org names live on private applications; the function re-checks verified + campus     |
-| 2026-12-07 | Private `avatars` bucket with signed URLs, same-university read          | Spec §46 separates universities; public URLs would leak photos across campuses       |
-| 2026-12-07 | One registration record for "Register" and "I'm Going"                   | Spec lists both; one record keeps capacity, reminders and Phase 5 check-in simple    |
-| 2026-12-07 | Event reminders via `pg_cron` inside Supabase                            | No outside service; runs next to the data and respects preferences                   |
-| 2026-12-07 | Event creation included in Phase 4                                       | §19 "authorized creators can manage their events"; discovery needs real events       |
-| 2026-12-07 | Event audience stored as `events.host_kind`, set at creation             | Alumni see school events only (Jalen); one indexed column keeps RLS cheap and stable |
-| 2026-12-07 | Reminder ledger `private.event_reminder_deliveries`, cron every minute   | Claim-before-send makes reminders idempotent; 15-minute reminders stay on time       |
-| 2026-12-07 | Ticket links only, no in-app payments                                    | Jalen: hosts link to Posh, Eventbrite, etc.; https-only, checked in the database     |
+| Date       | Decision                                                                 | Reason                                                                                    |
+| ---------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| 2026-12-07 | Reuse iOS bundle id `Active.Get.Get-Active`; Android `com.getactive.app` | Keep the existing Apple record. Android doesn't allow `-` in package names.               |
+| 2026-12-07 | Chunked SecureStore session storage instead of AsyncStorage + encryption | Keeps tokens in the Keychain/Keystore only, with no extra crypto dependency               |
+| 2026-12-07 | Elevated permissions require verified affiliation                        | Spec §9-§14 require verification, and it blocks role escalation by sign-up metadata       |
+| 2026-12-07 | Per-user grants for "when authorized" permissions                        | Spec §10 says Faculty approve Active Members only when authorized                         |
+| 2026-12-07 | `react-dom` pinned as a dependency                                       | Required peer of Expo Router's internals. It's not used to build a web target.            |
+| 2026-12-07 | Central State University added by migration, not seed                    | It's the real launch school, so DEV and PROD must have the identical row                  |
+| 2026-12-07 | `university_email_rules` replaces `university_email_domains`             | One domain carries both student (`.csu`) and employee addresses                           |
+| 2026-12-07 | Faculty, Staff and Alumni verified by a University Admin                 | Email can't tell faculty from staff, and alumni have no campus email                      |
+| 2026-12-07 | Active Member applications limited to Students                           | Approval replaces the account type; other types would lose their own permissions          |
+| 2026-12-07 | Account deletion as a SQL RPC instead of an Edge Function                | Same effect (deletes the Auth user, cascades), less infrastructure, fully tested          |
+| 2026-12-07 | Notifications are created only by SQL (`private.notify`)                 | Clients can't forge alerts; preferences are enforced in one place                         |
+| 2026-12-07 | `search_campus` as a checked SECURITY DEFINER RPC                        | Org names live on private applications; the function re-checks verified + campus          |
+| 2026-12-07 | Private `avatars` bucket with signed URLs, same-university read          | Spec §46 separates universities; public URLs would leak photos across campuses            |
+| 2026-12-07 | One registration record for "Register" and "I'm Going"                   | Spec lists both; one record keeps capacity, reminders and Phase 5 check-in simple         |
+| 2026-12-07 | Event reminders via `pg_cron` inside Supabase                            | No outside service; runs next to the data and respects preferences                        |
+| 2026-12-07 | Event creation included in Phase 4                                       | §19 "authorized creators can manage their events"; discovery needs real events            |
+| 2026-12-07 | Event audience stored as `events.host_kind`, set at creation             | Alumni see school events (Admin, Faculty, Staff, Active Alum); one column keeps RLS cheap |
+| 2026-12-07 | Reminder ledger `private.event_reminder_deliveries`, cron every minute   | Claim-before-send makes reminders idempotent; 15-minute reminders stay on time            |
+| 2026-12-07 | Ticket links only, no in-app payments                                    | Jalen: hosts link to Posh, Eventbrite, etc.; https-only, checked in the database          |

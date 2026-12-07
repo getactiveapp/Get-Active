@@ -18,7 +18,9 @@ begin
     ('e2e00000-0000-4000-8000-0000000000a0'::uuid, 'e2e-mo.csu@centralstate.edu',
      jsonb_build_object('account_type','student','display_name','E2E Mo Promoter','university_id',csu)),
     ('e2e00000-0000-4000-8000-0000000000a1'::uuid, 'e2e-al@example.com',
-     jsonb_build_object('account_type','alumni','display_name','E2E Al Alumni','graduation_year','2015','university_id',csu))
+     jsonb_build_object('account_type','alumni','display_name','E2E Al Alumni','graduation_year','2015','university_id',csu)),
+    ('e2e00000-0000-4000-8000-0000000000a2'::uuid, 'e2e-ari@example.com',
+     jsonb_build_object('account_type','alumni','display_name','E2E Ari Active Alum','graduation_year','2012','university_id',csu))
   ) v(id, email, meta) loop
     insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
       raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -32,7 +34,10 @@ begin
   end loop;
   update public.profiles set verification_status = 'verified', verified_at = now()
   where id in ('e2e00000-0000-4000-8000-00000000000f', 'e2e00000-0000-4000-8000-0000000000ad',
-               'e2e00000-0000-4000-8000-0000000000a0', 'e2e00000-0000-4000-8000-0000000000a1');
+               'e2e00000-0000-4000-8000-0000000000a0', 'e2e00000-0000-4000-8000-0000000000a1',
+               'e2e00000-0000-4000-8000-0000000000a2');
+  update public.profiles set account_type = 'active_alum'
+  where id = 'e2e00000-0000-4000-8000-0000000000a2';
   -- Mo stands in for an approved Active Member (party promoter).
   update public.profiles set account_type = 'active_member'
   where id = 'e2e00000-0000-4000-8000-0000000000a0';

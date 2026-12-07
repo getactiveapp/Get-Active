@@ -21,7 +21,7 @@ Everything here runs against the real backend; nothing is mocked in the app.
 | Notification settings | Early reminder times: 1 day, 1 hour, 15 minutes before (any or none); the at-start notice is always on             |
 | Search                | Campus search now includes upcoming events                                                                         |
 
-## Rules (migrations `1100` to `1600`)
+## Rules (migrations `1100` to `1700`)
 
 - **Who**: `events.view` to see published events at your university; `events.register`
   to register; `events.create` / `events.manage_own` for Faculty, Staff, Active Members and
@@ -31,10 +31,10 @@ Everything here runs against the real backend; nothing is mocked in the app.
   admins. Published events can't go back to draft or be deleted by the host (they're
   cancelled, so people going are told). Cancelled and ended events can't be edited.
   Start times must be in the future when publishing or rescheduling. Max 14 days long.
-- **Alumni see school events only** (Jalen, Dec 7; migration `1400`). Every event gets a
-  `host_kind` from the database when it is created: `university` when the creator is a
-  University Admin, Faculty or Staff at that university, otherwise `member` (Active
-  Members such as organizations and promoters, and Active Alum). Alumni and Active Alum
+- **Alumni see school events only** (Jalen, Dec 7; migrations `1400`, `1700`). Every event
+  gets a `host_kind` from the database when it is created: `university` when the creator
+  is a University Admin, Faculty, Staff or Active Alum at that university, otherwise
+  `member` (Active Members such as organizations and promoters). Alumni and Active Alum
   accounts see only `university` events, plus events they created themselves; Students,
   Faculty and Staff see both. University Admins see everything. The rule is enforced in
   the events RLS policy (so `search_events`, `recommended_events`, Home and the details
@@ -86,8 +86,9 @@ Everything here runs against the real backend; nothing is mocked in the app.
   (Jalen: "people should be able to pick their own times but a reminder will always
   happen when the event starts").
 - "Popular" at 100 or more going (Jalen).
-- Active Alum events count as member events, so other alumni don't see them (the spec
-  doesn't say otherwise; easy to change in `private.is_school_host`).
+- Active Alum events are school events, so regular alumni see them (Jalen: "Active alum
+  events will count as a school event so regular alumni accounts can see those as well";
+  migration `1700`, which also relabels any existing Active Alum events).
 - `host_kind` is fixed when an event is created. If a host's role changes later, their
   existing events keep their audience.
 - Event creation lives in Phase 4 because §19 says authorized creators manage their

@@ -129,9 +129,11 @@ describe('event status and popularity', () => {
     expect(expectedHostKind('staff', false)).toBe('university');
     expect(expectedHostKind('student', true)).toBe('university');
     expect(expectedHostKind('active_member', false)).toBe('member');
-    expect(expectedHostKind('active_alum', false)).toBe('member');
+    expect(expectedHostKind('active_alum', false)).toBe('university');
     expect(audienceText('university')).toContain('including alumni');
-    expect(audienceText('member')).toContain('Alumni only see events from Faculty, Staff');
+    expect(audienceText('member')).toContain(
+      'Alumni only see events from Faculty, Staff, Active Alum and University Admins.',
+    );
   });
 
   it('labels the RSVP button', () => {
