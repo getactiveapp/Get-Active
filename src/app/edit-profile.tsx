@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
+import { ProfilePhotoEditor } from '@/components/profile-photo-editor';
 import { Button, Input, LoadingState, Notice, Screen } from '@/components/ui';
 import {
   profileFormFrom,
@@ -49,6 +50,7 @@ function EditProfileForm({ profile, onSaved }: { profile: Profile; onSaved: () =
   );
   return (
     <Screen keyboardAware edges={['left', 'right']}>
+      <ProfilePhotoEditor profile={profile} onChanged={onSaved} />
       <Input
         label="Name"
         value={form.displayName}

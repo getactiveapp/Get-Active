@@ -20,6 +20,11 @@ import Profile from '@/app/(tabs)/profile';
 import Social from '@/app/(tabs)/social';
 import Yard from '@/app/(tabs)/yard';
 import HypeMan from '@/app/hype-man';
+import Interests from '@/app/interests';
+import Member from '@/app/members/[id]';
+import NotificationSettings from '@/app/notification-settings';
+import Notifications from '@/app/notifications';
+import Search from '@/app/search';
 
 // Without EXPO_PUBLIC_SUPABASE_* the app must start, show a clear setup message,
 // and keep the signed-in area behind the auth guard.
@@ -45,4 +50,9 @@ export const routes = {
   '(tabs)/yard': Yard,
   '(tabs)/profile': Profile,
   'hype-man': HypeMan,
+  notifications: Notifications,
+  'notification-settings': NotificationSettings,
+  interests: Interests,
+  search: Search,
+  'members/[id]': Member,
 };

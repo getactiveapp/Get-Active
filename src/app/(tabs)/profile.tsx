@@ -12,6 +12,7 @@ import {
   Text,
 } from '@/components/ui';
 import { appVariant } from '@/config/env';
+import { Avatar } from '@/components/avatar';
 import { DeleteAccountButton } from '@/features/account';
 import { useSession } from '@/features/auth';
 import { useMyProfile } from '@/features/profile';
@@ -58,8 +59,13 @@ function ProfileDetails() {
     <>
       <Card>
         <View style={{ gap: spacing.sm }}>
-          <Text variant="heading">{p.display_name || 'Unnamed account'}</Text>
-          {p.username ? <Text color="textMuted">@{p.username}</Text> : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+            <Avatar path={p.avatar_path} name={p.display_name} size={64} />
+            <View style={{ flex: 1 }}>
+              <Text variant="heading">{p.display_name || 'Unnamed account'}</Text>
+              {p.username ? <Text color="textMuted">@{p.username}</Text> : null}
+            </View>
+          </View>
           <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
             <Badge label={ACCOUNT_TYPE_LABELS[p.account_type]} />
             <Badge label={verification.label} tone={verification.tone} />
@@ -77,6 +83,12 @@ function ProfileDetails() {
         </View>
       </Card>
       <Button label="Edit profile" variant="outline" onPress={() => router.push('/edit-profile')} />
+      <Button label="Interests" variant="outline" onPress={() => router.push('/interests')} />
+      <Button
+        label="Notification settings"
+        variant="outline"
+        onPress={() => router.push('/notification-settings')}
+      />
       {p.account_type === 'student' || p.account_type === 'active_member' ? (
         <Button
           label={

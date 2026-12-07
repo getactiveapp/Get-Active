@@ -71,6 +71,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-font',
     'expo-image',
     [
+      'expo-image-picker',
+      {
+        photosPermission: 'Get Active uses your photos so you can choose a profile picture.',
+        cameraPermission: 'Get Active uses the camera so you can take a profile picture.',
+        microphonePermission: false,
+      },
+    ],
+    [
       'expo-splash-screen',
       {
         image: './assets/images/splash-icon.png',

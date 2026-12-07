@@ -1,0 +1,19 @@
+import type { Href } from 'expo-router';
+
+import type { Json } from '@/types/database';
+
+/** In-app destinations a notification may open. Anything else is ignored. */
+const ALLOWED_ROUTES = [
+  '/profile',
+  '/active-member',
+  '/review-accounts',
+  '/review-applications',
+  '/notification-settings',
+] as const;
+
+export function notificationHref(data: Json): Href | null {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  const route = data.route;
+  if (typeof route !== 'string') return null;
+  return (ALLOWED_ROUTES as readonly string[]).includes(route) ? (route as Href) : null;
+}

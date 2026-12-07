@@ -140,6 +140,110 @@ export type Database = {
           },
         ];
       };
+      interests: {
+        Row: {
+          category: string;
+          key: string;
+          label: string;
+          sort_order: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          category: string;
+          key: string;
+          label: string;
+          sort_order?: number;
+        };
+        Update: {
+          category?: string;
+          key?: string;
+          label?: string;
+          sort_order?: number;
+        };
+        Relationships: [];
+      };
+      notification_preferences: {
+        Row: {
+          category: Database['public']['Enums']['notification_category'];
+          in_app_enabled: boolean;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category: Database['public']['Enums']['notification_category'];
+          in_app_enabled?: boolean;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          category?: Database['public']['Enums']['notification_category'];
+          in_app_enabled?: boolean;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'notification_preferences_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      notifications: {
+        Row: {
+          body: string;
+          category: Database['public']['Enums']['notification_category'];
+          created_at: string;
+          data: NonNullable<Json>;
+          id: string;
+          read_at: string | null;
+          title: string;
+          university_id: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body?: string;
+          category: Database['public']['Enums']['notification_category'];
+          created_at?: string;
+          data?: NonNullable<Json>;
+          id?: string;
+          read_at?: string | null;
+          title: string;
+          university_id?: string | null;
+          user_id: string;
+        };
+        Update: {
+          body?: string;
+          category?: Database['public']['Enums']['notification_category'];
+          created_at?: string;
+          data?: NonNullable<Json>;
+          id?: string;
+          read_at?: string | null;
+          title?: string;
+          university_id?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'notifications_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'notifications_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       permissions: {
         Row: {
           description: string;
@@ -158,6 +262,40 @@ export type Database = {
           key?: string;
         };
         Relationships: [];
+      };
+      profile_interests: {
+        Row: {
+          created_at: string;
+          interest_key: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          interest_key: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          interest_key?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'profile_interests_interest_key_fkey';
+            columns: ['interest_key'];
+            isOneToOne: false;
+            referencedRelation: 'interests';
+            referencedColumns: ['key'];
+          },
+          {
+            foreignKeyName: 'profile_interests_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       profiles: {
         Row: {
@@ -501,6 +639,10 @@ export type Database = {
           user_id: string;
         }[];
       };
+      mark_all_notifications_read: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       my_permissions: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -557,6 +699,16 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      search_campus: {
+        Args: { p_limit?: number; p_offset?: number; p_query: string };
+        Returns: {
+          avatar_path: string;
+          id: string;
+          kind: string;
+          subtitle: string;
+          title: string;
+        }[];
+      };
     };
     Enums: {
       account_type: 'student' | 'faculty' | 'staff' | 'active_member' | 'alumni' | 'active_alum';
@@ -569,6 +721,15 @@ export type Database = {
         | 'active_alum'
         | 'university_admin';
       application_status: 'pending' | 'approved' | 'rejected' | 'withdrawn';
+      notification_category:
+        | 'account'
+        | 'event_reminders'
+        | 'attendance'
+        | 'posts'
+        | 'event_changes'
+        | 'university_announcements'
+        | 'shared_posts'
+        | 'hype_man';
       verification_status: 'unverified' | 'pending' | 'verified' | 'rejected';
     };
     CompositeTypes: {
@@ -702,6 +863,16 @@ export const Constants = {
         'university_admin',
       ],
       application_status: ['pending', 'approved', 'rejected', 'withdrawn'],
+      notification_category: [
+        'account',
+        'event_reminders',
+        'attendance',
+        'posts',
+        'event_changes',
+        'university_announcements',
+        'shared_posts',
+        'hype_man',
+      ],
       verification_status: ['unverified', 'pending', 'verified', 'rejected'],
     },
   },
@@ -716,3 +887,8 @@ export type Profile = Tables<'profiles'>;
 export type University = Tables<'universities'>;
 export type UniversityEmailRule = Tables<'university_email_rules'>;
 export type ActiveMemberApplication = Tables<'active_member_applications'>;
+export type Interest = Tables<'interests'>;
+export type Notification = Tables<'notifications'>;
+export type NotificationCategory = Database['public']['Enums']['notification_category'];
+export type NotificationPreference = Tables<'notification_preferences'>;
+export type SearchResult = Database['public']['Functions']['search_campus']['Returns'][number];
