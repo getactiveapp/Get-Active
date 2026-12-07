@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import {
@@ -11,7 +12,7 @@ import {
   Text,
 } from '@/components/ui';
 import { appVariant } from '@/config/env';
-import { phaseLabel } from '@/constants/roadmap';
+import { DeleteAccountButton } from '@/features/account';
 import { useSession } from '@/features/auth';
 import { useMyProfile } from '@/features/profile';
 import { ACCOUNT_TYPE_LABELS, usePermissions } from '@/features/rbac';
@@ -45,30 +46,66 @@ function ProfileDetails() {
       <EmptyState
         icon="person-outline"
         title="Profile not set up"
-        message={`Profile setup and university verification are built in ${phaseLabel(2)}.`}
+        message="Your account has no Get Active profile. Sign out and contact support."
       />
     );
   }
 
   const { profile: p } = profile;
   const verification = VERIFICATION_LABEL[p.verification_status];
+  const perms = permissions.permissions;
   return (
-    <Card>
-      <View style={{ gap: spacing.sm }}>
-        <Text variant="heading">{p.display_name || 'Unnamed account'}</Text>
-        <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
-          <Badge label={ACCOUNT_TYPE_LABELS[p.account_type]} />
-          <Badge label={verification.label} tone={verification.tone} />
+    <>
+      <Card>
+        <View style={{ gap: spacing.sm }}>
+          <Text variant="heading">{p.display_name || 'Unnamed account'}</Text>
+          {p.username ? <Text color="textMuted">@{p.username}</Text> : null}
+          <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
+            <Badge label={ACCOUNT_TYPE_LABELS[p.account_type]} />
+            <Badge label={verification.label} tone={verification.tone} />
+          </View>
+          {p.job_title ? <Text>{p.job_title}</Text> : null}
+          {p.graduation_year ? <Text color="textMuted">Class of {p.graduation_year}</Text> : null}
+          {p.bio ? <Text>{p.bio}</Text> : null}
+          <Text color="textMuted">
+            {permissions.status === 'ready'
+              ? `${perms.size} permissions active`
+              : permissions.status === 'error'
+                ? permissions.message
+                : 'Checking permissions…'}
+          </Text>
         </View>
-        <Text color="textMuted">
-          {permissions.status === 'ready'
-            ? `${permissions.permissions.size} permissions active`
-            : permissions.status === 'error'
-              ? permissions.message
-              : 'Checking permissions…'}
-        </Text>
-      </View>
-    </Card>
+      </Card>
+      <Button label="Edit profile" variant="outline" onPress={() => router.push('/edit-profile')} />
+      {p.account_type === 'student' || p.account_type === 'active_member' ? (
+        <Button
+          label={
+            p.account_type === 'active_member' ? 'Active Member status' : 'Become an Active Member'
+          }
+          variant="outline"
+          onPress={() => router.push('/active-member')}
+        />
+      ) : null}
+      {perms.has('users.manage') ? (
+        <Button
+          label="Verify accounts"
+          variant="outline"
+          onPress={() => router.push('/review-accounts')}
+        />
+      ) : null}
+      {perms.has('applications.review_active_member') ? (
+        <Button
+          label="Review Active Member applications"
+          variant="outline"
+          onPress={() => router.push('/review-applications')}
+        />
+      ) : null}
+      <Button
+        label="Change password"
+        variant="ghost"
+        onPress={() => router.push('/update-password')}
+      />
+    </>
   );
 }
 
@@ -98,7 +135,10 @@ export default function ProfileScreen() {
       {devPreview && status !== 'signed_in' ? (
         <Button label="Exit preview" variant="outline" onPress={() => setDevPreview(false)} />
       ) : (
-        <Button label="Sign out" variant="outline" onPress={() => void signOut()} />
+        <>
+          <Button label="Sign out" variant="outline" onPress={() => void signOut()} />
+          <DeleteAccountButton />
+        </>
       )}
     </Screen>
   );

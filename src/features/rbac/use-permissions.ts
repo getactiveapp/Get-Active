@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { useSession } from '@/features/auth';
+import { useMyProfile } from '@/features/profile';
 import { logger } from '@/lib/logger';
 import { supabase } from '@/lib/supabase';
 
@@ -22,8 +23,14 @@ type Settled =
 export function usePermissions(): PermissionsState & { reload: () => void } {
   const { session } = useSession();
   const userId = session?.user.id ?? null;
+  const profile = useMyProfile();
+  // Re-fetch when the role or verification changes (e.g. an approval lands).
+  const profileVersion =
+    profile.status === 'ready'
+      ? `${profile.profile.account_type}:${profile.profile.verification_status}`
+      : profile.status;
   const [nonce, setNonce] = useState(0);
-  const requestKey = supabase && userId ? `${userId}:${nonce}` : null;
+  const requestKey = supabase && userId ? `${userId}:${nonce}:${profileVersion}` : null;
   const [result, setResult] = useState<{ key: string; state: Settled } | null>(null);
 
   useEffect(() => {

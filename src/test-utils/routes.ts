@@ -1,0 +1,48 @@
+/** Every route in src/app, for expo-router's renderRouter in tests. */
+import RootLayout from '@/app/_layout';
+import AuthLayout from '@/app/(auth)/_layout';
+import AuthCallback from '@/app/(auth)/auth-callback';
+import ForgotPassword from '@/app/(auth)/forgot-password';
+import SignIn from '@/app/(auth)/sign-in';
+import SignUp from '@/app/(auth)/sign-up';
+import VerifyEmail from '@/app/(auth)/verify-email';
+import Welcome from '@/app/(auth)/welcome';
+import AccountStatus from '@/app/account-status';
+import ActiveMember from '@/app/active-member';
+import EditProfile from '@/app/edit-profile';
+import ReviewAccounts from '@/app/review-accounts';
+import ReviewApplications from '@/app/review-applications';
+import UpdatePassword from '@/app/update-password';
+import TabsLayout from '@/app/(tabs)/_layout';
+import Events from '@/app/(tabs)/events';
+import Home from '@/app/(tabs)/index';
+import Profile from '@/app/(tabs)/profile';
+import Social from '@/app/(tabs)/social';
+import Yard from '@/app/(tabs)/yard';
+import HypeMan from '@/app/hype-man';
+
+// Without EXPO_PUBLIC_SUPABASE_* the app must start, show a clear setup message,
+// and keep the signed-in area behind the auth guard.
+export const routes = {
+  _layout: RootLayout,
+  '(auth)/_layout': AuthLayout,
+  '(auth)/welcome': Welcome,
+  '(auth)/sign-in': SignIn,
+  '(auth)/sign-up': SignUp,
+  '(auth)/verify-email': VerifyEmail,
+  '(auth)/forgot-password': ForgotPassword,
+  '(auth)/auth-callback': AuthCallback,
+  'account-status': AccountStatus,
+  'update-password': UpdatePassword,
+  'edit-profile': EditProfile,
+  'active-member': ActiveMember,
+  'review-accounts': ReviewAccounts,
+  'review-applications': ReviewApplications,
+  '(tabs)/_layout': TabsLayout,
+  '(tabs)/index': Home,
+  '(tabs)/events': Events,
+  '(tabs)/social': Social,
+  '(tabs)/yard': Yard,
+  '(tabs)/profile': Profile,
+  'hype-man': HypeMan,
+};
