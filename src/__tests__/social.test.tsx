@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
 import type { MockDb } from '@/test-utils/supabase-mock';
@@ -60,6 +60,7 @@ function person(id: string, account_type: string, display_name: string) {
     bio: '',
     job_title: null,
     graduation_year: null,
+    major: null,
     verified_at: '2026-12-01T00:00:00Z',
     verification_note: null,
     created_at: '',
@@ -82,7 +83,6 @@ function post(id: string, body: string, extra: Record<string, unknown> = {}) {
     image_path: null,
     event_id: null,
     audience: 'university',
-    next_door_topic: null,
     like_count: 3,
     share_count: 0,
     under_review_at: null,
@@ -104,35 +104,24 @@ function setup(opts: {
   posts?: ReturnType<typeof post>[];
   feed?: { post_id: string; reason: string | null }[];
   ffSettings?: Record<string, unknown>[];
-  matches?: Record<string, unknown>[];
   reports?: Record<string, unknown>[];
+  rpcs?: Record<string, unknown>;
 }) {
   rpc.mockReset();
-  rpc.mockImplementation((name) =>
-    Promise.resolve({
-      data:
-        name === 'my_permissions'
-          ? opts.perms.map((permission) => ({ permission }))
-          : name === 'campus_feed'
-            ? (opts.feed ?? [])
-            : name === 'my_post_likes'
-              ? []
-              : name === 'friend_finder_matches'
-                ? (opts.matches ?? [])
-                : name === 'my_connections'
-                  ? []
-                  : name === 'list_open_reports'
-                    ? (opts.reports ?? [])
-                    : name === 'request_connection'
-                      ? 'pending'
-                      : name === 'report_content'
-                        ? 'r1'
-                        : name === 'resolve_report'
-                          ? 1
-                          : null,
-      error: null,
-    }),
-  );
+  const responses: Record<string, unknown> = {
+    my_permissions: opts.perms.map((permission) => ({ permission })),
+    campus_feed: opts.feed ?? [],
+    my_post_likes: [],
+    my_connections: [],
+    list_open_reports: opts.reports ?? [],
+    report_content: 'r1',
+    resolve_report: 1,
+    friend_finder_candidates: [],
+    next_door_universities: [],
+    next_door_events: [],
+    ...opts.rpcs,
+  };
+  rpc.mockImplementation((name) => Promise.resolve({ data: responses[name] ?? null, error: null }));
   mockDb.current = createMockDb({
     rpc,
     session: { user: { id: opts.me.id }, access_token: 't', refresh_token: 'r' },
@@ -157,6 +146,67 @@ const sam = person('sam', 'student', 'Sam Student');
 const al = person('al', 'alumni', 'Al Alumni');
 const dean = person('dean', 'staff', 'Dean Admin');
 const jazz = post('p1', 'Jazz Night on the Yard Friday!');
+const FF_ON = [
+  {
+    user_id: 'sam',
+    university_id: CSU,
+    discoverable: true,
+    show_class_year: true,
+    show_shared_events: true,
+    intro: '',
+    ask_me_about: '',
+  },
+];
+const BEA = {
+  user_id: 'bea',
+  display_name: 'Bea Student',
+  avatar_path: null,
+  account_type: 'student',
+  major: 'Music Production',
+  university_name: 'Central State University',
+  class_year: 2028,
+  intro: 'Bass player',
+  ask_me_about: 'Open mic nights',
+  interests: ['Music', 'Dance', 'Food', 'Tech'],
+  shared_interests: ['Music'],
+  shared_events: ['Jazz Night'],
+  same_class_year: true,
+  verified: true,
+  remaining: 1,
+};
+const WILBERFORCE = {
+  id: 'w1',
+  name: 'Wilberforce University',
+  city: 'Wilberforce',
+  state: 'OH',
+  latitude: 39.7075,
+  longitude: -83.88056,
+  website_url: 'https://www.wilberforce.edu',
+  linked_university_id: null,
+  on_get_active: false,
+  distance_miles: 0.6,
+  event_count: 1,
+};
+const STEP_SHOW = {
+  kind: 'external',
+  id: 'x1',
+  nearby_university_id: 'w1',
+  university_name: 'Wilberforce University',
+  title: 'Homecoming Step Show',
+  description: 'Greek organizations compete.',
+  host_name: 'Student Activities',
+  starts_at: '2030-04-10T23:00:00Z',
+  ends_at: '2030-04-11T01:00:00Z',
+  time_zone: 'America/New_York',
+  location_name: 'Alumni Gymnasium',
+  location_address: '1055 N Bickett Rd, Wilberforce, OH',
+  image_path: null,
+  tags: ['Greek Life', 'Music'],
+  going_count: null,
+  like_count: 3,
+  liked: false,
+  source_url: 'https://www.wilberforce.edu/events/step-show',
+};
 
 describe('Social (Phase 7)', () => {
   beforeEach(() => {
@@ -234,7 +284,7 @@ describe('Social (Phase 7)', () => {
     await renderRouter(routes, { initialUrl: '/social' });
     await fireEvent.press(await screen.findByText('Friend Finder'));
     expect(await screen.findByText('Turn on Friend Finder')).toBeTruthy();
-    expect(rpc).not.toHaveBeenCalledWith('friend_finder_matches', expect.anything());
+    expect(rpc).not.toHaveBeenCalledWith('friend_finder_candidates', expect.anything());
 
     await fireEvent.press(screen.getByText('Turn on Friend Finder'));
     await fireEvent.press(await screen.findByText('Save'));
@@ -251,44 +301,134 @@ describe('Social (Phase 7)', () => {
     );
   });
 
-  it('shows matches by shared interests and sends a connection request', async () => {
+  it('Discover shows one person at a time; a mutual like is a match', async () => {
     setup({
       me: sam,
       perms: STUDENT_PERMS,
-      ffSettings: [
-        {
-          user_id: 'sam',
-          university_id: CSU,
-          discoverable: true,
-          show_class_year: true,
-          show_shared_events: true,
-          intro: '',
-        },
-      ],
-      matches: [
-        {
-          user_id: 'bea',
-          display_name: 'Bea Student',
-          avatar_path: null,
-          account_type: 'student',
-          class_year: 2028,
-          intro: 'Bass player',
-          shared_interests: ['Music'],
-          shared_events: ['Jazz Night'],
-          same_class_year: true,
-          connection_status: 'none',
-        },
-      ],
+      ffSettings: FF_ON,
+      rpcs: {
+        friend_finder_candidates: [BEA],
+        friend_finder_swipe: [{ result: 'matched', connection_id: 'c1' }],
+      },
     });
     await renderRouter(routes, { initialUrl: '/social' });
     await fireEvent.press(await screen.findByText('Friend Finder'));
     expect(await screen.findByText('Bea Student')).toBeTruthy();
-    expect(screen.getByText('Both like Music')).toBeTruthy();
+    expect(screen.getByText('Discover')).toBeTruthy();
+    expect(screen.getByText('1 new')).toBeTruthy();
+    expect(screen.getByText('Music Production · Class of 2028')).toBeTruthy();
+    expect(screen.getByText('Central State University')).toBeTruthy();
+    expect(screen.getByText('Going to Jazz Night')).toBeTruthy();
+    // Shared interests come first, then "+N".
+    expect(screen.getByText('Music')).toBeTruthy();
+    expect(screen.getByText('+1')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Like Bea Student' }));
+    await waitFor(() =>
+      expect(rpc).toHaveBeenCalledWith('friend_finder_swipe', {
+        p_user_id: 'bea',
+        p_action: 'like',
+      }),
+    );
+    expect(await screen.findByText('It’s a match')).toBeTruthy();
     expect(screen.getByText('Both going to Jazz Night')).toBeTruthy();
-    expect(screen.getByText('Class of 2028 · Same class')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Connect'));
-    expect(await screen.findByText('Request sent')).toBeTruthy();
-    expect(rpc).toHaveBeenCalledWith('request_connection', { p_user_id: 'bea' });
+    expect(screen.getByText('Invite to an event')).toBeTruthy();
+    expect(screen.queryByText(/message/i)).toBeNull();
+  });
+
+  it('passing moves on, and the empty state can bring passes back', async () => {
+    setup({
+      me: sam,
+      perms: STUDENT_PERMS,
+      ffSettings: FF_ON,
+      rpcs: {
+        friend_finder_candidates: [BEA],
+        friend_finder_swipe: [{ result: 'passed', connection_id: null }],
+        friend_finder_reset_passes: 1,
+      },
+    });
+    await renderRouter(routes, { initialUrl: '/social' });
+    await fireEvent.press(await screen.findByText('Friend Finder'));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pass on Bea Student' }));
+    expect(await screen.findByText('You’re all caught up')).toBeTruthy();
+    expect(rpc).toHaveBeenCalledWith('friend_finder_swipe', { p_user_id: 'bea', p_action: 'pass' });
+    await fireEvent.press(screen.getByText('See people you passed on'));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith('friend_finder_reset_passes', undefined));
+    expect(await screen.findByText('Bea Student')).toBeTruthy();
+  });
+
+  it('View Profile shows the details sheet with Ask me about, report and block', async () => {
+    setup({
+      me: sam,
+      perms: STUDENT_PERMS,
+      ffSettings: FF_ON,
+      rpcs: { friend_finder_candidates: [BEA] },
+    });
+    await renderRouter(routes, { initialUrl: '/social' });
+    await fireEvent.press(await screen.findByText('Friend Finder'));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'View Bea Student’s profile' }),
+    );
+    expect(await screen.findByText('Ask me about…')).toBeTruthy();
+    expect(screen.getByText('Open mic nights')).toBeTruthy();
+    expect(screen.getByText('Interests · 1 in common')).toBeTruthy();
+    expect(screen.getByText('Report')).toBeTruthy();
+    expect(screen.getByText('Block')).toBeTruthy();
+  });
+
+  it('Next Door lists nearby universities by distance and opens their events', async () => {
+    setup({
+      me: sam,
+      perms: STUDENT_PERMS,
+      rpcs: { next_door_universities: [WILBERFORCE], next_door_events: [STEP_SHOW] },
+    });
+    await renderRouter(routes, { initialUrl: '/social' });
+    await fireEvent.press(await screen.findByText('Next Door'));
+    expect(await screen.findByText('Nearby Universities')).toBeTruthy();
+    expect(screen.getByText('Discover events at neighboring campuses')).toBeTruthy();
+    expect(await screen.findByText('Wilberforce University')).toBeTruthy();
+    expect(screen.getByText('0.6 miles away · 1 event')).toBeTruthy();
+    expect(screen.queryByText('Manage nearby schools')).toBeNull();
+    expect(screen.queryByText(/Post to Next Door/)).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: /Wilberforce University/ }));
+    expect(await screen.findByText('Upcoming Events')).toBeTruthy();
+    expect(screen.getByText('Homecoming Step Show')).toBeTruthy();
+    expect(screen.getByText('3 interested')).toBeTruthy();
+    expect(rpc).toHaveBeenCalledWith('next_door_events', { p_nearby_id: 'w1' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Like Homecoming Step Show' }));
+    expect(mockDb.current?.writes).toContainEqual(
+      expect.objectContaining({
+        table: 'event_likes',
+        op: 'insert',
+        values: { external_event_id: 'x1', user_id: 'sam' },
+      }),
+    );
+  });
+
+  it('external event details: Like pill, View on map and the external banner', async () => {
+    setup({ me: sam, perms: STUDENT_PERMS, rpcs: { next_door_events: [STEP_SHOW] } });
+    await renderRouter(routes, { initialUrl: '/next-door/events/x1?kind=external' });
+    expect(await screen.findByText('Homecoming Step Show')).toBeTruthy();
+    expect(rpc).toHaveBeenCalledWith('next_door_events', { p_kind: 'external', p_event_id: 'x1' });
+    expect(screen.getByText('by Student Activities')).toBeTruthy();
+    expect(screen.getByText('View on map')).toBeTruthy();
+    expect(screen.getByText('3 people interested')).toBeTruthy();
+    expect(screen.getByText('This is an external event from Wilberforce University')).toBeTruthy();
+    expect(screen.getByText('Greek Life')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Like this event' }));
+    expect(await screen.findByText('Liked · 4')).toBeTruthy();
+  });
+
+  it('University Admins manage nearby schools from Next Door', async () => {
+    setup({
+      me: dean,
+      perms: [...ADMIN_PERMS, 'university.manage_settings'],
+      rpcs: { next_door_universities: [WILBERFORCE] },
+    });
+    await renderRouter(routes, { initialUrl: '/social' });
+    await fireEvent.press(await screen.findByText('Next Door'));
+    expect(await screen.findByText('Manage nearby schools')).toBeTruthy();
   });
 
   it('reports a post with a reason', async () => {

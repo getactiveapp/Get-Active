@@ -252,6 +252,20 @@ export function EventForm({
           onValueChange={(v) => set('registrationRequired', v)}
         />
       </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <View style={{ flex: 1, gap: spacing.xxs }}>
+          <Text variant="bodyStrong">Share with nearby campuses</Text>
+          <Text variant="caption" color="textMuted">
+            Shows this event in Next Door for students at nearby universities on Get Active. They
+            can see and like it; RSVPs stay with your school.
+          </Text>
+        </View>
+        <Toggle
+          label="Share with nearby campuses"
+          value={values.shareWithNearby}
+          onValueChange={(v) => set('shareWithNearby', v)}
+        />
+      </View>
       <Input
         label="Ticket link (optional)"
         value={values.ticketUrl}

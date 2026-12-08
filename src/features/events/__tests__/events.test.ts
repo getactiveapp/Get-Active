@@ -199,6 +199,7 @@ describe('event form validation', () => {
       capacity: 30,
       registration_required: false,
       ticket_url: null,
+      share_with_nearby: false,
     });
   });
 

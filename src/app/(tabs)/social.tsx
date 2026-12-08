@@ -1,26 +1,74 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { FeedList } from '@/components/feed-list';
-import { FriendFinderPanel } from '@/components/friend-finder-panel';
+import { FriendFinderDiscover } from '@/components/friend-finder/discover';
+import { NearbyUniversitiesList } from '@/components/next-door/nearby-list';
 import { Button, EmptyState, LoadingState, Screen, Text } from '@/components/ui';
-import { FEED_SCOPES, type FeedScope, usePostViewer } from '@/features/social';
-import { useTheme } from '@/theme';
+import { FEED_SCOPES, type FeedScope, newCountLabel, usePostViewer } from '@/features/social';
+import { palette, ThemeProvider, useTheme } from '@/theme';
 
 type Section = 'feed' | 'next_door' | 'friend_finder';
 
+const TITLES: Record<Section, string> = {
+  feed: 'Social',
+  next_door: 'Next Door',
+  friend_finder: 'Discover',
+};
+
 /**
- * Spec §24-§26: the campus feed, Next Door and Friend Finder. The feed is built around the
- * campus (school, events, organizations, interests, recency), never around following.
+ * Spec §24-§26: the campus feed, Next Door (events at neighboring universities) and Friend
+ * Finder. Nothing is built around following. Next Door and Friend Finder use dark surfaces.
  */
 export default function SocialScreen() {
-  const { spacing } = useTheme();
-  const { viewer, campus, permissions } = usePostViewer();
   const [section, setSection] = useState<Section>('feed');
+  // Same tree either way so switching sections keeps feed state; undefined = device setting.
+  return (
+    <ThemeProvider scheme={section === 'feed' ? undefined : 'dark'}>
+      <SocialBody section={section} onSection={setSection} />
+    </ThemeProvider>
+  );
+}
+
+function HeaderIcon({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: 'search' | 'people-outline' | 'options-outline';
+  label: string;
+  onPress: () => void;
+}) {
+  const { colors, minTouchTarget } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      hitSlop={6}
+      style={{
+        width: minTouchTarget,
+        height: minTouchTarget,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Ionicons name={icon} size={24} color={colors.text} />
+    </Pressable>
+  );
+}
+
+function SocialBody({ section, onSection }: { section: Section; onSection: (s: Section) => void }) {
+  const { spacing, radius } = useTheme();
+  const { viewer, campus, permissions } = usePostViewer();
   const [scope, setScope] = useState<FeedScope>('for_you');
   const [refreshKey, setRefreshKey] = useState(0);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [remaining, setRemaining] = useState(0);
+  const onRemaining = useCallback((n: number) => setRemaining(n), []);
 
   const canPost = permissions.has('posts.create');
   const hasNextDoor = permissions.has('community.next_door');
@@ -33,15 +81,56 @@ export default function SocialScreen() {
   ];
   const active = sections.some((s) => s.value === section) ? section : 'feed';
   const chipRow = { flexDirection: 'row' as const, gap: spacing.sm, paddingRight: spacing.lg };
+  const pill = active === 'friend_finder' ? newCountLabel(remaining) : null;
+  const profile = campus.profile;
 
   return (
     <Screen
       inTabBar
+      scroll={active !== 'friend_finder'}
       refreshing={false}
       onRefresh={() => setRefreshKey((k) => k + 1)}
       header={
         <View style={{ gap: spacing.sm }}>
-          <Text variant="title">Social</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <Text variant="title">{TITLES[active]}</Text>
+            {pill ? (
+              <View
+                style={{
+                  paddingHorizontal: spacing.sm + 2,
+                  paddingVertical: 3,
+                  borderRadius: radius.pill,
+                  backgroundColor: palette.red[500],
+                }}
+              >
+                <Text variant="label" style={{ color: palette.neutral[0] }}>
+                  {pill}
+                </Text>
+              </View>
+            ) : null}
+            <View style={{ flex: 1 }} />
+            {active === 'next_door' ? (
+              <HeaderIcon
+                icon="search"
+                label={searchOpen ? 'Close search' : 'Search nearby universities'}
+                onPress={() => setSearchOpen((o) => !o)}
+              />
+            ) : null}
+            {active === 'friend_finder' ? (
+              <>
+                <HeaderIcon
+                  icon="people-outline"
+                  label="Your matches"
+                  onPress={() => router.push('/friend-finder')}
+                />
+                <HeaderIcon
+                  icon="options-outline"
+                  label="Friend Finder settings"
+                  onPress={() => router.push('/friend-finder/settings')}
+                />
+              </>
+            ) : null}
+          </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}>
             <View style={chipRow}>
               {sections.map((s) => (
@@ -50,7 +139,7 @@ export default function SocialScreen() {
                   role="radio"
                   label={s.label}
                   selected={active === s.value}
-                  onPress={() => setSection(s.value)}
+                  onPress={() => onSection(s.value)}
                 />
               ))}
             </View>
@@ -98,32 +187,22 @@ export default function SocialScreen() {
           />
         </View>
       ) : active === 'next_door' ? (
-        <View style={{ gap: spacing.md }}>
-          <Text color="textMuted">
-            What’s happening around your campus community: discussions, recommendations, local
-            happenings and campus notices.
-          </Text>
-          {canPost ? (
-            <Button
-              label="Post to Next Door"
-              variant="outline"
-              onPress={() => router.push({ pathname: '/posts/new', params: { nextDoor: '1' } })}
-            />
-          ) : null}
-          <FeedList
-            scope="next_door"
-            viewer={viewer}
-            timeZone={campus.timeZone}
-            canModerate={canModerate}
-            refreshKey={refreshKey}
-            empty={{
-              title: 'Next Door is quiet',
-              message: 'Campus discussions, recommendations and notices will show up here.',
-            }}
-          />
-        </View>
+        <NearbyUniversitiesList
+          refreshKey={refreshKey}
+          searchOpen={searchOpen}
+          canManage={permissions.has('university.manage_settings')}
+        />
       ) : (
-        <FriendFinderPanel userId={viewer.userId} refreshKey={refreshKey} />
+        <FriendFinderDiscover
+          me={{
+            userId: viewer.userId,
+            universityId: viewer.universityId,
+            name: profile?.display_name ?? '',
+            avatarPath: profile?.avatar_path ?? null,
+          }}
+          refreshKey={refreshKey}
+          onRemaining={onRemaining}
+        />
       )}
     </Screen>
   );

@@ -9,7 +9,6 @@ import { type FeedScope, type ReportReason, postShareMessage } from './labels';
 export const FEED_PAGE_SIZE = 20;
 
 type Fn = Database['public']['Functions'];
-export type FriendFinderMatch = Fn['friend_finder_matches']['Returns'][number];
 export type Connection = Fn['my_connections']['Returns'][number];
 export type BlockedMember = Fn['my_blocked_members']['Returns'][number];
 export type OpenReport = Fn['list_open_reports']['Returns'][number];
@@ -150,6 +149,7 @@ export interface FriendFinderSettingsInput {
   show_class_year: boolean;
   show_shared_events: boolean;
   intro: string;
+  ask_me_about: string;
 }
 
 export async function saveFriendFinderSettings(
@@ -163,6 +163,7 @@ export async function saveFriendFinderSettings(
       university_id: me.universityId,
       ...input,
       intro: input.intro.trim(),
+      ask_me_about: input.ask_me_about.trim(),
     })
     .select('*')
     .single();
@@ -170,29 +171,76 @@ export async function saveFriendFinderSettings(
   return data;
 }
 
-export async function loadMatches(interest: string | null, offset = 0) {
-  const { data, error } = await client().rpc('friend_finder_matches', {
-    p_interest: interest ?? undefined,
-    p_limit: 20,
-    p_offset: offset,
-  });
-  if (error) throw error;
-  return data ?? [];
+/** A Friend Finder card. Interests are labels with shared ones first. */
+export interface FriendFinderCandidate {
+  user_id: string;
+  display_name: string;
+  avatar_path: string | null;
+  account_type: Connection['account_type'];
+  major: string | null;
+  university_name: string;
+  class_year: number | null;
+  intro: string;
+  ask_me_about: string;
+  interests: string[];
+  shared_interests: string[];
+  shared_events: string[];
+  same_class_year: boolean;
+  verified: boolean;
+  /** Everyone you haven't answered yet (the "N new" pill). */
+  remaining: number;
 }
 
-export async function requestConnection(userId: string) {
-  const { data, error } = await client().rpc('request_connection', { p_user_id: userId });
+/** Next cards for Discover: opted-in, verified, same-university members you haven't answered. */
+export async function loadCandidates(limit = 10): Promise<FriendFinderCandidate[]> {
+  const { data, error } = await client().rpc('friend_finder_candidates', { p_limit: limit });
   if (error) throw error;
-  return data;
+  return (data ?? []).map((r) => ({
+    ...r,
+    interests: r.interests ?? [],
+    shared_interests: r.shared_interests ?? [],
+    shared_events: r.shared_events ?? [],
+    remaining: Number(r.remaining ?? 0),
+  })) as FriendFinderCandidate[];
 }
 
-export async function respondConnection(connectionId: string, accept: boolean) {
-  const { data, error } = await client().rpc('respond_connection', {
-    p_connection_id: connectionId,
-    p_accept: accept,
+export type SwipeResult = 'passed' | 'liked' | 'matched';
+
+/**
+ * Like or pass. Likes stay private until they're mutual; a mutual like creates the private
+ * connection and tells the other person. The database caps likes per day.
+ */
+export async function swipe(
+  userId: string,
+  action: 'like' | 'pass',
+): Promise<{ result: SwipeResult; connectionId: string | null }> {
+  const { data, error } = await client().rpc('friend_finder_swipe', {
+    p_user_id: userId,
+    p_action: action,
   });
   if (error) throw error;
-  return data;
+  const row = data?.[0];
+  return {
+    result: (row?.result ?? 'passed') as SwipeResult,
+    connectionId: row?.connection_id ?? null,
+  };
+}
+
+/** Brings back everyone you passed on. Returns how many. */
+export async function resetPasses(): Promise<number> {
+  const { data, error } = await client().rpc('friend_finder_reset_passes');
+  if (error) throw error;
+  return data ?? 0;
+}
+
+/** Invite matches to an event (they get an in-app notification). Returns how many were sent. */
+export async function inviteToEvent(eventId: string, recipientIds: string[]): Promise<number> {
+  const { data, error } = await client().rpc('invite_to_event', {
+    p_event_id: eventId,
+    p_recipient_ids: recipientIds,
+  });
+  if (error) throw error;
+  return data ?? 0;
 }
 
 export async function removeConnection(connectionId: string) {

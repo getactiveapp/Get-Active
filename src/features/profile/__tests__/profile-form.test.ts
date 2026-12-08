@@ -17,6 +17,7 @@ const faculty: Profile = {
   bio: '',
   job_title: 'Professor',
   graduation_year: null,
+  major: null,
   created_at: '',
   updated_at: '',
 };
@@ -31,6 +32,7 @@ describe('profile form', () => {
       bio: '',
       job_title: 'Professor',
       graduation_year: null,
+      major: null,
     });
   });
 

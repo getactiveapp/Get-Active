@@ -47,8 +47,15 @@ import EditPost from '@/app/posts/[id]/edit';
 import PostDetails from '@/app/posts/[id]/index';
 import SharePost from '@/app/posts/[id]/share';
 import Report from '@/app/report';
-import Connections from '@/app/friend-finder/index';
+import Matches from '@/app/friend-finder/index';
+import InviteToEvent from '@/app/friend-finder/invite';
 import FriendFinderSettings from '@/app/friend-finder/settings';
+import NearbyUniversity from '@/app/next-door/[id]';
+import NextDoorEvent from '@/app/next-door/events/[id]';
+import ManageNearby from '@/app/next-door/manage/index';
+import ExternalListing from '@/app/next-door/manage/listing';
+import ExternalListings from '@/app/next-door/manage/listings';
+import NearbySchool from '@/app/next-door/manage/school';
 import BlockedMembers from '@/app/blocked-members';
 import ReviewReports from '@/app/review-reports';
 
@@ -103,8 +110,15 @@ export const routes = {
   'posts/[id]/index': PostDetails,
   'posts/[id]/share': SharePost,
   report: Report,
-  'friend-finder/index': Connections,
+  'friend-finder/index': Matches,
+  'friend-finder/invite': InviteToEvent,
   'friend-finder/settings': FriendFinderSettings,
+  'next-door/[id]': NearbyUniversity,
+  'next-door/events/[id]': NextDoorEvent,
+  'next-door/manage/index': ManageNearby,
+  'next-door/manage/school': NearbySchool,
+  'next-door/manage/listings': ExternalListings,
+  'next-door/manage/listing': ExternalListing,
   'blocked-members': BlockedMembers,
   'review-reports': ReviewReports,
 };

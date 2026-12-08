@@ -147,11 +147,33 @@ function RootNavigator() {
           <Stack.Screen name="report" options={{ headerShown: true, title: 'Report' }} />
           <Stack.Screen
             name="friend-finder/index"
-            options={{ headerShown: true, title: 'Friend Finder' }}
+            options={{ headerShown: true, title: 'Matches' }}
+          />
+          <Stack.Screen
+            name="friend-finder/invite"
+            options={{ headerShown: true, title: 'Invite to an event' }}
+          />
+          <Stack.Screen name="next-door/[id]" />
+          <Stack.Screen name="next-door/events/[id]" />
+          <Stack.Screen
+            name="next-door/manage/index"
+            options={{ headerShown: true, title: 'Next Door schools' }}
+          />
+          <Stack.Screen
+            name="next-door/manage/school"
+            options={{ headerShown: true, title: 'Nearby school' }}
+          />
+          <Stack.Screen
+            name="next-door/manage/listings"
+            options={{ headerShown: true, title: 'Event listings' }}
+          />
+          <Stack.Screen
+            name="next-door/manage/listing"
+            options={{ headerShown: true, title: 'Event listing' }}
           />
           <Stack.Screen
             name="friend-finder/settings"
-            options={{ headerShown: true, title: 'Friend Finder privacy' }}
+            options={{ headerShown: true, title: 'Friend Finder settings' }}
           />
           <Stack.Screen
             name="blocked-members"

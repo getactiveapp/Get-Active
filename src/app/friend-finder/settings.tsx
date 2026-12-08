@@ -7,6 +7,7 @@ import { Button, ErrorState, Input, LoadingState, Notice, Screen, Text } from '@
 import { authErrorMessage } from '@/features/auth';
 import { useCampus } from '@/features/events';
 import {
+  FRIEND_FINDER_ASK_MAX,
   FRIEND_FINDER_INTRO_MAX,
   type FriendFinderSettings,
   loadFriendFinderSettings,
@@ -54,6 +55,7 @@ function SettingsForm({
   const [showYear, setShowYear] = useState(initial?.show_class_year ?? true);
   const [showEvents, setShowEvents] = useState(initial?.show_shared_events ?? false);
   const [intro, setIntro] = useState(initial?.intro ?? '');
+  const [ask, setAsk] = useState(initial?.ask_me_about ?? '');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -67,6 +69,7 @@ function SettingsForm({
           show_class_year: showYear,
           show_shared_events: showEvents,
           intro,
+          ask_me_about: ask,
         },
         me,
       );
@@ -81,14 +84,15 @@ function SettingsForm({
   return (
     <Screen edges={['left', 'right']} keyboardAware>
       <Text color="textMuted">
-        Friend Finder matches you with classmates at your university who share your interests. Only
-        people who also turned it on can see you. Get Active never shows your email, phone or
-        location, and there are no followers or follower counts.
+        Friend Finder shows you classmates at your university one at a time. Like someone, and if
+        they like you back, you’re matched. Likes stay private until they’re mutual. Only people who
+        also turned it on can see you. Get Active never shows your email, phone or location, and
+        there are no followers or follower counts.
       </Text>
       <View style={{ gap: spacing.lg }}>
         <ToggleRow
           label="Show me in Friend Finder"
-          description="Classmates who also turned it on can find you and ask to connect."
+          description="Classmates who also turned it on can see your card in Discover."
           value={discoverable}
           onValueChange={setDiscoverable}
         />
@@ -113,8 +117,17 @@ function SettingsForm({
         placeholder="Bass player, always down for pickup ball"
         hint={`${intro.trim().length}/${FRIEND_FINDER_INTRO_MAX}`}
       />
+      <Input
+        label="Ask me about… (optional)"
+        value={ask}
+        onChangeText={setAsk}
+        maxLength={FRIEND_FINDER_ASK_MAX}
+        placeholder="The best late-night food near campus"
+        hint={`Shown on your profile card. ${ask.trim().length}/${FRIEND_FINDER_ASK_MAX}`}
+      />
       <Text variant="caption" color="textMuted">
-        Turning Friend Finder off hides you right away. Your connections stay until you remove them.
+        Turning Friend Finder off hides you right away. Your matches stay until you remove them.
+        Your major comes from Edit profile.
       </Text>
       {error ? <Notice tone="error" message={error} /> : null}
       <Button label="Save" loading={saving} onPress={() => void save()} />

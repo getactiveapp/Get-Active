@@ -2,7 +2,6 @@ import * as Linking from 'expo-linking';
 
 import type { Database } from '@/types/database';
 
-export type NextDoorTopic = Database['public']['Enums']['next_door_topic'];
 export type ReportReason = Database['public']['Enums']['report_reason'];
 
 /** Campus feed filters. There is deliberately no "Following" feed (Jalen, 2026-12-08). */
@@ -12,21 +11,7 @@ export const FEED_SCOPES = [
   { value: 'school', label: 'School' },
   { value: 'organizations', label: 'Organizations' },
 ] as const;
-export type FeedScope = (typeof FEED_SCOPES)[number]['value'] | 'next_door';
-
-/** Mirrors the next_door_topic enum (migration 3000). */
-export const NEXT_DOOR_TOPICS: readonly { value: NextDoorTopic; label: string; hint: string }[] = [
-  { value: 'discussion', label: 'Discussion', hint: 'Start a campus conversation' },
-  { value: 'recommendation', label: 'Recommendation', hint: 'Food, study spots, services' },
-  { value: 'happening', label: 'Happening now', hint: 'What’s going on around campus' },
-  { value: 'community_info', label: 'Community info', hint: 'Closures, notices, reminders' },
-  { value: 'campus_activity', label: 'Campus activity', hint: 'Games, practices, pop-ups' },
-];
-
-export function nextDoorTopicLabel(topic: NextDoorTopic | null | undefined): string | null {
-  if (!topic) return null;
-  return NEXT_DOOR_TOPICS.find((t) => t.value === topic)?.label ?? null;
-}
+export type FeedScope = (typeof FEED_SCOPES)[number]['value'];
 
 /** Mirrors the report_reason enum (migration 3000). */
 export const REPORT_REASONS: readonly { value: ReportReason; label: string }[] = [
@@ -58,6 +43,32 @@ export function validateReport(reason: ReportReason | null, details: string): st
 }
 
 export const FRIEND_FINDER_INTRO_MAX = 140;
+/** Mirrors friend_finder_settings.ask_me_about (migration 3300). */
+export const FRIEND_FINDER_ASK_MAX = 80;
+/** Mirrors friend_finder_swipe(): likes per rolling day. */
+export const FRIEND_FINDER_DAILY_LIKES = 50;
+
+/** Card chips: shared interests first (already ordered by the database), then "+N". */
+export function cardChips(
+  interests: readonly string[],
+  shared: readonly string[],
+  max = 3,
+): { chips: { label: string; shared: boolean }[]; overflow: number } {
+  const sharedSet = new Set(shared);
+  const ordered = [
+    ...interests.filter((i) => sharedSet.has(i)),
+    ...interests.filter((i) => !sharedSet.has(i)),
+  ];
+  return {
+    chips: ordered.slice(0, max).map((label) => ({ label, shared: sharedSet.has(label) })),
+    overflow: Math.max(0, ordered.length - max),
+  };
+}
+
+/** "3 new" for the Discover pill; nothing when there's no one left. */
+export function newCountLabel(remaining: number): string | null {
+  return remaining > 0 ? `${remaining > 99 ? '99+' : remaining} new` : null;
+}
 
 /** Deep link into the app (getactive://posts/<id>). */
 export function postLink(id: string): string {

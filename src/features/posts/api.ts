@@ -2,7 +2,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 import { signedUrl } from '@/lib/signed-url';
 import { supabase } from '@/lib/supabase';
-import type { Database, Post } from '@/types/database';
+import type { Post } from '@/types/database';
 
 export const POSTS_PAGE_SIZE = 20;
 export const POST_IMAGE_BUCKET = 'post-images';
@@ -81,8 +81,6 @@ export interface NewPost {
   body: string;
   organizationId: string | null;
   eventId: string | null;
-  /** Set = a Next Door community post (needs community.next_door). */
-  nextDoorTopic?: Database['public']['Enums']['next_door_topic'] | null;
 }
 
 export async function createPost(
@@ -95,7 +93,6 @@ export async function createPost(
       body: input.body.trim(),
       organization_id: input.organizationId,
       event_id: input.eventId,
-      next_door_topic: input.nextDoorTopic ?? null,
       author_id: owner.userId,
       university_id: owner.universityId,
     })

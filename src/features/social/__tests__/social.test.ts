@@ -4,9 +4,11 @@ import { join } from 'path';
 
 import {
   FEED_SCOPES,
-  NEXT_DOOR_TOPICS,
+  FRIEND_FINDER_ASK_MAX,
+  FRIEND_FINDER_DAILY_LIKES,
   REPORT_REASONS,
-  nextDoorTopicLabel,
+  cardChips,
+  newCountLabel,
   postShareMessage,
   sharedSummary,
   validateReport,
@@ -16,8 +18,14 @@ jest.mock('expo-linking', () => ({
   createURL: (path: string) => `getactive-dev://${path.replace(/^\//, '')}`,
 }));
 
-const migration = readFileSync(
-  join(__dirname, '../../../../supabase/migrations/20261207003000_social.sql'),
+const migrationsDir = join(__dirname, '../../../../supabase/migrations');
+const migration = readFileSync(join(migrationsDir, '20261207003000_social.sql'), 'utf8');
+const nextDoor = readFileSync(
+  join(migrationsDir, '20261207003200_next_door_nearby_universities.sql'),
+  'utf8',
+);
+const discover = readFileSync(
+  join(migrationsDir, '20261207003300_friend_finder_discover.sql'),
   'utf8',
 );
 
@@ -28,10 +36,6 @@ function enumValues(name: string): string[] {
 }
 
 describe('social labels mirror the database', () => {
-  it('Next Door topics match the next_door_topic enum', () => {
-    expect(NEXT_DOOR_TOPICS.map((t) => t.value)).toEqual(enumValues('next_door_topic'));
-  });
-
   it('report reasons match the report_reason enum', () => {
     expect(REPORT_REASONS.map((r) => r.value)).toEqual(enumValues('report_reason'));
   });
@@ -40,12 +44,38 @@ describe('social labels mirror the database', () => {
     const scopes = FEED_SCOPES.map((s) => s.value);
     expect(scopes).toEqual(['for_you', 'latest', 'school', 'organizations']);
     expect(scopes).not.toContain('following' as never);
-    for (const s of [...scopes, 'next_door']) expect(migration).toContain(`'${s}'`);
+    for (const s of scopes) expect(nextDoor).toContain(`'${s}'`);
   });
 
-  it('labels topics', () => {
-    expect(nextDoorTopicLabel('recommendation')).toBe('Recommendation');
-    expect(nextDoorTopicLabel(null)).toBeNull();
+  it('the old Next Door post topic is retired', () => {
+    expect(nextDoor).toContain('drop column next_door_topic');
+    expect(nextDoor).toContain('drop type public.next_door_topic');
+  });
+
+  it('Friend Finder limits match the database', () => {
+    expect(discover).toContain(`char_length(ask_me_about) <= ${FRIEND_FINDER_ASK_MAX}`);
+    expect(discover).toContain(`>= ${FRIEND_FINDER_DAILY_LIKES}`);
+  });
+});
+
+describe('Friend Finder card helpers', () => {
+  it('puts shared interests first and counts the rest', () => {
+    const { chips, overflow } = cardChips(
+      ['Music', 'Food', 'Tech', 'Dance', 'Art'],
+      ['Tech', 'Art'],
+    );
+    expect(chips).toEqual([
+      { label: 'Tech', shared: true },
+      { label: 'Art', shared: true },
+      { label: 'Music', shared: false },
+    ]);
+    expect(overflow).toBe(2);
+  });
+
+  it('shows the real unseen count', () => {
+    expect(newCountLabel(0)).toBeNull();
+    expect(newCountLabel(3)).toBe('3 new');
+    expect(newCountLabel(150)).toBe('99+ new');
   });
 });
 

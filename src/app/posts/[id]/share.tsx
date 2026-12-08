@@ -46,13 +46,13 @@ export default function SharePostScreen() {
         retry={{ label: 'Try again', onPress: connections.reload }}
       />
     );
-  const accepted = connections.data.filter((c) => c.status === 'accepted');
+  const accepted = connections.data;
   if (!accepted.length) {
     return (
       <EmptyState
         icon="people-outline"
         title="No connections yet"
-        message="Connect with classmates in Friend Finder to share posts with them."
+        message="Match with classmates in Friend Finder to share posts with them."
       />
     );
   }

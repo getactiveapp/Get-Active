@@ -12,14 +12,7 @@ import { Badge, Card, Notice, Text } from '@/components/ui';
 import { authErrorMessage } from '@/features/auth';
 import { formatEventDay, formatEventTime } from '@/features/events';
 import { deletePost, postAge, type PostWithContext } from '@/features/posts';
-import {
-  blockMember,
-  hidePost,
-  likePost,
-  nextDoorTopicLabel,
-  sharePostOutside,
-  unlikePost,
-} from '@/features/social';
+import { blockMember, hidePost, likePost, sharePostOutside, unlikePost } from '@/features/social';
 import { logger } from '@/lib/logger';
 import { useTheme } from '@/theme';
 
@@ -66,7 +59,6 @@ export function PostCard({
   const authorName = post.author?.display_name || 'Get Active member';
   const title = org ? org.name : authorName;
   const isAuthor = viewer?.userId === post.author_id;
-  const topic = nextDoorTopicLabel(post.next_door_topic);
   const hidden = onHidden ?? onDeleted;
 
   function fail(label: string) {
@@ -185,10 +177,9 @@ export function PostCard({
   return (
     <Card>
       <View style={{ gap: spacing.sm }}>
-        {reason || topic || post.under_review_at ? (
+        {reason || post.under_review_at ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
             {post.under_review_at ? <Badge label="Under review" tone="yellow" /> : null}
-            {topic ? <Badge label={`Next Door · ${topic}`} tone="neutral" /> : null}
             {reason && reason !== 'Next Door' ? <Badge label={reason} tone="brand" /> : null}
           </View>
         ) : null}
