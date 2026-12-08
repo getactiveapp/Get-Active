@@ -213,5 +213,5 @@ migration that creates it, plus tests in `supabase/tests`.
 | 2026-12-07 | Ticket links only, no in-app payments                                    | Jalen: hosts link to Posh, Eventbrite, etc.; https-only, checked in the database          |
 | 2026-12-08 | Approval creates the Active Member's organization (trigger)              | The application already holds name, category and description; no second form              |
 | 2026-12-08 | Organization audience from `kind` (admin-created = school)               | Reuses the alumni rule (`event_host_kind`) for organizations, their events and posts      |
-| 2026-12-08 | Officers only via `add_organization_officer`                             | Owner controls who manages                                                                 |
+| 2026-12-08 | Officers only via `add_organization_officer`                             | Owner controls who manages                                                                |
 | 2026-12-08 | Creator analytics as aggregate-only RPCs                                 | Managers see counts, not attendee names; dashboards stay in Phase 10                      |

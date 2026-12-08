@@ -10,31 +10,31 @@ below is enforced in Postgres (RLS, guard triggers and checked RPCs), not just i
 
 ## What you can do
 
-| Who                                        | Can                                                                                                                                                                         |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Everyone verified                          | Browse and search organizations (by name, category), open profiles, see their events and posts. Organizations also show in campus Search. |
-| Active Member (`organizations.manage_own`) | Create up to 5 organizations, edit the profile and logo, add officers, host events as the organization, post as it, see its analytics, delete it.                           |
-| Officer (an Active Member the owner adds)  | Edit the profile and logo, host events and post as the organization, remove its posts, see analytics, step down.                                                            |
-| Faculty, Staff, Active Alum                | Personal posts (on their profile), analytics for their own events (`analytics.view_own_events`).                                                                            |
-| University Admin                           | Everything an owner can do on any organization at their school, plus suspend (with a reason) and restore. Organizations they create are **school organizations**.           |
-| Alumni                                     | Only school organizations, their events and posts, and school posts (same rule as events).                                                                                  |
+| Who                                        | Can                                                                                                                                                               |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Everyone verified                          | Browse and search organizations (by name, category), open profiles, see their events and posts. Organizations also show in campus Search.                         |
+| Active Member (`organizations.manage_own`) | Create up to 5 organizations, edit the profile and logo, add officers, host events as the organization, post as it, see its analytics, delete it.                 |
+| Officer (an Active Member the owner adds)  | Edit the profile and logo, host events and post as the organization, remove its posts, see analytics, step down.                                                  |
+| Faculty, Staff, Active Alum                | Personal posts (on their profile), analytics for their own events (`analytics.view_own_events`).                                                                  |
+| University Admin                           | Everything an owner can do on any organization at their school, plus suspend (with a reason) and restore. Organizations they create are **school organizations**. |
+| Alumni                                     | Only school organizations, their events and posts, and school posts (same rule as events).                                                                        |
 
 ## Screens
 
-| Route                                                         | What it does                                                                                                                                                                                                          |
-| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `organizations` (Events tab → Organizations, Profile, Search) | Directory: search, All / You manage, category chips, 20 per page, Create organization (if allowed).                                                                                                       |
-| `organizations/new`                                           | Name, category, about, logo, contact (email, phone, https website, Instagram), all checked before saving and again by the database.                                                                                   |
-| `organizations/[id]`                                          | Logo, category, about, contact, officers, upcoming and recent events, posts (newest first, "Older posts"). Managers get a Manage card; University Admins get suspend / restore with a reason. |
-| `organizations/[id]/edit`                                     | Edit profile and logo.                                                                                                                                                                                                |
-| `organizations/[id]/officers`                                 | Owner adds officers by @username and removes them. Officers can step down.                                                                                                                                            |
-| `organizations/[id]/analytics`                                | Events published, upcoming, past, cancelled; registrations; verified check-ins and show-up rate for past events; pending manual check-ins; posts; per-event breakdown. Counts only. Below the numbers, **HYPE MAN tips** for the host.     |
-| `analytics` (Profile → Event analytics)                       | The same numbers for events you created yourself.                                                                                                                                                                     |
-| `posts/new`                                                   | Post as yourself or an organization you manage; up to 2000 characters, an optional photo and an optional link to one of its upcoming events.                                                                          |
-| `posts/[id]/edit`                                             | Edit text, change or remove the photo, remove the event link.                                                                                                                                                         |
-| `events/new`                                                  | New **Hosted by** choice for organization managers: yourself or one of your organizations (Active Members default to their organization).                                                                             |
-| `events/[id]`                                                 | The organizer row links to the organization.                                                                                                                                                                          |
-| `members/[id]`                                                | Shows the organizations someone runs and their personal posts.                                                                                                                                                        |
+| Route                                                         | What it does                                                                                                                                                                                                                           |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `organizations` (Events tab → Organizations, Profile, Search) | Directory: search, All / You manage, category chips, 20 per page, Create organization (if allowed).                                                                                                                                    |
+| `organizations/new`                                           | Name, category, about, logo, contact (email, phone, https website, Instagram), all checked before saving and again by the database.                                                                                                    |
+| `organizations/[id]`                                          | Logo, category, about, contact, officers, upcoming and recent events, posts (newest first, "Older posts"). Managers get a Manage card; University Admins get suspend / restore with a reason.                                          |
+| `organizations/[id]/edit`                                     | Edit profile and logo.                                                                                                                                                                                                                 |
+| `organizations/[id]/officers`                                 | Owner adds officers by @username and removes them. Officers can step down.                                                                                                                                                             |
+| `organizations/[id]/analytics`                                | Events published, upcoming, past, cancelled; registrations; verified check-ins and show-up rate for past events; pending manual check-ins; posts; per-event breakdown. Counts only. Below the numbers, **HYPE MAN tips** for the host. |
+| `analytics` (Profile → Event analytics)                       | The same numbers for events you created yourself.                                                                                                                                                                                      |
+| `posts/new`                                                   | Post as yourself or an organization you manage; up to 2000 characters, an optional photo and an optional link to one of its upcoming events.                                                                                           |
+| `posts/[id]/edit`                                             | Edit text, change or remove the photo, remove the event link.                                                                                                                                                                          |
+| `events/new`                                                  | New **Hosted by** choice for organization managers: yourself or one of your organizations (Active Members default to their organization).                                                                                              |
+| `events/[id]`                                                 | The organizer row links to the organization.                                                                                                                                                                                           |
+| `members/[id]`                                                | Shows the organizations someone runs and their personal posts.                                                                                                                                                                         |
 
 ## Rules (migrations `2400` to `2700`)
 
@@ -103,13 +103,13 @@ returned inside `organization_analytics()` and `my_event_analytics()` as `hype_m
 after the same permission checks, so only hosts and managers who can see those analytics
 get them. Each tip quotes the numbers it is based on:
 
-| Topic | Rule |
-| --- | --- |
-| Events | No published events yet → publish one. |
-| Registrations | Upcoming events: 0 going → post and share the link; under 10 per event → post with the event linked; otherwise → keep posting updates. |
-| Show-up rate | Past events: under 50% → reminder the day before and an easy-to-find I'm Here spot; 50–74% → reminder to get closer to 75%; 75%+ → encouraging. No one going → encourage I'm Going. |
-| Check-ins | Manual check-ins waiting for admin review → says how many. |
-| Posts | No posts → suggests a post linking the next event; none in 30 days → post an update; otherwise → reports how many and suggests linking events. |
+| Topic         | Rule                                                                                                                                                                                |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Events        | No published events yet → publish one.                                                                                                                                              |
+| Registrations | Upcoming events: 0 going → post and share the link; under 10 per event → post with the event linked; otherwise → keep posting updates.                                              |
+| Show-up rate  | Past events: under 50% → reminder the day before and an easy-to-find I'm Here spot; 50–74% → reminder to get closer to 75%; 75%+ → encouraging. No one going → encourage I'm Going. |
+| Check-ins     | Manual check-ins waiting for admin review → says how many.                                                                                                                          |
+| Posts         | No posts → suggests a post linking the next event; none in 30 days → post an update; otherwise → reports how many and suggests linking events.                                      |
 
 When Phase 8 adds a real AI service, it can replace this function; the app just displays
 the returned tips.

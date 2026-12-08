@@ -49,3 +49,21 @@ DEV only (vewkyqyamwawyxflxiln). Never PROD.
   storage objects. Reference data kept (1 university, 3 email rules, 37 interests, 30 permissions,
   124 role permissions). PROD not touched.
 - Status: waiting for Jalen's review of Phase 6.
+
+## Jalen's feedback (2026-12-08, ~11:40 AM ET)
+
+- **Following removed** ([pt28u]): no Follow button, follower counts, "Following" filter,
+  `organization_followers` table/policies/triggers, follower notifications, or follower analytics.
+  Edited Phase 6 migrations 2500–2700 directly (Phase 6 not on PROD). DEV: reset only Phase 6
+  objects (restored `guard_event_write` / `search_campus` from 1400), re-applied 2400–2700,
+  re-recorded versions 2400–2700 in `supabase_migrations.schema_migrations`. PROD untouched.
+  The unused `organizations` notification enum value stays (can't be dropped) and is hidden in settings.
+- **Home**: Featured carousel = all admin-featured events + upcoming organization-hosted events
+  (org name on the card; "Featured" badge only on admin-featured). Alumni rule via events RLS.
+- **HYPE MAN tips** in analytics: rule-based in Postgres (`private.hype_man_analytics_tips`),
+  returned as `hype_man_tips` by the analytics RPCs after their permission checks. No AI service
+  exists yet (HYPE MAN is Phase 8).
+- Tests: Jest 194/194; DB suites pass locally (organizations_test.sql 92 assertions, incl. tips);
+  DEV e2e 64/64.
+- Screenshots retaken: 01 directory, 02 profile posts, 04 new post, 05 analytics (HYPE MAN tips),
+  06 Hosted by; new 08 Home with an organization event.

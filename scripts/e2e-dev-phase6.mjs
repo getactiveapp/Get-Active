@@ -355,7 +355,8 @@ const { data: homeOrgEvents, error: homeOrgErr } = await ana.client
   .eq('status', 'published')
   .gt('ends_at', new Date().toISOString());
 check(
-  !homeOrgErr && homeOrgEvents?.some((e) => e.id === orgEvent.id && e.host_name === 'E2E Promoters'),
+  !homeOrgErr &&
+    homeOrgEvents?.some((e) => e.id === orgEvent.id && e.host_name === 'E2E Promoters'),
   'Home can list organization-hosted events, labeled with the organization name',
   homeOrgErr?.message,
 );
