@@ -4,14 +4,16 @@ Get Active is a mobile student engagement and campus-life app for **iOS and Andr
 built from one shared React Native + Expo codebase. The full product spec lives with the
 Get Active team. This repository follows its locked stack and 15-phase roadmap.
 
-> **Status: Phase 4, Events.** Event discovery, search and filters, details, Register /
-> I'm Going, sharing, outside ticket links, reminders at times each member picks, the
-> alumni visibility rule and event-change notifications, plus event creation and
-> management for authorized creators, are built on Phases 1-3 (accounts and verification,
-> personalized Home, notifications, interests, campus search and profile photos). Screens
-> that belong to later phases show clear empty states. There is no fake data. See
+> **Status: Phase 5, Attendance.** I'm Going → I'm Here check-in with event check-in
+> areas (geofences), a verification screen, attendance history, host attendance lists,
+> admin voiding, optional automatic check-in on arrival, manual check-in with University
+> Admin review and anti-abuse checks, all decided by the database, are built on
+> Phases 1-4 (accounts and verification, personalized Home, notifications, interests,
+> campus search, profile photos and events). Screens that belong to later phases show
+> clear empty states. There is no fake data. See
 > [docs/AUTH_AND_ACCOUNTS.md](docs/AUTH_AND_ACCOUNTS.md),
-> [docs/HOME_AND_PROFILE.md](docs/HOME_AND_PROFILE.md) and [docs/EVENTS.md](docs/EVENTS.md).
+> [docs/HOME_AND_PROFILE.md](docs/HOME_AND_PROFILE.md), [docs/EVENTS.md](docs/EVENTS.md)
+> and [docs/ATTENDANCE.md](docs/ATTENDANCE.md).
 
 The original SwiftUI iOS app is kept unchanged in [`legacy-ios/`](legacy-ios/) for reference.
 See [docs/LEGACY_IOS_NOTES.md](docs/LEGACY_IOS_NOTES.md) for what was carried over.

@@ -179,6 +179,8 @@ describe('event form validation', () => {
     startsAt: new Date('2026-12-10T00:00:00Z'),
     endsAt: new Date('2026-12-10T02:00:00Z'),
     locationName: 'Beacom Gym',
+    locationAddress: '700 Wellington Ave, Chicago',
+    description: 'Open gym night in the main court.',
     capacity: '30',
   };
 
@@ -187,13 +189,13 @@ describe('event form validation', () => {
     expect(errors).toEqual({});
     expect(fields).toEqual({
       title: 'Hoops Night',
-      description: '',
+      description: 'Open gym night in the main court.',
       category: 'sports',
       tags: ['basketball'],
       starts_at: '2026-12-10T00:00:00.000Z',
       ends_at: '2026-12-10T02:00:00.000Z',
       location_name: 'Beacom Gym',
-      location_address: null,
+      location_address: '700 Wellington Ave, Chicago',
       capacity: 30,
       registration_required: false,
       ticket_url: null,
@@ -209,13 +211,39 @@ describe('event form validation', () => {
         startsAt: new Date('2026-12-01T00:00:00Z'),
         endsAt: new Date('2026-11-30T00:00:00Z'),
         locationName: '',
+        locationAddress: '',
+        description: '',
         capacity: '0',
       },
       { now },
     );
     expect(fields).toBeNull();
     expect(Object.keys(errors).sort()).toEqual(
-      ['capacity', 'category', 'endsAt', 'locationName', 'startsAt', 'title'].sort(),
+      [
+        'capacity',
+        'category',
+        'description',
+        'endsAt',
+        'locationAddress',
+        'locationName',
+        'startsAt',
+        'title',
+      ].sort(),
+    );
+  });
+
+  it('requires an address and a description so people always know where to go', () => {
+    const noAddress = validateEventForm({ ...valid, locationAddress: '  ' }, { now });
+    expect(noAddress.fields).toBeNull();
+    expect(noAddress.errors.locationAddress).toBe(
+      'Add the street address so people know where to go.',
+    );
+    const shortAddress = validateEventForm({ ...valid, locationAddress: 'Gym' }, { now });
+    expect(shortAddress.errors.locationAddress).toBeDefined();
+    const noDescription = validateEventForm({ ...valid, description: 'Short' }, { now });
+    expect(noDescription.fields).toBeNull();
+    expect(noDescription.errors.description).toBe(
+      'Add a short description of what it is and where it’s happening.',
     );
   });
 
@@ -264,6 +292,8 @@ describe('ticket links and description links', () => {
       startsAt: new Date('2026-12-10T00:00:00Z'),
       endsAt: new Date('2026-12-10T02:00:00Z'),
       locationName: 'Warehouse',
+      locationAddress: '12 Warehouse Row, Chicago',
+      description: 'Spring Fling at the warehouse.',
     };
     const now = new Date('2026-12-07T19:00:00Z');
     expect(

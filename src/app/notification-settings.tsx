@@ -117,8 +117,9 @@ export default function NotificationSettingsScreen() {
   return (
     <Screen edges={['left', 'right']}>
       <Text color="textMuted">
-        Choose what appears in your Get Active notifications. Event reminders and event changes are
-        live now; attendance, post and HYPE MAN notifications start as those features launch.
+        Choose what appears in your Get Active notifications. Event reminders, event changes and
+        attendance (I’m Here) are live now; post and HYPE MAN notifications start as those features
+        launch.
       </Text>
       {error ? <Notice tone="error" message={error} /> : null}
       {NOTIFICATION_CATEGORIES.map((c) => {

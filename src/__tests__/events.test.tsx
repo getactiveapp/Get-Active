@@ -265,6 +265,17 @@ describe('Events (Phase 4)', () => {
     await fireEvent.press(screen.getByLabelText('Academics'));
     await fireEvent.press(screen.getByLabelText('Starts'));
     await fireEvent.changeText(screen.getByLabelText('Location'), 'Hallie Q. Brown Library');
+    await fireEvent.press(screen.getByText('Publish event'));
+    expect(mockDb.current?.writes).toHaveLength(0);
+    expect(screen.getByText('Add the street address so people know where to go.')).toBeTruthy();
+    expect(
+      screen.getByText('Add a short description of what it is and where it’s happening.'),
+    ).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Address'), '1 Library Way, Chicago');
+    await fireEvent.changeText(
+      screen.getByLabelText('Description'),
+      'Group study in the second floor commons.',
+    );
     await fireEvent.changeText(screen.getByLabelText('Capacity (optional)'), '40');
     await fireEvent.press(screen.getByText('Publish event'));
     const insert = mockDb.current?.writes.find((w) => w.table === 'events' && w.op === 'insert');
@@ -273,6 +284,8 @@ describe('Events (Phase 4)', () => {
         title: 'Study Jam',
         category: 'academics',
         location_name: 'Hallie Q. Brown Library',
+        location_address: '1 Library Way, Chicago',
+        description: 'Group study in the second floor commons.',
         capacity: 40,
         status: 'published',
         created_by: 'fay',
@@ -444,6 +457,11 @@ describe('Events (Phase 4)', () => {
     await fireEvent.press(screen.getByLabelText('Lifestyle'));
     await fireEvent.press(screen.getByLabelText('Starts'));
     await fireEvent.changeText(screen.getByLabelText('Location'), 'Warehouse');
+    await fireEvent.changeText(screen.getByLabelText('Address'), '12 Warehouse Row, Chicago');
+    await fireEvent.changeText(
+      screen.getByLabelText('Description'),
+      'Spring Fling at the warehouse.',
+    );
     await fireEvent.changeText(screen.getByLabelText('Ticket link (optional)'), 'posh.vip/e/x');
     await fireEvent.press(screen.getByText('Publish event'));
     expect(screen.getByText('Use the full link, starting with https://')).toBeTruthy();

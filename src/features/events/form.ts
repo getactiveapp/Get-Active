@@ -6,9 +6,11 @@ import type { EventCategory, EventFields } from './api';
 export const EVENT_LIMITS = {
   titleMin: 3,
   titleMax: 120,
+  descriptionMin: 10,
   descriptionMax: 4000,
   locationMin: 2,
   locationMax: 120,
+  addressMin: 5,
   addressMax: 200,
   tagsMax: 5,
   capacityMax: 100000,
@@ -82,7 +84,10 @@ export function validateEventForm(
   if (title.length < EVENT_LIMITS.titleMin || title.length > EVENT_LIMITS.titleMax) {
     errors.title = `Use ${EVENT_LIMITS.titleMin}-${EVENT_LIMITS.titleMax} characters.`;
   }
-  if (values.description.length > EVENT_LIMITS.descriptionMax) {
+  const description = values.description.trim();
+  if (description.length < EVENT_LIMITS.descriptionMin) {
+    errors.description = 'Add a short description of what it is and where it’s happening.';
+  } else if (description.length > EVENT_LIMITS.descriptionMax) {
     errors.description = `Keep it under ${EVENT_LIMITS.descriptionMax} characters.`;
   }
   if (!values.category) errors.category = 'Choose a category.';
@@ -93,7 +98,10 @@ export function validateEventForm(
   if (location.length < EVENT_LIMITS.locationMin || location.length > EVENT_LIMITS.locationMax) {
     errors.locationName = 'Add where it’s happening.';
   }
-  if (values.locationAddress.trim().length > EVENT_LIMITS.addressMax) {
+  const address = values.locationAddress.trim();
+  if (address.length < EVENT_LIMITS.addressMin) {
+    errors.locationAddress = 'Add the street address so people know where to go.';
+  } else if (address.length > EVENT_LIMITS.addressMax) {
     errors.locationAddress = `Keep it under ${EVENT_LIMITS.addressMax} characters.`;
   }
 
@@ -152,7 +160,7 @@ export function validateEventForm(
       starts_at: startsAt.toISOString(),
       ends_at: endsAt.toISOString(),
       location_name: location,
-      location_address: values.locationAddress.trim() || null,
+      location_address: address,
       capacity,
       registration_required: values.registrationRequired,
       ticket_url: ticketUrl || null,

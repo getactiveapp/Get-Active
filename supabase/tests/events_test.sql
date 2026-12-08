@@ -138,7 +138,18 @@ select test_helpers.reset_actor();
 
 -- Publish
 select test_helpers.act_as('40000000-0000-0000-0000-000000000005');
+select test_helpers.expect_error(
+  $$update public.events set status = 'published' where id = 'e0000000-0000-0000-0000-000000000001'$$,
+  'publishing needs the event''s address', '%address%');
+update public.events set location_address = '1 Brown Dr, Wilberforce, OH 45384'
+where id = 'e0000000-0000-0000-0000-000000000001';
 update public.events set status = 'published' where id = 'e0000000-0000-0000-0000-000000000001';
+select test_helpers.expect_error(
+  $$update public.events set location_address = '' where id = 'e0000000-0000-0000-0000-000000000001'$$,
+  'a published event can''t lose its address', '%address%');
+select test_helpers.expect_error(
+  $$update public.events set description = 'Short' where id = 'e0000000-0000-0000-0000-000000000001'$$,
+  'a published event keeps a real description', '%description%');
 select test_helpers.expect(
   (select published_at is not null from public.events where id = 'e0000000-0000-0000-0000-000000000001'),
   'publishing stamps published_at');
@@ -355,13 +366,16 @@ select test_helpers.expect(
 select test_helpers.reset_actor();
 
 select test_helpers.act_as('40000000-0000-0000-0000-000000000005');
-insert into public.events (id, university_id, created_by, title, category, tags, starts_at, ends_at, location_name, status)
+insert into public.events (id, university_id, created_by, title, category, tags, starts_at, ends_at, location_name,
+                           location_address, description, status)
 values ('e0000000-0000-0000-0000-000000000003', current_setting('test.csu')::uuid, auth.uid(),
         'Intramural basketball draft', 'sports', array['basketball'],
-        now() + interval '4 days', now() + interval '4 days 1 hour', 'Rec Center', 'published'),
+        now() + interval '4 days', now() + interval '4 days 1 hour', 'Rec Center',
+        '2 Campus Dr, Wilberforce, OH', 'Sign-ups for intramural basketball.', 'published'),
        ('e0000000-0000-0000-0000-000000000004', current_setting('test.csu')::uuid, auth.uid(),
         'Poetry slam', 'arts', array['poetry_writing'],
-        now() + interval '4 days', now() + interval '4 days 1 hour', 'Library', 'published');
+        now() + interval '4 days', now() + interval '4 days 1 hour', 'Library',
+        '3 Campus Dr, Wilberforce, OH', 'Open mic poetry night.', 'published');
 select test_helpers.reset_actor();
 select test_helpers.act_as('40000000-0000-0000-0000-000000000001');
 select test_helpers.expect(
@@ -464,10 +478,12 @@ select test_helpers.expect(
   'admin deletions are audited');
 
 -- Ended events
-insert into public.events (id, university_id, created_by, title, category, starts_at, ends_at, location_name, status)
+insert into public.events (id, university_id, created_by, title, category, starts_at, ends_at, location_name,
+                           location_address, description, status)
 values ('e0000000-0000-0000-0000-000000000005', current_setting('test.csu')::uuid,
         '40000000-0000-0000-0000-000000000005', 'Yesterday''s mixer', 'community',
-        now() - interval '1 day', now() - interval '23 hours', 'Quad', 'published');
+        now() - interval '1 day', now() - interval '23 hours', 'Quad',
+        '4 Campus Dr, Wilberforce, OH', 'A mixer on the quad.', 'published');
 insert into public.event_registrations (event_id, user_id, university_id)
 values ('e0000000-0000-0000-0000-000000000005', '40000000-0000-0000-0000-000000000002', current_setting('test.csu')::uuid);
 select test_helpers.act_as('40000000-0000-0000-0000-000000000001');

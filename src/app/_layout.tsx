@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AutoCheckInSync } from '@/components/auto-check-in-sync';
 import { SessionProvider, resolveAccess, useSession, type ProfileGate } from '@/features/auth';
 import { NotificationsProvider } from '@/features/notifications';
 import { MyProfileProvider, useMyProfile } from '@/features/profile';
@@ -33,67 +34,97 @@ function RootNavigator() {
   const app = access === 'app';
 
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        headerShadowVisible: false,
-        headerTintColor: colors.text,
-        headerStyle: { backgroundColor: colors.background },
-        headerBackButtonDisplayMode: 'minimal',
-        contentStyle: { backgroundColor: colors.background },
-      }}
-    >
-      <Stack.Protected guard={app}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen
-          name="hype-man"
-          options={{ presentation: 'modal', headerShown: true, title: 'HYPE MAN' }}
-        />
-        <Stack.Screen name="edit-profile" options={{ headerShown: true, title: 'Edit profile' }} />
-        <Stack.Screen
-          name="active-member"
-          options={{ headerShown: true, title: 'Active Member' }}
-        />
-        <Stack.Screen
-          name="review-accounts"
-          options={{ headerShown: true, title: 'Verify accounts' }}
-        />
-        <Stack.Screen
-          name="review-applications"
-          options={{ headerShown: true, title: 'Active Member applications' }}
-        />
-        <Stack.Screen
-          name="notifications"
-          options={{ headerShown: true, title: 'Notifications' }}
-        />
-        <Stack.Screen
-          name="notification-settings"
-          options={{ headerShown: true, title: 'Notification settings' }}
-        />
-        <Stack.Screen name="interests" options={{ headerShown: true, title: 'Interests' }} />
-        <Stack.Screen name="search" options={{ headerShown: true, title: 'Search' }} />
-        <Stack.Screen name="members/[id]" options={{ headerShown: true, title: 'Profile' }} />
-        <Stack.Screen name="events/[id]/index" options={{ headerShown: true, title: 'Event' }} />
-        <Stack.Screen
-          name="events/[id]/edit"
-          options={{ headerShown: true, title: 'Edit event' }}
-        />
-        <Stack.Screen name="events/new" options={{ headerShown: true, title: 'New event' }} />
-        <Stack.Screen name="events/mine" options={{ headerShown: true, title: 'Your events' }} />
-      </Stack.Protected>
-      <Stack.Protected guard={access === 'account'}>
-        <Stack.Screen name="account-status" />
-      </Stack.Protected>
-      <Stack.Protected guard={access === 'recovery' || access === 'account' || app}>
-        <Stack.Screen
-          name="update-password"
-          options={{ headerShown: access !== 'recovery', title: 'Change password' }}
-        />
-      </Stack.Protected>
-      <Stack.Protected guard={access === 'auth'}>
-        <Stack.Screen name="(auth)" />
-      </Stack.Protected>
-    </Stack>
+    <>
+      <AutoCheckInSync />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          headerShadowVisible: false,
+          headerTintColor: colors.text,
+          headerStyle: { backgroundColor: colors.background },
+          headerBackButtonDisplayMode: 'minimal',
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      >
+        <Stack.Protected guard={app}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen
+            name="hype-man"
+            options={{ presentation: 'modal', headerShown: true, title: 'HYPE MAN' }}
+          />
+          <Stack.Screen
+            name="edit-profile"
+            options={{ headerShown: true, title: 'Edit profile' }}
+          />
+          <Stack.Screen
+            name="active-member"
+            options={{ headerShown: true, title: 'Active Member' }}
+          />
+          <Stack.Screen
+            name="review-accounts"
+            options={{ headerShown: true, title: 'Verify accounts' }}
+          />
+          <Stack.Screen
+            name="review-applications"
+            options={{ headerShown: true, title: 'Active Member applications' }}
+          />
+          <Stack.Screen
+            name="notifications"
+            options={{ headerShown: true, title: 'Notifications' }}
+          />
+          <Stack.Screen
+            name="notification-settings"
+            options={{ headerShown: true, title: 'Notification settings' }}
+          />
+          <Stack.Screen name="interests" options={{ headerShown: true, title: 'Interests' }} />
+          <Stack.Screen name="search" options={{ headerShown: true, title: 'Search' }} />
+          <Stack.Screen name="members/[id]" options={{ headerShown: true, title: 'Profile' }} />
+          <Stack.Screen name="events/[id]/index" options={{ headerShown: true, title: 'Event' }} />
+          <Stack.Screen
+            name="events/[id]/edit"
+            options={{ headerShown: true, title: 'Edit event' }}
+          />
+          <Stack.Screen name="events/new" options={{ headerShown: true, title: 'New event' }} />
+          <Stack.Screen
+            name="events/[id]/here"
+            options={{ headerShown: true, title: 'I’m Here' }}
+          />
+          <Stack.Screen
+            name="events/[id]/check-in-area"
+            options={{ headerShown: true, title: 'Check-in area' }}
+          />
+          <Stack.Screen
+            name="events/[id]/manual-check-in"
+            options={{ headerShown: true, title: 'Check in without location' }}
+          />
+          <Stack.Screen
+            name="review-manual-check-ins"
+            options={{ headerShown: true, title: 'Manual check-ins' }}
+          />
+          <Stack.Screen
+            name="events/[id]/attendance"
+            options={{ headerShown: true, title: 'Attendance' }}
+          />
+          <Stack.Screen
+            name="attendance"
+            options={{ headerShown: true, title: 'Attendance history' }}
+          />
+          <Stack.Screen name="events/mine" options={{ headerShown: true, title: 'Your events' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={access === 'account'}>
+          <Stack.Screen name="account-status" />
+        </Stack.Protected>
+        <Stack.Protected guard={access === 'recovery' || access === 'account' || app}>
+          <Stack.Screen
+            name="update-password"
+            options={{ headerShown: access !== 'recovery', title: 'Change password' }}
+          />
+        </Stack.Protected>
+        <Stack.Protected guard={access === 'auth'}>
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
+      </Stack>
+    </>
   );
 }
 

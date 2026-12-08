@@ -89,6 +89,13 @@ function ProfileDetails() {
       </Card>
       <Button label="Edit profile" variant="outline" onPress={() => router.push('/edit-profile')} />
       <Button label="Your events" variant="outline" onPress={() => router.push('/events/mine')} />
+      {perms.has('attendance.view_own') ? (
+        <Button
+          label="Attendance history"
+          variant="outline"
+          onPress={() => router.push('/attendance')}
+        />
+      ) : null}
       <Text variant="subheading">Settings</Text>
       <Button label="Interests" variant="outline" onPress={() => router.push('/interests')} />
       <Button
@@ -110,6 +117,13 @@ function ProfileDetails() {
           label="Verify accounts"
           variant="outline"
           onPress={() => router.push('/review-accounts')}
+        />
+      ) : null}
+      {perms.has('roles.manage') ? (
+        <Button
+          label="Review manual check-ins"
+          variant="outline"
+          onPress={() => router.push('/review-manual-check-ins')}
         />
       ) : null}
       {perms.has('applications.review_active_member') ? (

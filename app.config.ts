@@ -79,6 +79,25 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     [
+      'expo-location',
+      {
+        // While-using location powers the I'm Here button. "Always" is an optional
+        // upgrade the member turns on in the app: it lets the phone notice arrival at an
+        // event they're going to (OS region monitoring) and run the same server check.
+        // No continuous tracking: no foreground service, no iOS background-updates mode.
+        locationWhenInUsePermission:
+          'Get Active uses your location while the app is open to confirm you’re at an event when you tap I’m Here. Your exact location isn’t saved.',
+        locationAlwaysAndWhenInUsePermission:
+          'Optional: let Get Active check you in when you arrive at an event you’re going to, even if the app is closed. It only watches those venues and your exact location isn’t saved.',
+        locationAlwaysPermission:
+          'Optional: let Get Active check you in when you arrive at an event you’re going to, even if the app is closed. It only watches those venues and your exact location isn’t saved.',
+        isIosBackgroundLocationEnabled: false,
+        isAndroidBackgroundLocationEnabled: true,
+        isAndroidForegroundServiceEnabled: false,
+        motionUsagePermission: false,
+      },
+    ],
+    [
       'expo-splash-screen',
       {
         image: './assets/images/splash-icon.png',

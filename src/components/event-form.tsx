@@ -146,6 +146,7 @@ export function EventForm({
       />
       <Input
         label="Description"
+        hint="Say what it is and where to find it. People see this on the event page."
         value={values.description}
         onChangeText={(t) => set('description', t)}
         multiline
@@ -223,12 +224,12 @@ export function EventForm({
         error={errors.locationName}
       />
       <Input
-        label="Address (optional)"
+        label="Address"
         value={values.locationAddress}
         onChangeText={(t) => set('locationAddress', t)}
         maxLength={EVENT_LIMITS.addressMax}
         error={errors.locationAddress}
-        hint="Used for directions in Maps."
+        hint="Street address, used for directions in Maps and shown on the event page."
       />
       <Input
         label="Capacity (optional)"
