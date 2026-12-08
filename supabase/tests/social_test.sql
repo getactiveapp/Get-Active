@@ -534,5 +534,18 @@ select test_helpers.expect(
   and not exists (select 1 from public.user_blocks where blocked_id = '90000000-0000-0000-0000-000000000001'),
   'Deleting an account removes its Friend Finder settings, likes, shares and blocks');
 
+-- Account deletion when the member's posts have open reports (3100)
+insert into public.posts (id, university_id, author_id, body)
+values ('9a000000-0000-0000-0000-000000000009', current_setting('test.csu')::uuid,
+        '90000000-0000-0000-0000-000000000002', 'Faculty post that gets reported');
+select test_helpers.act_as('90000000-0000-0000-0000-000000000007');
+select public.report_content('spam', p_post_id => '9a000000-0000-0000-0000-000000000009');
+select test_helpers.reset_actor();
+delete from auth.users where id = '90000000-0000-0000-0000-000000000002';
+select test_helpers.expect(
+  not exists (select 1 from public.posts where id = '9a000000-0000-0000-0000-000000000009')
+  and not exists (select 1 from public.content_reports where reported_user_id = '90000000-0000-0000-0000-000000000002'),
+  'Deleting an account whose posts were reported works and removes those reports');
+
 select 'social tests passed';
 rollback;

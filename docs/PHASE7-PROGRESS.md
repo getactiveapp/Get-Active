@@ -37,3 +37,17 @@ DEV only (vewkyqyamwawyxflxiln). Never PROD (lqtbkuqvoiiljmnoixei).
 - Friend Finder: opt-in + mutual; connections are private and only enable in-app sharing.
 - Students/Active Members match with each other; Faculty/Staff with each other.
 - 3 open reports from different members put a post under review (hidden) until a moderator decides.
+
+## Finish pass (2026-12-08, afternoon)
+
+- DEV e2e `scripts/e2e-dev-phase7.mjs`: **39/39 passed** (after clearing leftover demo data).
+- Found and fixed a real bug: **deleting an account whose posts had open reports failed**
+  (`delete_my_account` included). New migration `3100`
+  (`20261207003100_social_account_deletion_reports.sql`), applied to DEV only (recorded as
+  20261207003100). DB test added in `social_test.sql`; all DB suites pass locally.
+- Typecheck, lint, format clean; Jest 211/211 (26 suites).
+- `docs/SOCIAL.md` written.
+- Screenshots in `/workspace/screenshots-getactive/phase7/` (01 feed, 02 Next Door,
+  03 Friend Finder matches, 04 post with like/share, 05 report, 06 admin report queue,
+  07 Home campus activity, 08 Friend Finder privacy, 09 post menu).
+- New open question: reports about a deleted member are deleted with the account (default).
