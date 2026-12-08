@@ -1,0 +1,26 @@
+{
+  "_fixture": "Hand-written in the documented Anthropic Messages response format (https://docs.anthropic.com/en/api/messages). Not a live recording.",
+  "id": "msg_fixture_2",
+  "type": "message",
+  "role": "assistant",
+  "model": "fixture-model",
+  "content": [
+    {
+      "type": "tool_use",
+      "id": "toolu_fixture_3",
+      "name": "give_answer",
+      "input": {
+        "facts": [
+          {
+            "text": "Step Show Practice is at the Gym at 6:00 PM.",
+            "source_refs": ["event:22222222-2222-4222-8222-222222222222"]
+          }
+        ],
+        "suggestions": ["Wear comfortable shoes."]
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": { "input_tokens": 1500, "output_tokens": 90 }
+}
