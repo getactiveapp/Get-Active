@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
+import { ActionSheet, type SheetAction } from '@/components/action-sheet';
 import { Avatar } from '@/components/avatar';
 import { LinkedText } from '@/components/linked-text';
 import { OrgLogo } from '@/components/org-logo';
@@ -44,8 +45,6 @@ export interface PostCardProps {
   reason?: string | null;
 }
 
-type MenuAction = { text: string; style?: 'cancel' | 'destructive'; onPress?: () => void };
-
 export function PostCard({
   post,
   timeZone,
@@ -62,6 +61,7 @@ export function PostCard({
   const [likeCount, setLikeCount] = useState(post.like_count);
   const [shareCount, setShareCount] = useState(post.share_count);
   const [liking, setLiking] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const org = post.organization;
   const authorName = post.author?.display_name || 'Get Active member';
   const title = org ? org.name : authorName;
@@ -145,37 +145,33 @@ export function PostCard({
     );
   }
 
-  function openMenu() {
-    const actions: MenuAction[] = [];
-    if (canEdit)
-      actions.push({ text: 'Edit', onPress: () => router.push(`/posts/${post.id}/edit`) });
-    if (viewer && !isAuthor) {
-      actions.push({
-        text: 'Hide from my feed',
-        onPress: () => {
-          hidePost(post.id, viewer.userId).then(hidden).catch(fail('Hiding post failed'));
-        },
+  const menuActions: SheetAction[] = [];
+  if (canEdit)
+    menuActions.push({ text: 'Edit', onPress: () => router.push(`/posts/${post.id}/edit`) });
+  if (viewer && !isAuthor) {
+    menuActions.push({
+      text: 'Hide from my feed',
+      onPress: () => {
+        hidePost(post.id, viewer.userId).then(hidden).catch(fail('Hiding post failed'));
+      },
+    });
+    if (viewer.canReport) {
+      menuActions.push({
+        text: 'Report post',
+        onPress: () => router.push({ pathname: '/report', params: { postId: post.id } }),
       });
-      if (viewer.canReport) {
-        actions.push({
-          text: 'Report post',
-          onPress: () => router.push({ pathname: '/report', params: { postId: post.id } }),
-        });
-        actions.push({
-          text: `Report ${authorName}`,
-          onPress: () =>
-            router.push({
-              pathname: '/report',
-              params: { userId: post.author_id, name: authorName },
-            }),
-        });
-      }
-      actions.push({ text: `Block ${authorName}`, style: 'destructive', onPress: confirmBlock });
+      menuActions.push({
+        text: `Report ${authorName}`,
+        onPress: () =>
+          router.push({
+            pathname: '/report',
+            params: { userId: post.author_id, name: authorName },
+          }),
+      });
     }
-    if (canDelete) actions.push({ text: 'Delete', style: 'destructive', onPress: confirmDelete });
-    actions.push({ text: 'Cancel', style: 'cancel' });
-    Alert.alert('Post', undefined, actions);
+    menuActions.push({ text: `Block ${authorName}`, destructive: true, onPress: confirmBlock });
   }
+  if (canDelete) menuActions.push({ text: 'Delete', destructive: true, onPress: confirmDelete });
 
   const showMenu = canEdit || canDelete || (viewer && !isAuthor);
   const barButton = {
@@ -225,7 +221,7 @@ export function PostCard({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Post options"
-              onPress={openMenu}
+              onPress={() => setMenuOpen(true)}
               hitSlop={8}
               style={{
                 minWidth: minTouchTarget,
@@ -314,6 +310,12 @@ export function PostCard({
         ) : null}
         {error ? <Notice tone="error" message={error} /> : null}
       </View>
+      <ActionSheet
+        visible={menuOpen}
+        title="Post"
+        actions={menuActions}
+        onClose={() => setMenuOpen(false)}
+      />
     </Card>
   );
 }

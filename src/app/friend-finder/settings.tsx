@@ -85,18 +85,24 @@ function SettingsForm({
         people who also turned it on can see you. Get Active never shows your email, phone or
         location, and there are no followers or follower counts.
       </Text>
-      <View style={{ gap: spacing.md }}>
-        <Toggle
+      <View style={{ gap: spacing.lg }}>
+        <ToggleRow
           label="Show me in Friend Finder"
+          description="Classmates who also turned it on can find you and ask to connect."
           value={discoverable}
           onValueChange={setDiscoverable}
         />
-        <Toggle label="Show my class year" value={showYear} onValueChange={setShowYear} />
-        <Toggle
+        <ToggleRow
+          label="Show my class year"
+          description="Lets you match with people in the same class."
+          value={showYear}
+          onValueChange={setShowYear}
+        />
+        <ToggleRow
           label="Show events we’re both going to"
+          description="Only events the other person is also going to, and only if they turn this on too."
           value={showEvents}
           onValueChange={setShowEvents}
-          accessibilityHint="Only events the other person is also going to, and only if they turn this on too"
         />
       </View>
       <Input
@@ -113,5 +119,35 @@ function SettingsForm({
       {error ? <Notice tone="error" message={error} /> : null}
       <Button label="Save" loading={saving} onPress={() => void save()} />
     </Screen>
+  );
+}
+
+function ToggleRow({
+  label,
+  description,
+  value,
+  onValueChange,
+}: {
+  label: string;
+  description: string;
+  value: boolean;
+  onValueChange: (value: boolean) => void;
+}) {
+  const { spacing } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+      <View style={{ flex: 1, gap: spacing.xxs }}>
+        <Text variant="bodyStrong">{label}</Text>
+        <Text variant="caption" color="textMuted">
+          {description}
+        </Text>
+      </View>
+      <Toggle
+        label={label}
+        value={value}
+        onValueChange={onValueChange}
+        accessibilityHint={description}
+      />
+    </View>
   );
 }

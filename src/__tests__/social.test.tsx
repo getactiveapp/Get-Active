@@ -201,6 +201,26 @@ describe('Social (Phase 7)', () => {
     });
   });
 
+  it('the post menu lists every action (more than an Android alert can show) and hides posts', async () => {
+    setup({
+      me: sam,
+      perms: STUDENT_PERMS,
+      posts: [jazz],
+      feed: [{ post_id: 'p1', reason: null }],
+    });
+    await renderRouter(routes, { initialUrl: '/social' });
+    expect(await screen.findByText('Jazz Night on the Yard Friday!')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Post options' }));
+    expect(screen.getByText('Hide from my feed')).toBeTruthy();
+    expect(screen.getByText('Report post')).toBeTruthy();
+    expect(screen.getByText(/^Report (?!post)/)).toBeTruthy();
+    expect(screen.getByText(/^Block /)).toBeTruthy();
+    await fireEvent.press(screen.getByText('Hide from my feed'));
+    expect(mockDb.current?.writes).toContainEqual(
+      expect.objectContaining({ table: 'post_hides', op: 'insert' }),
+    );
+  });
+
   it('alumni see only the feed (no Next Door or Friend Finder)', async () => {
     setup({ me: al, perms: ALUMNI_PERMS, posts: [jazz], feed: [{ post_id: 'p1', reason: null }] });
     await renderRouter(routes, { initialUrl: '/social' });
