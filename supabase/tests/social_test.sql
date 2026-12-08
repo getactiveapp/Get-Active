@@ -118,17 +118,13 @@ select test_helpers.expect(
   (select like_count = 0 and share_count = 0 and under_review_at is null and audience = 'university'
    from public.posts where id = '9a000000-0000-0000-0000-000000000001'),
   'Counters and review state are set by the server on insert');
-insert into public.posts (id, university_id, author_id, body, next_door_topic)
+insert into public.posts (id, university_id, author_id, body)
 values ('9a000000-0000-0000-0000-000000000002', current_setting('test.csu')::uuid, auth.uid(),
-        'Best study spots on campus? Library 2nd floor is quiet.', 'recommendation');
-select test_helpers.expect_error($q$update public.posts set next_door_topic = 'discussion' where id = '9a000000-0000-0000-0000-000000000002'$q$,
-  'The Next Door topic cannot change after posting', '%can''t be changed%');
+        'Best study spots on campus? Library 2nd floor is quiet.');
 select test_helpers.expect_error($q$update public.posts set like_count = 500 where id = '9a000000-0000-0000-0000-000000000001'$q$,
   'Authors cannot change like counts', '%can''t be changed%');
 
 select test_helpers.act_as('90000000-0000-0000-0000-000000000006');
-select test_helpers.expect_error($q$insert into public.posts (university_id, author_id, body, next_door_topic) values (current_setting('test.csu')::uuid, auth.uid(), 'Alum on Next Door', 'discussion')$q$,
-  'Active Alum (no community.next_door) cannot post to Next Door', '%can''t post to Next Door%');
 insert into public.posts (id, university_id, author_id, body)
 values ('9a000000-0000-0000-0000-000000000003', current_setting('test.csu')::uuid, auth.uid(), 'Alumni mixer at homecoming.');
 
@@ -146,27 +142,24 @@ select test_helpers.expect(
 select test_helpers.act_as('90000000-0000-0000-0000-000000000004');
 select test_helpers.expect(
   (select array_agg(post_id order by post_id) from public.campus_feed('latest'))
-    = array['9a000000-0000-0000-0000-000000000001', '9a000000-0000-0000-0000-000000000003']::uuid[],
-  'Alumni feed has only school posts (Faculty, Active Alum), no Active Member or Next Door posts');
-select test_helpers.expect_error($q$select * from public.campus_feed('next_door')$q$,
-  'Alumni cannot open Next Door', '%Next Door isn''t available%');
+    = array['9a000000-0000-0000-0000-000000000001', '9a000000-0000-0000-0000-000000000002', '9a000000-0000-0000-0000-000000000003']::uuid[],
+  'Alumni feed has only school posts (Faculty, Active Alum), no Active Member posts');
 select test_helpers.expect(
-  not exists (select 1 from public.posts where id = '9a000000-0000-0000-0000-000000000002'),
-  'Alumni cannot read Next Door posts directly');
+  not exists (select 1 from public.posts where id = '9a000000-0000-0000-0000-000000000004'),
+  'Alumni cannot read Active Member posts directly');
 
 select test_helpers.act_as('90000000-0000-0000-0000-000000000001');
 select test_helpers.expect(
   (select count(*) from public.campus_feed('latest')) = 4,
-  'Students see school, member and Next Door posts in the feed');
+  'Students see school and member posts in the feed');
 select test_helpers.expect(
   (select post_id from public.campus_feed('for_you') limit 1) = '9a000000-0000-0000-0000-000000000001'
   and (select reason from public.campus_feed('for_you') where post_id = '9a000000-0000-0000-0000-000000000001') = 'You’re going',
   'For you ranks the post about an event Ana is going to first, with the reason');
+select test_helpers.expect_error($q$select * from public.campus_feed('next_door')$q$,
+  'Next Door is no longer a feed of posts (3200)', '%Unknown feed%');
 select test_helpers.expect(
-  (select array_agg(post_id) from public.campus_feed('next_door')) = array['9a000000-0000-0000-0000-000000000002']::uuid[],
-  'Next Door lists only community posts');
-select test_helpers.expect(
-  (select count(*) from public.campus_feed('school')) = 2
+  (select count(*) from public.campus_feed('school')) = 3
   and not exists (select 1 from public.campus_feed('school') where post_id = '9a000000-0000-0000-0000-000000000004'),
   'The School filter excludes Active Member posts');
 select test_helpers.expect_error($q$select * from public.campus_feed('following')$q$,
@@ -225,7 +218,7 @@ select test_helpers.expect(
 -- Friend Finder: opt-in, mutual, groups, privacy
 -- ---------------------------------------------------------------------------
 select test_helpers.act_as('90000000-0000-0000-0000-000000000001');
-select test_helpers.expect_error($q$select * from public.friend_finder_matches()$q$,
+select test_helpers.expect_error($q$select * from public.friend_finder_candidates()$q$,
   'Friend Finder needs you to turn it on first', '%Turn on Friend Finder%');
 insert into public.friend_finder_settings (user_id, university_id, discoverable, show_shared_events, intro)
 values ('90000000-0000-0000-0000-000000000009', current_setting('test.other')::uuid, true, true, '  Bass player  ');
@@ -234,7 +227,7 @@ select test_helpers.expect(
           and intro = 'Bass player' from public.friend_finder_settings),
   'Friend Finder settings always belong to the signed-in member at their university');
 select test_helpers.expect(
-  (select count(*) from public.friend_finder_matches()) = 0,
+  (select count(*) from public.friend_finder_candidates()) = 0,
   'Nobody appears until others turn Friend Finder on');
 
 select test_helpers.act_as('90000000-0000-0000-0000-000000000007');
@@ -252,73 +245,113 @@ insert into public.friend_finder_settings (user_id, university_id, discoverable)
 select test_helpers.act_as('90000000-0000-0000-0000-000000000004');
 select test_helpers.expect_error($q$insert into public.friend_finder_settings (user_id, university_id, discoverable) values (auth.uid(), current_setting('test.csu')::uuid, true)$q$,
   'Alumni do not have Friend Finder', '%row-level security%');
-select test_helpers.expect_error($q$select * from public.friend_finder_matches()$q$,
-  'Alumni cannot list matches', '%isn''t available%');
+select test_helpers.expect_error($q$select * from public.friend_finder_candidates()$q$,
+  'Alumni cannot open Discover', '%isn''t available%');
 
 select test_helpers.act_as('90000000-0000-0000-0000-000000000001');
 select test_helpers.expect(
-  (select array_agg(user_id order by user_id) from public.friend_finder_matches())
+  (select array_agg(user_id order by user_id) from public.friend_finder_candidates())
     = array['90000000-0000-0000-0000-000000000007', '90000000-0000-0000-0000-000000000009']::uuid[],
-  'Matches are opted-in students only (not Mo who is off, not Faculty or Staff)');
+  'Discover shows opted-in, verified students only (not Mo who is off, not Faculty or Staff)');
 select test_helpers.expect(
   (select user_id = '90000000-0000-0000-0000-000000000007' and shared_interests = array['Music', 'Tech & Coding']
           and shared_events = array['Jazz Night'] and same_class_year and class_year = 2028
-   from public.friend_finder_matches() limit 1),
-  'Best match first: shared interests, an event both are going to, same class year');
+          and verified and remaining = 2 and university_name = 'Central State University'
+   from public.friend_finder_candidates() limit 1),
+  'Best card first: shared interests, an event both are going to, same class year, verified, count of new');
 select test_helpers.expect(
-  (select class_year is null and shared_events = '{}' from public.friend_finder_matches()
+  (select class_year is null and shared_events = '{}' from public.friend_finder_candidates()
    where user_id = '90000000-0000-0000-0000-000000000009'),
   'Members who hide their class year or events don''t share them');
-select test_helpers.expect(
-  (select count(*) from public.friend_finder_matches('tech')) = 1,
-  'Filter matches by an interest');
 select test_helpers.act_as('90000000-0000-0000-0000-000000000002');
 select test_helpers.expect(
-  (select array_agg(user_id) from public.friend_finder_matches()) = array['90000000-0000-0000-0000-000000000008']::uuid[],
-  'Faculty and Staff match with each other, never with students');
+  (select array_agg(user_id) from public.friend_finder_candidates()) = array['90000000-0000-0000-0000-000000000008']::uuid[],
+  'Faculty and Staff see each other, never students');
 
--- Connections
+-- Swipes: likes are private until mutual; passes are remembered
 select test_helpers.act_as('90000000-0000-0000-0000-000000000001');
-select test_helpers.expect_error($q$select public.request_connection('90000000-0000-0000-0000-000000000005')$q$,
-  'Cannot request someone who has Friend Finder off', '%can''t connect%');
-select test_helpers.expect_error($q$select public.request_connection('90000000-0000-0000-0000-000000000002')$q$,
-  'Students cannot request Faculty', '%can''t connect%');
-select test_helpers.expect(public.request_connection('90000000-0000-0000-0000-000000000007') = 'pending',
-  'Ana asks Bea to connect');
+select test_helpers.expect_error($q$select * from public.friend_finder_swipe('90000000-0000-0000-0000-000000000005', 'like')$q$,
+  'Cannot like someone who has Friend Finder off', '%isn''t available%');
+select test_helpers.expect_error($q$select * from public.friend_finder_swipe('90000000-0000-0000-0000-000000000002', 'like')$q$,
+  'Students cannot like Faculty', '%isn''t available%');
+select test_helpers.expect_error($q$insert into public.friend_finder_swipes (swiper_id, target_id, university_id, action) values (auth.uid(), '90000000-0000-0000-0000-000000000009', current_setting('test.csu')::uuid, 'like')$q$,
+  'Swipes only go through friend_finder_swipe', '%permission denied%');
+select test_helpers.expect((select result from public.friend_finder_swipe('90000000-0000-0000-0000-000000000009', 'pass')) = 'passed',
+  'Ana passes on Cy');
+select test_helpers.expect(
+  (select array_agg(user_id) from public.friend_finder_candidates()) = array['90000000-0000-0000-0000-000000000007']::uuid[]
+  and (select remaining from public.friend_finder_candidates() limit 1) = 1,
+  'Passes are remembered and the new count drops');
+select test_helpers.expect_error($q$select * from public.friend_finder_swipe('90000000-0000-0000-0000-000000000009', 'like')$q$,
+  'You answer once per member', '%already answered%');
+select test_helpers.expect((select result from public.friend_finder_swipe('90000000-0000-0000-0000-000000000007', 'like')) = 'liked',
+  'Ana likes Bea');
+select test_helpers.reset_actor();
+select test_helpers.expect(
+  not exists (select 1 from public.friend_connections)
+  and not exists (select 1 from public.notifications where category = 'friend_finder'),
+  'A one-sided like creates nothing and tells nobody');
+select test_helpers.act_as('90000000-0000-0000-0000-000000000007');
+select test_helpers.expect(
+  not exists (select 1 from public.friend_finder_swipes where swiper_id = '90000000-0000-0000-0000-000000000001'),
+  'Members cannot see who liked them');
 select test_helpers.expect_error($q$insert into public.friend_connections (university_id, requester_id, addressee_id) values (current_setting('test.csu')::uuid, auth.uid(), '90000000-0000-0000-0000-000000000009')$q$,
-  'Connections can only be made through the request function', '%permission denied%');
+  'Connections can only be made by a mutual like', '%permission denied%');
+select test_helpers.expect(
+  (select result = 'matched' and connection_id is not null
+   from public.friend_finder_swipe('90000000-0000-0000-0000-000000000001', 'like')),
+  'Bea likes Ana back: it''s a match');
+select test_helpers.expect(
+  (select status = 'accepted' from public.friend_connections),
+  'The match is a private, accepted connection');
+select test_helpers.expect(
+  exists (select 1 from public.my_connections() where user_id = '90000000-0000-0000-0000-000000000001'),
+  'my_connections lists the match');
+select test_helpers.reset_actor();
+select test_helpers.expect(
+  exists (select 1 from public.notifications where user_id = '90000000-0000-0000-0000-000000000001'
+          and category = 'friend_finder' and data ->> 'route' = '/friend-finder'),
+  'Ana is told about the match');
+select test_helpers.act_as('90000000-0000-0000-0000-000000000001');
+select test_helpers.expect(
+  not exists (select 1 from public.friend_finder_candidates()),
+  'Matches leave Discover');
+select test_helpers.expect(public.friend_finder_reset_passes() = 1, 'Ana clears her passes');
+select test_helpers.expect(
+  (select array_agg(user_id) from public.friend_finder_candidates()) = array['90000000-0000-0000-0000-000000000009']::uuid[],
+  'Ana can see the people she passed on again');
+
+-- Daily like cap (50)
+select test_helpers.reset_actor();
+select test_helpers.sign_up(('91000000-0000-0000-0000-' || lpad(g::text, 12, '0'))::uuid, 'bulk' || g || '.csu@centralstate.edu',
+  '{"account_type":"student","display_name":"Bulk Student"}', true) from generate_series(1, 50) g;
+insert into public.friend_finder_swipes (swiper_id, target_id, university_id, action)
+select '90000000-0000-0000-0000-000000000009', ('91000000-0000-0000-0000-' || lpad(g::text, 12, '0'))::uuid,
+       current_setting('test.csu')::uuid, 'like'
+from generate_series(1, 50) g;
+select test_helpers.act_as('90000000-0000-0000-0000-000000000009');
+select test_helpers.expect_error($q$select * from public.friend_finder_swipe('90000000-0000-0000-0000-000000000001', 'like')$q$,
+  'Likes are capped at 50 a day', '%up to 50%');
+select test_helpers.expect((select result from public.friend_finder_swipe('90000000-0000-0000-0000-000000000001', 'pass')) = 'passed',
+  'Passing still works at the cap');
+select test_helpers.reset_actor();
+delete from auth.users where id::text like '91000000-%';
+
+-- Invite a match to an event
+select test_helpers.act_as('90000000-0000-0000-0000-000000000001');
+select test_helpers.expect(public.invite_to_event('9e000000-0000-0000-0000-000000000001', array['90000000-0000-0000-0000-000000000007'::uuid]) = 1,
+  'Ana invites her match Bea to Jazz Night');
+select test_helpers.expect(public.invite_to_event('9e000000-0000-0000-0000-000000000001', array['90000000-0000-0000-0000-000000000007'::uuid]) = 0,
+  'The same invite twice is ignored');
+select test_helpers.expect_error($q$select public.invite_to_event('9e000000-0000-0000-0000-000000000001', array['90000000-0000-0000-0000-000000000009'::uuid])$q$,
+  'Only matches can be invited', '%only invite your Friend Finder matches%');
 select test_helpers.reset_actor();
 select test_helpers.expect(
   exists (select 1 from public.notifications where user_id = '90000000-0000-0000-0000-000000000007'
-          and category = 'friend_finder' and data ->> 'route' = '/friend-finder'),
-  'Bea gets a Friend Finder notification');
-select test_helpers.act_as('90000000-0000-0000-0000-000000000009');
-select test_helpers.expect_error($q$select public.respond_connection((select id from public.friend_connections limit 1), true)$q$,
-  'Only the person asked can accept', '%isn''t waiting for you%');
-select test_helpers.act_as('90000000-0000-0000-0000-000000000007');
-select test_helpers.expect(
-  public.respond_connection((select id from public.friend_connections where requester_id = '90000000-0000-0000-0000-000000000001'), true) = 'accepted',
-  'Bea accepts');
-select test_helpers.expect(
-  (select status = 'accepted' and direction = 'received' from public.my_connections()
-   where user_id = '90000000-0000-0000-0000-000000000001'),
-  'my_connections lists the accepted connection');
-select test_helpers.expect(
-  (select connection_status from public.friend_finder_matches() where user_id = '90000000-0000-0000-0000-000000000001') = 'connected',
-  'Matches show the connection status');
+          and data ->> 'route' = '/events/9e000000-0000-0000-0000-000000000001'),
+  'Bea''s invite notification opens the event');
+delete from public.notifications;
 
--- Declined requests: no notification to the requester, 30-day cooldown looks pending
-select test_helpers.act_as('90000000-0000-0000-0000-000000000009');
-select public.request_connection('90000000-0000-0000-0000-000000000001');
-select test_helpers.act_as('90000000-0000-0000-0000-000000000001');
-select public.respond_connection((select id from public.friend_connections where requester_id = '90000000-0000-0000-0000-000000000009'), false);
-select test_helpers.act_as('90000000-0000-0000-0000-000000000009');
-select test_helpers.expect(public.request_connection('90000000-0000-0000-0000-000000000001') = 'pending'
-  and (select count(*) from public.notifications where category = 'friend_finder') = 0,
-  'Re-asking within 30 days after a decline changes nothing and tells the requester nothing');
-select test_helpers.expect(
-  not exists (select 1 from public.my_connections() where user_id = '90000000-0000-0000-0000-000000000001'),
-  'Declined requests are not listed');
 
 -- ---------------------------------------------------------------------------
 -- Sharing
@@ -401,10 +434,10 @@ select test_helpers.expect(
   'Members see who they blocked');
 select test_helpers.act_as('90000000-0000-0000-0000-000000000001');
 select test_helpers.expect(
-  not exists (select 1 from public.friend_finder_matches() where user_id = '90000000-0000-0000-0000-000000000007'),
+  not exists (select 1 from public.friend_finder_candidates() where user_id = '90000000-0000-0000-0000-000000000007'),
   'Blocked members don''t appear in Friend Finder');
-select test_helpers.expect_error($q$select public.request_connection('90000000-0000-0000-0000-000000000007')$q$,
-  'Blocked members cannot ask to connect', '%can''t connect%');
+select test_helpers.expect_error($q$select * from public.friend_finder_swipe('90000000-0000-0000-0000-000000000007', 'like')$q$,
+  'Blocked members cannot be liked', '%isn''t available%');
 select test_helpers.act_as('90000000-0000-0000-0000-000000000007');
 delete from public.user_blocks where blocked_id = '90000000-0000-0000-0000-000000000005';
 select test_helpers.expect(
@@ -508,8 +541,9 @@ select test_helpers.expect(
   'Campus search finds posts');
 select test_helpers.act_as('90000000-0000-0000-0000-000000000004');
 select test_helpers.expect(
-  not exists (select 1 from public.search_campus('study spots') where kind = 'post'),
-  'Search hides Next Door posts from alumni');
+  exists (select 1 from public.search_campus('study spots') where kind = 'post')
+  and not exists (select 1 from public.search_campus('Party Saturday') where kind = 'post'),
+  'Alumni search finds school posts but not Active Member posts');
 
 -- Rate limit: 120 likes an hour
 select test_helpers.reset_actor();
