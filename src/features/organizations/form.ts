@@ -7,7 +7,6 @@ export interface OrganizationFormValues {
   category: OrganizationCategory | '';
   description: string;
   contactEmail: string;
-  contactPhone: string;
   websiteUrl: string;
   instagram: string;
 }
@@ -22,7 +21,6 @@ export function emptyOrganizationForm(): OrganizationFormValues {
     category: '',
     description: '',
     contactEmail: '',
-    contactPhone: '',
     websiteUrl: '',
     instagram: '',
   };
@@ -37,7 +35,6 @@ export function organizationFormFrom(
     category: isOrganizationCategory(org.category) ? org.category : 'other',
     description: org.description,
     contactEmail: contact?.contact_email ?? '',
-    contactPhone: contact?.contact_phone ?? '',
     websiteUrl: contact?.website_url ?? '',
     instagram: contact?.instagram_handle ?? '',
   };
@@ -45,7 +42,6 @@ export function organizationFormFrom(
 
 const HTTPS_URL = /^https:\/\/[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:[0-9]{1,5})?([/?#][^\s]*)?$/;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-const PHONE = /^\+?[0-9][0-9 ().-]{6,19}$/;
 const INSTAGRAM = /^[A-Za-z0-9._]{1,30}$/;
 
 /** Mirrors the organizations table checks so people see problems before saving. */
@@ -63,8 +59,6 @@ export function validateOrganizationForm(v: OrganizationFormValues): Organizatio
   if (email && (!EMAIL.test(email) || email.length > 254)) {
     errors.contactEmail = 'Enter a valid email or leave it blank.';
   }
-  const phone = v.contactPhone.trim();
-  if (phone && !PHONE.test(phone)) errors.contactPhone = 'Enter a phone number or leave it blank.';
   const url = v.websiteUrl.trim();
   if (url && (!HTTPS_URL.test(url) || url.length > ORGANIZATION_LIMITS.website)) {
     errors.websiteUrl = 'Use a full https:// link or leave it blank.';
@@ -82,7 +76,7 @@ export type OrganizationFields = Pick<
 
 export type OrganizationContactFields = Pick<
   TablesInsert<'organization_contacts'>,
-  'contact_email' | 'contact_phone' | 'website_url' | 'instagram_handle'
+  'contact_email' | 'website_url' | 'instagram_handle'
 >;
 
 export function organizationFields(v: OrganizationFormValues): OrganizationFields {
@@ -97,14 +91,13 @@ export function organizationContactFields(v: OrganizationFormValues): Organizati
   const blank = (s: string) => s.trim() || null;
   return {
     contact_email: blank(v.contactEmail),
-    contact_phone: blank(v.contactPhone),
     website_url: blank(v.websiteUrl),
     instagram_handle: blank(v.instagram.replace(/^\s*@/, '')),
   };
 }
 
 export function hasContactDetails(c: OrganizationContactFields | OrganizationContact | null) {
-  return Boolean(c && (c.contact_email || c.contact_phone || c.website_url || c.instagram_handle));
+  return Boolean(c && (c.contact_email || c.website_url || c.instagram_handle));
 }
 
 /** True when the form's contact details differ from what's stored. */
@@ -115,7 +108,6 @@ export function contactChanged(
   const norm = (v: string | null | undefined) => (v ?? '').trim().toLowerCase();
   return (
     norm(next.contact_email) !== norm(current?.contact_email) ||
-    norm(next.contact_phone) !== norm(current?.contact_phone) ||
     norm(next.website_url) !== norm(current?.website_url) ||
     norm(next.instagram_handle) !== norm(current?.instagram_handle)
   );

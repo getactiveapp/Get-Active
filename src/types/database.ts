@@ -714,7 +714,6 @@ export type Database = {
       organization_contacts: {
         Row: {
           contact_email: string | null;
-          contact_phone: string | null;
           instagram_handle: string | null;
           organization_id: string;
           review_reason: string | null;
@@ -730,7 +729,6 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           contact_email?: string | null;
-          contact_phone?: string | null;
           instagram_handle?: string | null;
           organization_id: string;
           review_reason?: string | null;
@@ -745,7 +743,6 @@ export type Database = {
         };
         Update: {
           contact_email?: string | null;
-          contact_phone?: string | null;
           instagram_handle?: string | null;
           organization_id?: string;
           review_reason?: string | null;
@@ -1412,7 +1409,6 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: {
           contact_email: string;
-          contact_phone: string;
           instagram_handle: string;
           organization_id: string;
           organization_name: string;

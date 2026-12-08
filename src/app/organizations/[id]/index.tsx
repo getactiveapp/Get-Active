@@ -387,13 +387,6 @@ export default function OrganizationScreen() {
               url={`mailto:${contact.contact_email}`}
             />
           ) : null}
-          {contact.contact_phone ? (
-            <ContactRow
-              icon="call-outline"
-              label={contact.contact_phone}
-              url={`tel:${contact.contact_phone.replace(/[^0-9+]/g, '')}`}
-            />
-          ) : null}
           {contact.website_url ? (
             <ContactRow
               icon="globe-outline"

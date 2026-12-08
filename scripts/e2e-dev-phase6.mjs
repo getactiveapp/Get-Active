@@ -198,7 +198,7 @@ const { data: moDecision } = await mo.client
 check(moDecision?.length === 1, 'the owner is told about the contact decision');
 await mo.client
   .from('organization_contacts')
-  .update({ contact_phone: '937-555-0100' })
+  .update({ instagram_handle: 'promo.yardfest.edited' })
   .eq('organization_id', promo.id);
 const { data: backPending } = await mo.client
   .from('organization_contacts')

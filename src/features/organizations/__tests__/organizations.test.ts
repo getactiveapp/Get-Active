@@ -35,7 +35,6 @@ describe('organization form', () => {
     });
     expect(organizationContactFields({ ...valid, instagram: ' @robo.club' })).toEqual({
       contact_email: null,
-      contact_phone: null,
       website_url: null,
       instagram_handle: 'robo.club',
     });
@@ -48,26 +47,16 @@ describe('organization form', () => {
       category: '',
       description: 'x'.repeat(2001),
       contactEmail: 'not-an-email',
-      contactPhone: 'call me',
       websiteUrl: 'http://insecure.example.com',
       instagram: 'bad handle!',
     });
     expect(Object.keys(errors).sort()).toEqual(
-      [
-        'category',
-        'contactEmail',
-        'contactPhone',
-        'description',
-        'instagram',
-        'name',
-        'websiteUrl',
-      ].sort(),
+      ['category', 'contactEmail', 'description', 'instagram', 'name', 'websiteUrl'].sort(),
     );
     expect(
       validateOrganizationForm({
         ...valid,
         contactEmail: 'club@school.edu',
-        contactPhone: '+1 (555) 123-4567',
         websiteUrl: 'https://robotics.school.edu/join?x=1',
         instagram: '@robo_club',
       }),
@@ -145,7 +134,6 @@ describe('contact approval and officer labels (migration 2800)', () => {
   it('detects changed contact details, ignoring case and spaces', () => {
     const stored = {
       contact_email: 'club@example.com',
-      contact_phone: null,
       website_url: null,
       instagram_handle: 'club',
     } as unknown as OrganizationContact;
@@ -153,7 +141,6 @@ describe('contact approval and officer labels (migration 2800)', () => {
       contactChanged(
         {
           contact_email: ' CLUB@example.com ',
-          contact_phone: null,
           website_url: null,
           instagram_handle: 'club',
         },
@@ -164,7 +151,6 @@ describe('contact approval and officer labels (migration 2800)', () => {
       contactChanged(
         {
           contact_email: 'new@example.com',
-          contact_phone: null,
           website_url: null,
           instagram_handle: 'club',
         },

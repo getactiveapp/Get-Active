@@ -11,7 +11,6 @@ export interface ContactReviewProps {
   organizationId: string;
   contact: {
     contact_email?: string | null;
-    contact_phone?: string | null;
     website_url?: string | null;
     instagram_handle?: string | null;
   };
@@ -21,7 +20,6 @@ export interface ContactReviewProps {
 export function contactLines(c: ContactReviewProps['contact']): string[] {
   return [
     c.contact_email ?? '',
-    c.contact_phone ?? '',
     c.website_url ?? '',
     c.instagram_handle ? `@${c.instagram_handle}` : '',
   ].filter(Boolean);

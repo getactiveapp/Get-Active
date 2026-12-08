@@ -78,7 +78,6 @@ function org(overrides: Record<string, unknown> = {}) {
     description: 'We build robots.',
     logo_path: null,
     contact_email: 'robots@csu.edu',
-    contact_phone: null,
     website_url: null,
     instagram_handle: 'csurobots',
     kind: 'member',

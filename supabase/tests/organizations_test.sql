@@ -520,6 +520,11 @@ update public.profiles set username = 'sam_staff' where id = '80000000-0000-0000
 update public.profiles set username = 'al_alumni' where id = '80000000-0000-0000-0000-000000000004';
 
 -- Contact: the application contact is pending and hidden from other members.
+select test_helpers.expect(
+  not exists (select 1 from information_schema.columns
+              where table_schema = 'public' and column_name = 'contact_phone'
+                and table_name in ('organizations', 'organization_contacts')),
+  'Organization contact details have no phone number');
 select test_helpers.act_as('80000000-0000-0000-0000-000000000001');
 select test_helpers.expect(
   (select count(*) = 0 from public.organization_contacts where organization_id = current_setting('test.org')::uuid),

@@ -1,8 +1,8 @@
 -- =============================================================================
 -- 2800: Phase 6 follow-up — Jalen's answers (2026-12-08):
 --
---   1. Contact approval: an organization's contact details (email, phone,
---      website, Instagram) need University Admin approval before they're public.
+--   1. Contact approval: an organization's contact details (email, website,
+--      Instagram) need University Admin approval before they're public.
 --      Until approved only the organization's managers and admins see them.
 --      They move from public.organizations into public.organization_contacts
 --      (own RLS), so unapproved details can't be read through the organizations
@@ -21,6 +21,10 @@
 --   4. Faculty and Staff can be added as officers (shown as "Advisor") as well
 --      as Active Members. Students without Active Member status and Alumni
 --      (including Active Alum) can't.
+--
+--   Jalen (2026-12-08, later): no phone number in organization contact details.
+--   Edited here (Phase 6 isn't on PROD) so organization_contacts never has a
+--   phone column; the old organizations.contact_phone is still dropped below.
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
@@ -139,7 +143,6 @@ create table public.organization_contacts (
   contact_email    extensions.citext
                      check (char_length(contact_email) <= 254
                             and contact_email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
-  contact_phone    text check (contact_phone ~ '^\+?[0-9][0-9 ().-]{6,19}$'),
   website_url      text check (char_length(website_url) <= 300
                                and website_url ~ '^https://[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:[0-9]{1,5})?([/?#][^[:space:]]*)?$'),
   instagram_handle text check (instagram_handle ~ '^[A-Za-z0-9._]{1,30}$'),
@@ -152,8 +155,7 @@ create table public.organization_contacts (
   review_reason    text check (char_length(review_reason) <= 300),
   updated_at       timestamptz not null default now(),
   constraint organization_contacts_not_empty check (
-    contact_email is not null or contact_phone is not null
-    or website_url is not null or instagram_handle is not null)
+    contact_email is not null or website_url is not null or instagram_handle is not null)
 );
 
 comment on table public.organization_contacts is
@@ -169,12 +171,12 @@ create trigger organization_contacts_set_updated_at
 -- Move existing contact details over. They were self-published before this
 -- migration, so they start pending and need approval like new ones.
 insert into public.organization_contacts (organization_id, university_id, contact_email,
-                                          contact_phone, website_url, instagram_handle,
+                                          website_url, instagram_handle,
                                           submitted_by)
-select o.id, o.university_id, o.contact_email, o.contact_phone, o.website_url, o.instagram_handle,
+select o.id, o.university_id, o.contact_email, o.website_url, o.instagram_handle,
        o.owner_id
 from public.organizations o
-where o.contact_email is not null or o.contact_phone is not null
+where o.contact_email is not null
    or o.website_url is not null or o.instagram_handle is not null;
 
 alter table public.organizations
@@ -452,7 +454,6 @@ begin
   end if;
 
   new.contact_email := nullif(btrim(coalesce(new.contact_email::text, '')), '');
-  new.contact_phone := nullif(btrim(coalesce(new.contact_phone, '')), '');
   new.website_url := nullif(btrim(coalesce(new.website_url, '')), '');
   new.instagram_handle := nullif(ltrim(btrim(coalesce(new.instagram_handle, '')), '@'), '');
 
@@ -463,7 +464,6 @@ begin
       raise exception 'That contact field can''t be changed' using errcode = '42501';
     end if;
     v_changed := new.contact_email is distinct from old.contact_email
-      or new.contact_phone is distinct from old.contact_phone
       or new.website_url is distinct from old.website_url
       or new.instagram_handle is distinct from old.instagram_handle;
     -- Clients can't approve their own contact details.
@@ -614,7 +614,6 @@ returns table (
   organization_id uuid,
   organization_name text,
   contact_email text,
-  contact_phone text,
   website_url text,
   instagram_handle text,
   submitted_at timestamptz
@@ -624,7 +623,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  select c.organization_id, o.name, c.contact_email::text, c.contact_phone, c.website_url,
+  select c.organization_id, o.name, c.contact_email::text, c.website_url,
          c.instagram_handle, c.submitted_at
   from public.organization_contacts c
   join public.organizations o on o.id = c.organization_id

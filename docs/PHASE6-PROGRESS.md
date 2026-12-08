@@ -96,3 +96,16 @@ New additive migration `20261207002800_organization_contact_review_limits_office
   audit rows, storage objects. Reference data kept (1 university, 3 email rules, 37 interests,
   30 permissions, 124 role permissions, 1 university organization-limits row). DEV history
   2400–2800 matches files. PROD not touched.
+
+## Jalen: remove the phone number from organization contact details (2026-12-08, ~12:44 PM ET) [pt31u]
+
+- Edited migration `2800` (Phase 6 isn't on PROD) so `organization_contacts` never has a
+  `contact_phone` column or check; its not-empty check, the copy from `organizations`, the
+  contact guard and `list_pending_organization_contacts` no longer mention phone. `2500` still
+  creates `organizations.contact_phone` and `2800` still drops it when contact details move.
+- DEV: applied only the difference (drop the column and its check, rebuild the not-empty
+  check, replace the guard and the pending-list function) and rewrote the stored `2800`
+  statement to the edited file, so DEV history matches the files without a new version.
+- App: removed the Phone field from the organization form, the phone row on the profile, the
+  phone line in the admin contact review, and the phone validation and types.
+- Tests, e2e, docs updated.

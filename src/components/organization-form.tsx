@@ -164,13 +164,6 @@ export function OrganizationForm({
         error={errors.contactEmail}
       />
       <Input
-        label="Phone (optional)"
-        value={values.contactPhone}
-        onChangeText={(t) => set('contactPhone', t)}
-        keyboardType="phone-pad"
-        error={errors.contactPhone}
-      />
-      <Input
         label="Website (optional)"
         value={values.websiteUrl}
         onChangeText={(t) => set('websiteUrl', t)}
