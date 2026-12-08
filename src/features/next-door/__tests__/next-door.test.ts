@@ -1,10 +1,13 @@
 import { describe, expect, it } from '@jest/globals';
 
 import {
+  NEXT_DOOR_FILTERS,
+  NEXT_DOOR_RADII,
   distanceLabel,
   isHttpsUrl,
   nearbySummary,
   parseTags,
+  radiusLabel,
   universityInitial,
   validateExternalForm,
   validateNearbyForm,
@@ -17,6 +20,19 @@ describe('Next Door labels', () => {
     expect(distanceLabel(null)).toBeNull();
     expect(nearbySummary(2.14, 12)).toBe('2.1 miles away · 12 events');
     expect(nearbySummary(null, 1)).toBe('1 event');
+  });
+
+  it('offers All schools (default) or 10, 25, 50 and 100 miles', () => {
+    expect([...NEXT_DOOR_RADII]).toEqual([10, 25, 50, 100]);
+    expect(NEXT_DOOR_FILTERS.map((f) => [f.label, f.value])).toEqual([
+      ['All schools', null],
+      ['10 miles', 10],
+      ['25 miles', 25],
+      ['50 miles', 50],
+      ['100 miles', 100],
+    ]);
+    expect(radiusLabel(null)).toBe('All schools');
+    expect(radiusLabel(25)).toBe('Within 25 miles');
   });
 
   it('uses a meaningful initial for the red avatar', () => {

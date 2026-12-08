@@ -124,7 +124,7 @@ export type EventFields = Pick<
   | 'capacity'
   | 'registration_required'
   | 'ticket_url'
-  | 'share_with_nearby'
+  | 'share_with_other_campuses'
 >;
 
 export async function createEvent(

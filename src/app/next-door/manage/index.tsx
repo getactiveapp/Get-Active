@@ -47,9 +47,9 @@ export default function ManageNearbyScreen() {
   return (
     <Screen edges={['left', 'right']} refreshing={false} onRefresh={list.reload}>
       <Text color="textMuted">
-        Students see these schools in Social → Next Door, sorted by distance from your campus. Link
-        a school that’s on Get Active to show the public events it shares with nearby campuses, or
-        add listings yourself with a link to the school’s event page.
+        Members see these schools in Social → Next Door, sorted by distance from your campus. Every
+        other Get Active school is listed automatically. Add a nearby school that isn’t on Get
+        Active and post its events yourself with a link to the school’s event page.
       </Text>
       <Button label="Add a nearby school" onPress={() => router.push('/next-door/manage/school')} />
       {!list.data.length ? (

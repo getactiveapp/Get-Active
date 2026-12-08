@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { Database } from '@/types/database';
 
-import { type ExternalForm, type NearbyForm, parseTags } from './labels';
+import { type ExternalForm, type NearbyForm, type NextDoorRadius, parseTags } from './labels';
 
 type Tables = Database['public']['Tables'];
 export type NearbyUniversityRow = Tables['nearby_universities']['Row'];
@@ -26,7 +26,7 @@ export type NextDoorEventKind = 'shared' | 'external';
 
 /**
  * One row of next_door_events(): either a public event another Get Active school chose to
- * share with nearby campuses, or a listing a University Admin posted with a source link.
+ * share with other campuses, or a listing a University Admin posted with a source link.
  */
 export interface NextDoorEvent {
   kind: NextDoorEventKind;
@@ -58,8 +58,13 @@ function client() {
 const num = (v: unknown): number | null =>
   v === null || v === undefined || v === '' ? null : Number(v);
 
-export async function listNearbyUniversities(): Promise<NearbyUniversity[]> {
-  const { data, error } = await client().rpc('next_door_universities');
+/** The schools in Next Door, with the viewer's filter applied by the database (null = all schools). */
+export async function listNearbyUniversities(
+  radiusMiles: NextDoorRadius = null,
+): Promise<NearbyUniversity[]> {
+  const { data, error } = await client().rpc('next_door_universities', {
+    ...(radiusMiles === null ? {} : { p_radius_miles: radiusMiles }),
+  });
   if (error) throw error;
   return (data ?? []).map((r) => ({
     ...r,
@@ -80,8 +85,14 @@ function toEvent(r: Record<string, unknown>): NextDoorEvent {
   };
 }
 
-export async function listNearbyEvents(nearbyId: string): Promise<NextDoorEvent[]> {
-  const { data, error } = await client().rpc('next_door_events', { p_nearby_id: nearbyId });
+export async function listNearbyEvents(
+  nearbyId: string,
+  radiusMiles: NextDoorRadius = null,
+): Promise<NextDoorEvent[]> {
+  const { data, error } = await client().rpc('next_door_events', {
+    p_nearby_id: nearbyId,
+    ...(radiusMiles === null ? {} : { p_radius_miles: radiusMiles }),
+  });
   if (error) throw error;
   return (data ?? []).map((r) => toEvent(r));
 }

@@ -107,7 +107,7 @@ export default function NearbyUniversityScreen() {
           title="No upcoming events"
           message={
             school.on_get_active
-              ? `When ${school.name} shares public events with nearby campuses, they’ll show up here.`
+              ? `When ${school.name} shares public events with other campuses, they’ll show up here.`
               : `When your University Admins add events from ${school.name}, they’ll show up here.`
           }
         />

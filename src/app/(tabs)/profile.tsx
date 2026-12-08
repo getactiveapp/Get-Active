@@ -17,7 +17,7 @@ import { Avatar } from '@/components/avatar';
 import { DeleteAccountButton } from '@/features/account';
 import { useSession } from '@/features/auth';
 import { useMyProfile } from '@/features/profile';
-import { ACCOUNT_TYPE_LABELS, usePermissions } from '@/features/rbac';
+import { ACCOUNT_TYPE_LABELS, canUseFriendFinder, usePermissions } from '@/features/rbac';
 import { useTheme } from '@/theme';
 
 const VERIFICATION_LABEL = {
@@ -115,7 +115,7 @@ function ProfileDetails() {
       <Text variant="subheading">Settings</Text>
       <AppearanceSetting />
       <Button label="Interests" variant="outline" onPress={() => router.push('/interests')} />
-      {perms.has('community.friend_finder') ? (
+      {canUseFriendFinder(p.account_type, perms.has('community.friend_finder')) ? (
         <Button
           label="Friend Finder privacy"
           variant="outline"

@@ -2,6 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
+import { NEXT_DOOR_RADII } from '@/features/next-door/labels';
 import {
   FEED_SCOPES,
   FRIEND_FINDER_ASK_MAX,
@@ -22,6 +23,10 @@ const migrationsDir = join(__dirname, '../../../../supabase/migrations');
 const migration = readFileSync(join(migrationsDir, '20261207003000_social.sql'), 'utf8');
 const nextDoor = readFileSync(
   join(migrationsDir, '20261207003200_next_door_nearby_universities.sql'),
+  'utf8',
+);
+const filters = readFileSync(
+  join(migrationsDir, '20261207003400_next_door_filter_and_audiences.sql'),
   'utf8',
 );
 const discover = readFileSync(
@@ -50,6 +55,16 @@ describe('social labels mirror the database', () => {
   it('the old Next Door post topic is retired', () => {
     expect(nextDoor).toContain('drop column next_door_topic');
     expect(nextDoor).toContain('drop type public.next_door_topic');
+  });
+
+  it('Next Door filter radii are accepted by the database (null = all schools)', () => {
+    expect(filters).toContain('p_radius_miles integer default null');
+    expect(filters).toContain('p_radius_miles not between 1 and 500');
+    expect(filters).toContain('drop column next_door_radius_miles');
+    for (const miles of NEXT_DOOR_RADII) {
+      expect(miles).toBeGreaterThanOrEqual(1);
+      expect(miles).toBeLessThanOrEqual(500);
+    }
   });
 
   it('Friend Finder limits match the database', () => {

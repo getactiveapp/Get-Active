@@ -5,6 +5,18 @@ export const EXTERNAL_DESCRIPTION_MAX = 2000;
 export const EXTERNAL_TAGS_MAX = 5;
 export const EXTERNAL_TAG_MAX_LENGTH = 30;
 
+/** Next Door filter: every school, or only schools within a number of miles (null = all). */
+export type NextDoorRadius = number | null;
+export const NEXT_DOOR_RADII = [10, 25, 50, 100] as const;
+export const NEXT_DOOR_FILTERS: { value: NextDoorRadius; label: string }[] = [
+  { value: null, label: 'All schools' },
+  ...NEXT_DOOR_RADII.map((m) => ({ value: m as NextDoorRadius, label: `${m} miles` })),
+];
+
+export function radiusLabel(radius: NextDoorRadius): string {
+  return radius === null ? 'All schools' : `Within ${radius} miles`;
+}
+
 /** "0.6 miles away", "1 mile away". */
 export function distanceLabel(miles: number | null | undefined): string | null {
   if (miles === null || miles === undefined || Number.isNaN(Number(miles))) return null;

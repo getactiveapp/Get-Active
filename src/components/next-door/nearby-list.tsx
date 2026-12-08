@@ -1,10 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { ScrollView, TextInput, View } from 'react-native';
+
+import { Chip } from '@/components/chip';
 
 import { Button, EmptyState, LoadingState, Notice, Text } from '@/components/ui';
-import { listNearbyUniversities } from '@/features/next-door';
+import {
+  listNearbyUniversities,
+  NEXT_DOOR_FILTERS,
+  type NextDoorRadius,
+  radiusLabel,
+} from '@/features/next-door';
 import { useQuery } from '@/lib/use-query';
 import { useTheme } from '@/theme';
 
@@ -25,9 +32,11 @@ export function NearbyUniversitiesList({
 }) {
   const { colors, spacing, radius } = useTheme();
   const [query, setQuery] = useState('');
+  // Everyone starts on All schools; the database applies the distance filter.
+  const [miles, setMiles] = useState<NextDoorRadius>(null);
   const list = useQuery(
-    `next-door:${refreshKey}`,
-    listNearbyUniversities,
+    `next-door:${miles ?? 'all'}:${refreshKey}`,
+    () => listNearbyUniversities(miles),
     'We couldn’t load nearby universities. Pull to try again.',
     { keepPrevious: true },
   );
@@ -37,8 +46,21 @@ export function NearbyUniversitiesList({
     <View style={{ gap: spacing.md }}>
       <View style={{ gap: spacing.xxs }}>
         <Text variant="heading">Nearby Universities</Text>
-        <Text color="textMuted">Discover events at neighboring campuses</Text>
+        <Text color="textMuted">Discover events at other campuses</Text>
       </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}>
+        <View style={{ flexDirection: 'row', gap: spacing.sm, paddingRight: spacing.lg }}>
+          {NEXT_DOOR_FILTERS.map((f) => (
+            <Chip
+              key={f.label}
+              role="radio"
+              label={f.label}
+              selected={miles === f.value}
+              onPress={() => setMiles(f.value)}
+            />
+          ))}
+        </View>
+      </ScrollView>
       {searchOpen ? (
         <View
           style={{
@@ -77,15 +99,24 @@ export function NearbyUniversitiesList({
               (s.city ?? '').toLowerCase().includes(q) ||
               (s.state ?? '').toLowerCase().includes(q),
           );
+          if (!list.data.length && miles !== null)
+            return (
+              <EmptyState
+                icon="school-outline"
+                title={`No schools ${radiusLabel(miles).toLowerCase()}`}
+                message="Try a larger distance or show all schools."
+                action={{ label: 'Show all schools', onPress: () => setMiles(null) }}
+              />
+            );
           if (!list.data.length)
             return (
               <EmptyState
                 icon="school-outline"
-                title="No nearby universities yet"
+                title="No other universities yet"
                 message={
                   canManage
-                    ? 'Add the schools around your campus so students can find their events.'
-                    : 'Your University Admins haven’t added neighboring schools yet.'
+                    ? 'Add the schools around your campus so members can find their events.'
+                    : 'No other schools are on Get Active near you yet, and your University Admins haven’t added any.'
                 }
               />
             );

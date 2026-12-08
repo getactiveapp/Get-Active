@@ -70,7 +70,8 @@ function person(id: string, account_type: string, display_name: string) {
 
 const BASE = ['events.view', 'events.register', 'posts.view', 'posts.interact', 'reports.create'];
 const STUDENT_PERMS = [...BASE, 'community.friend_finder', 'community.next_door'];
-const ALUMNI_PERMS = BASE;
+const ALUMNI_PERMS = [...BASE, 'community.next_door'];
+const FACULTY_PERMS = [...BASE, 'community.next_door', 'posts.create'];
 const ADMIN_PERMS = [...STUDENT_PERMS, 'posts.create', 'posts.moderate', 'moderation.manage'];
 
 function post(id: string, body: string, extra: Record<string, unknown> = {}) {
@@ -144,6 +145,7 @@ function setup(opts: {
 
 const sam = person('sam', 'student', 'Sam Student');
 const al = person('al', 'alumni', 'Al Alumni');
+const fay = person('fay', 'faculty', 'Fay Faculty');
 const dean = person('dean', 'staff', 'Dean Admin');
 const jazz = post('p1', 'Jazz Night on the Yard Friday!');
 const FF_ON = [
@@ -271,11 +273,39 @@ describe('Social (Phase 7)', () => {
     );
   });
 
-  it('alumni see only the feed (no Next Door or Friend Finder)', async () => {
-    setup({ me: al, perms: ALUMNI_PERMS, posts: [jazz], feed: [{ post_id: 'p1', reason: null }] });
+  it('alumni see the feed and Next Door, but not Friend Finder', async () => {
+    setup({
+      me: al,
+      perms: ALUMNI_PERMS,
+      posts: [jazz],
+      feed: [{ post_id: 'p1', reason: null }],
+      rpcs: { next_door_universities: [WILBERFORCE] },
+    });
     await renderRouter(routes, { initialUrl: '/social' });
     expect(await screen.findByText('Jazz Night on the Yard Friday!')).toBeTruthy();
-    expect(screen.queryByText('Next Door')).toBeNull();
+    expect(screen.queryByText('Friend Finder')).toBeNull();
+    await fireEvent.press(screen.getByText('Next Door'));
+    expect(await screen.findByText('Wilberforce University')).toBeTruthy();
+  });
+
+  it('Faculty and Staff have no Friend Finder tab, even when an admin role carries the permission', async () => {
+    setup({
+      me: fay,
+      perms: FACULTY_PERMS,
+      posts: [jazz],
+      feed: [{ post_id: 'p1', reason: null }],
+    });
+    await renderRouter(routes, { initialUrl: '/social' });
+    expect(await screen.findByText('Jazz Night on the Yard Friday!')).toBeTruthy();
+    expect(screen.getByText('Next Door')).toBeTruthy();
+    expect(screen.queryByText('Friend Finder')).toBeNull();
+    expect(rpc).not.toHaveBeenCalledWith('friend_finder_candidates', expect.anything());
+  });
+
+  it('Staff who are University Admins still get no Friend Finder tab', async () => {
+    setup({ me: dean, perms: ADMIN_PERMS });
+    await renderRouter(routes, { initialUrl: '/social' });
+    expect(await screen.findByText('Next Door')).toBeTruthy();
     expect(screen.queryByText('Friend Finder')).toBeNull();
   });
 
@@ -385,7 +415,7 @@ describe('Social (Phase 7)', () => {
     await renderRouter(routes, { initialUrl: '/social' });
     await fireEvent.press(await screen.findByText('Next Door'));
     expect(await screen.findByText('Nearby Universities')).toBeTruthy();
-    expect(screen.getByText('Discover events at neighboring campuses')).toBeTruthy();
+    expect(screen.getByText('Discover events at other campuses')).toBeTruthy();
     expect(await screen.findByText('Wilberforce University')).toBeTruthy();
     expect(screen.getByText('0.6 miles away · 1 event')).toBeTruthy();
     expect(screen.queryByText('Manage nearby schools')).toBeNull();
@@ -404,6 +434,43 @@ describe('Social (Phase 7)', () => {
         values: { external_event_id: 'x1', user_id: 'sam' },
       }),
     );
+  });
+
+  it('Next Door can show All schools (default) or only schools within 10, 25, 50 or 100 miles', async () => {
+    setup({
+      me: sam,
+      perms: STUDENT_PERMS,
+      rpcs: { next_door_universities: [WILBERFORCE] },
+    });
+    await renderRouter(routes, { initialUrl: '/social' });
+    await fireEvent.press(await screen.findByText('Next Door'));
+    expect(await screen.findByText('Wilberforce University')).toBeTruthy();
+    for (const label of ['All schools', '10 miles', '25 miles', '50 miles', '100 miles'])
+      expect(screen.getByRole('radio', { name: label })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'All schools' }).props.accessibilityState).toEqual(
+      expect.objectContaining({ checked: true }),
+    );
+    // The default asks for every school (no radius).
+    expect(rpc).toHaveBeenCalledWith('next_door_universities', {});
+
+    rpc.mockImplementation((name, args) =>
+      Promise.resolve({
+        data:
+          name === 'my_permissions'
+            ? STUDENT_PERMS.map((permission) => ({ permission }))
+            : name === 'next_door_universities'
+              ? (args as { p_radius_miles?: number } | undefined)?.p_radius_miles === 10
+                ? []
+                : [WILBERFORCE]
+              : null,
+        error: null,
+      }),
+    );
+    await fireEvent.press(screen.getByRole('radio', { name: '10 miles' }));
+    expect(await screen.findByText('No schools within 10 miles')).toBeTruthy();
+    expect(rpc).toHaveBeenCalledWith('next_door_universities', { p_radius_miles: 10 });
+    await fireEvent.press(screen.getByText('Show all schools'));
+    expect(await screen.findByText('Wilberforce University')).toBeTruthy();
   });
 
   it('external event details: Like pill, View on map and the external banner', async () => {

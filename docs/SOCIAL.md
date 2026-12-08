@@ -17,9 +17,9 @@ app.
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Students                                        | See the campus feed and Next Door, like, share, hide, report and block. Use Friend Finder. **Can't post** (spec §26).                           |
 | Active Members                                  | Everything students can, plus post as themselves or their organization.                                                                         |
-| Faculty, Staff                                  | Post, like, share, report, block. Friend Finder with other Faculty and Staff.                                                                   |
-| Active Alum                                     | Post (school posts), like, share, report, block. No Next Door, no Friend Finder.                                                                |
-| Alumni                                          | See and like **school posts only**. No Next Door, no Friend Finder, can't post.                                                                 |
+| Faculty, Staff                                  | Post, like, share, report, block. See Next Door. **No Friend Finder.**                                                                          |
+| Active Alum                                     | Post (school posts), like, share, report, block. See Next Door (school events). **No Friend Finder.**                                           |
+| Alumni                                          | See and like **school posts only**. See Next Door (school events). **No Friend Finder.** Can't post.                                            |
 | University Admin (moderators: `posts.moderate`) | Everything above, plus the report queue: remove a post (note required, author is told), mark a member report resolved (note required), dismiss. |
 
 ## Screens
@@ -31,7 +31,7 @@ app.
 | `posts/[id]`                                   | Post detail with the same actions.                                                                                                                                                                                        |
 | `posts/[id]/share`                             | Share with Friend Finder connections (multi-select). The phone's share sheet is the outside-the-app option.                                                                                                               |
 | `report`                                       | Reason (spam, harassment, hate speech, violence, sexual content, self-harm, false information, impersonation, other) and optional details. For posts or members.                                                          |
-| Social → **Next Door**                         | Dark "Nearby Universities" list: each neighboring school with its distance and upcoming event count.                                                                                                                      |
+| Social → **Next Door**                         | "Nearby Universities" list with a filter: **All schools** (default) or **10, 25, 50, 100 miles**. Each school shows its distance and upcoming event count for that filter.                                                |
 | `next-door/[id]`                               | A neighboring university and its upcoming events (shared Get Active events + admin listings).                                                                                                                             |
 | `next-door/events/[id]`                        | Next Door event details: **Like** (count only), **View on map**, and a red "This is an external event from …" banner for admin listings.                                                                                  |
 | `next-door/manage`, `…/school`, `…/listing(s)` | University Admins: add, edit and remove nearby schools and their external event listings ("Manage nearby schools" in the Next Door list).                                                                                 |
@@ -69,19 +69,29 @@ universities**, not a community post board.
   website. University Admins (`university.manage_settings`) add, edit and remove them. A neighbor
   can be linked to another Get Active university. **Wilberforce University** (0.6 miles from
   Central State) is seeded as reference data.
-- Each campus has coordinates and a `next_door_radius_miles` (default 60).
+- Each campus has coordinates. There is no per-campus radius any more (`3400` drops it): **the viewer's filter decides**.
 - **Where events come from** (never invented):
-  1. **Shared Get Active events**: a host at another Get Active university turns on **Share with
-     nearby campuses** on the event form (off by default). It shows at campuses within the radius.
-     Visitors can see and like it; RSVPs stay with the host's school.
+  1. **Shared Get Active events**: a host turns on **Share with other campuses** on the event
+     form (off by default; column `events.share_with_other_campuses`). A shared event can reach
+     **every** Get Active campus; the viewer's filter decides what shows. Visitors can see and
+     like it; RSVPs stay with the host's school.
   2. **External listings**: a University Admin posts an event for a neighbor that isn't on Get
-     Active yet (`external_events`), with an https source link. Admins can edit, cancel or delete
-     a listing; a cancelled listing leaves Next Door and can't be restored.
+     Active yet (`external_events`), with an **https** source link. Admins can edit, cancel or
+     delete a listing; a cancelled listing leaves Next Door and can't be restored.
 - Only upcoming, published/uncancelled events are listed. The event count per school comes from
   the database.
 - **Likes on Next Door events** (`event_likes`): one per member, counts only.
-- **Who sees Next Door**: members with `community.next_door` (Students, Active Members, Faculty,
-  Staff, admins). Alumni and Active Alum don't.
+- **Who sees Next Door**: members with `community.next_door`: Students, Active Members, Faculty,
+  Staff, **Alumni and Active Alum** (since `3400`) and admins. Alumni and Active Alum follow the
+  same alumni rule as everywhere else: they see events **hosted by the school** (Admin, Faculty,
+  Staff, Active Alum), not Active Member / student organization events. Admin-posted external
+  listings are school content, so they see those too.
+- **The filter (`3400`)**: `next_door_universities(p_radius_miles)` and
+  `next_door_events(…, p_radius_miles)` take `null` (= All schools, the default) or a whole number
+  of miles from 1 to 500 (the app offers 10, 25, 50, 100). Distance and event counts respect it;
+  a school without coordinates shows only under All schools. The radius is a view filter, not an
+  access rule. The list is the schools an admin added by hand **plus every other active Get Active
+  campus** (so "All schools" really is all of them).
 - **Old Next Door post topic retired**: the `next_door_topic` column, its enum and the feed scope
   are dropped; those posts are now regular posts in the campus feed.
 
@@ -105,10 +115,19 @@ universities**, not a community post board.
 - Matches: shared interests, same class year (if both show it), upcoming events both are going
   to (if both allow it). Shown: name, photo, these shared things, a short intro. Never email,
   phone or location.
-- **Students and Active Members match with each other; Faculty and Staff with each other.**
-  Alumni and Active Alum don't have Friend Finder.
+- **Friend Finder is for Students and Active Members only** (`3400`). Faculty, Staff, Alumni and
+  Active Alum don't see it and the database refuses them (settings, deck, likes, matches,
+  invites), even with an admin role or an individual grant. **University Admins** keep their admin
+  and moderation access but never appear in a deck and can't be liked.
 - Connections are mutual and private: never counted or shown to others. They only allow in-app
   sharing and event invites. Blocking ends the connection.
+
+#### Final changes (`3400`, Jalen's message of 2026-12-08)
+
+Next Door filter, Alumni on Next Door, Friend Finder for Students and Active Members only. Also:
+the `community.friend_finder` permission is removed from Faculty and Staff, `community.next_door`
+is added to Alumni and Active Alum (role permissions stay at 124), and leftover Friend Finder
+data of other account types is removed. The 50-likes-a-day cap and "no direct messages" stay.
 
 #### Discover redesign (`3300`)
 
@@ -151,7 +170,7 @@ by a DB test.
 ## Testing
 
 - DB tests: `supabase/tests/social_test.sql` and `supabase/tests/next_door_test.sql`, run by
-  `supabase/tests/run-local.sh` (all suites pass, 661 checks).
+  `supabase/tests/run-local.sh` (all suites pass).
 - DEV e2e: `scripts/e2e-dev-phase7.mjs` (55 checks, real Auth and PostgREST with the publishable
   key; setup and teardown in `scripts/e2e-dev-phase4.sql` / `scripts/e2e-dev-phase7.sql`).
 - Jest: `src/__tests__/social.test.tsx`, `src/features/social/__tests__/social.test.ts`.
@@ -162,16 +181,17 @@ by a DB test.
    can't post. Default: no comments.
 2. **Friend Finder is opt-in, mutual and private.** Default: connections only allow in-app
    sharing; no follower-style lists.
-3. **Who matches with whom.** Default: students and Active Members together; Faculty and Staff
-   together; alumni none.
+3. **Who matches with whom.** Answered (t35u): Friend Finder is for Students and Active Members
+   only, together. Faculty, Staff and Alumni don't have it.
 4. **3-report auto-hide.** Default: 3 open reports from different members hide a post until a
    moderator decides.
 5. **Account deletion and reports.** Default (`3100`): reports about a deleted member are
    deleted with them.
-6. **Alumni and Next Door.** Default: Alumni and Active Alum don't see the redesigned Next Door,
-   same as before the redesign.
+6. **Alumni and Next Door.** Answered (t35u): Alumni and Active Alum can use Next Door (school
+   events), not Friend Finder.
 7. **Old Next Door post topic.** Default: retired; those posts are regular campus-feed posts.
-8. **Daily like cap in Friend Finder.** Default: 50 likes a day.
+8. **Daily like cap in Friend Finder.** Answered (t35u): 50 likes a day.
 9. **Direct messages.** Default: none; matches can invite each other to events or share posts
    in the app. Messaging would be a later phase if wanted.
-10. **Next Door radius.** Default: 60 miles for shared Get Active events.
+10. **Next Door radius.** Answered (t35u): viewers choose All schools (default) or 10, 25, 50 or
+    100 miles; the old fixed 60-mile limit is gone.

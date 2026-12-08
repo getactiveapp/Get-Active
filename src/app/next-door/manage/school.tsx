@@ -154,7 +154,7 @@ function SchoolForm({
         <View style={{ gap: spacing.xs }}>
           <Text variant="label">On Get Active?</Text>
           <Text variant="caption" color="textMuted">
-            Link the school to show public events it chooses to share with nearby campuses.
+            Link the school to show public events it chooses to share with other campuses.
           </Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
             <Chip

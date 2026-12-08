@@ -192,6 +192,32 @@ check(
   JSON.stringify(benCard),
 );
 check(!cards?.some((m) => m.user_id === fay.user.id), 'students don’t see Faculty in Discover');
+// Friend Finder is for Students and Active Members only (migration 3400)
+for (const [who, label] of [
+  [fay, 'Faculty'],
+  [dean, 'Staff (also a University Admin)'],
+  [al, 'Alumni'],
+  [ari, 'Active Alum'],
+]) {
+  const { error: ffSet } = await who.client
+    .from('friend_finder_settings')
+    .insert({ user_id: who.user.id, university_id: uni, discoverable: true });
+  const { error: ffDeck } = await who.client.rpc('friend_finder_candidates', {});
+  const { error: ffSwipe } = await who.client.rpc('friend_finder_swipe', {
+    p_user_id: ben.user.id,
+    p_action: 'like',
+  });
+  const { data: ffPerms } = await who.client.rpc('my_permissions');
+  check(
+    !!ffSet &&
+      !!ffDeck &&
+      !!ffSwipe &&
+      (label.startsWith('Staff') ||
+        !ffPerms?.some((p) => p.permission === 'community.friend_finder')),
+    `${label} can't use Friend Finder (settings, deck and likes are refused)`,
+    [ffSet?.message, ffDeck?.message, ffSwipe?.message].join(' | '),
+  );
+}
 const { data: like1 } = await ana.client.rpc('friend_finder_swipe', {
   p_user_id: ben.user.id,
   p_action: 'like',
@@ -386,8 +412,52 @@ check(
   'students see Wilberforce University 0.6 miles away',
   nearbyErr?.message ?? JSON.stringify(wilberforce),
 );
-const { error: alNearby } = await al.client.rpc('next_door_universities');
-check(!!alNearby, 'alumni don’t have Next Door', alNearby?.message);
+const { data: alNearby, error: alNearbyErr } = await al.client.rpc('next_door_universities');
+check(
+  !alNearbyErr && alNearby?.some((n) => n.name === 'Wilberforce University'),
+  'alumni can use Next Door',
+  alNearbyErr?.message,
+);
+// The viewer's filter: All schools (default) or a radius
+const farSchool = {
+  university_id: uni,
+  name: 'E2E Far College',
+  city: 'Cleveland',
+  state: 'OH',
+  latitude: 41.5,
+  longitude: -81.7,
+};
+const { data: far, error: farErr } = await dean.client
+  .from('nearby_universities')
+  .insert(farSchool)
+  .select()
+  .single();
+check(!farErr, 'the admin adds a school ~190 miles away', farErr?.message);
+const names = async (who, miles) => {
+  const { data, error } = await who.client.rpc(
+    'next_door_universities',
+    miles === undefined ? {} : { p_radius_miles: miles },
+  );
+  return error ? { error } : { names: data.map((n) => n.name) };
+};
+const allSchools = await names(ana);
+const within100 = await names(ana, 100);
+const within10 = await names(ana, 10);
+const alWithin100 = await names(al, 100);
+check(
+  allSchools.names?.includes('E2E Far College') &&
+    allSchools.names.includes('Wilberforce University') &&
+    !within100.names?.includes('E2E Far College') &&
+    within100.names?.includes('Wilberforce University') &&
+    within10.names?.length === 1 &&
+    alWithin100.names?.includes('Wilberforce University') &&
+    !alWithin100.names.includes('E2E Far College'),
+  'Next Door: All schools shows every school, a radius hides the far one (students and alumni)',
+  JSON.stringify({ allSchools, within100, within10 }),
+);
+const { error: badRadius } = await ana.client.rpc('next_door_universities', { p_radius_miles: 0 });
+check(!!badRadius, 'a nonsense radius is refused', badRadius?.message);
+await dean.client.from('nearby_universities').delete().eq('id', far?.id);
 const { error: anaAddSchool } = await ana.client.from('nearby_universities').insert({
   university_id: uni,
   name: 'E2E College',
@@ -444,24 +514,25 @@ check(
 const { error: alLike } = await al.client
   .from('event_likes')
   .insert({ external_event_id: ext1?.id, user_id: al.user.id });
-check(!!alLike, 'alumni cannot like Next Door events', alLike?.message);
+check(!alLike, 'alumni can like Next Door events', alLike?.message);
+await al.client.from('event_likes').delete().eq('user_id', al.user.id);
 const { error: shareErr } = await fay.client
   .from('events')
-  .update({ share_with_nearby: true })
+  .update({ share_with_other_campuses: true })
   .eq('id', jazz.id);
 const { data: anaShare } = await ana.client
   .from('events')
-  .update({ share_with_nearby: false })
+  .update({ share_with_other_campuses: false })
   .eq('id', jazz.id)
   .select('id');
 const { data: jazzNow } = await fay.client
   .from('events')
-  .select('share_with_nearby')
+  .select('share_with_other_campuses')
   .eq('id', jazz.id)
   .single();
 check(
-  !shareErr && anaShare?.length === 0 && jazzNow?.share_with_nearby === true,
-  'the host shares an event with nearby campuses; students cannot change it',
+  !shareErr && anaShare?.length === 0 && jazzNow?.share_with_other_campuses === true,
+  'the host shares an event with other campuses; students cannot change it',
   shareErr?.message,
 );
 await dean.client

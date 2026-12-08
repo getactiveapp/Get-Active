@@ -674,7 +674,7 @@ export type Database = {
           published_at: string | null;
           registration_required: boolean;
           rescheduled_at: string | null;
-          share_with_nearby: boolean;
+          share_with_other_campuses: boolean;
           starts_at: string;
           status: Database['public']['Enums']['event_status'];
           tags: string[];
@@ -704,7 +704,7 @@ export type Database = {
           published_at?: string | null;
           registration_required?: boolean;
           rescheduled_at?: string | null;
-          share_with_nearby?: boolean;
+          share_with_other_campuses?: boolean;
           starts_at: string;
           status?: Database['public']['Enums']['event_status'];
           tags?: string[];
@@ -733,7 +733,7 @@ export type Database = {
           published_at?: string | null;
           registration_required?: boolean;
           rescheduled_at?: string | null;
-          share_with_nearby?: boolean;
+          share_with_other_campuses?: boolean;
           starts_at?: string;
           status?: Database['public']['Enums']['event_status'];
           tags?: string[];
@@ -1757,7 +1757,6 @@ export type Database = {
           latitude: number | null;
           longitude: number | null;
           name: string;
-          next_door_radius_miles: number;
           short_name: string | null;
           slug: string;
           state: string | null;
@@ -1773,7 +1772,6 @@ export type Database = {
           latitude?: number | null;
           longitude?: number | null;
           name: string;
-          next_door_radius_miles?: number;
           short_name?: string | null;
           slug: string;
           state?: string | null;
@@ -1788,7 +1786,6 @@ export type Database = {
           latitude?: number | null;
           longitude?: number | null;
           name?: string;
-          next_door_radius_miles?: number;
           short_name?: string | null;
           slug?: string;
           state?: string | null;
@@ -2287,7 +2284,12 @@ export type Database = {
       };
       my_post_likes: { Args: { p_post_ids: string[] }; Returns: string[] };
       next_door_events: {
-        Args: { p_event_id?: string; p_kind?: string; p_nearby_id?: string };
+        Args: {
+          p_event_id?: string;
+          p_kind?: string;
+          p_nearby_id?: string;
+          p_radius_miles?: number;
+        };
         Returns: {
           description: string;
           ends_at: string;
@@ -2310,7 +2312,7 @@ export type Database = {
         }[];
       };
       next_door_universities: {
-        Args: Record<PropertyKey, never>;
+        Args: { p_radius_miles?: number };
         Returns: {
           city: string;
           distance_miles: number;
@@ -2366,7 +2368,7 @@ export type Database = {
           published_at: string | null;
           registration_required: boolean;
           rescheduled_at: string | null;
-          share_with_nearby: boolean;
+          share_with_other_campuses: boolean;
           starts_at: string;
           status: Database['public']['Enums']['event_status'];
           tags: string[];
@@ -2522,7 +2524,7 @@ export type Database = {
           published_at: string | null;
           registration_required: boolean;
           rescheduled_at: string | null;
-          share_with_nearby: boolean;
+          share_with_other_campuses: boolean;
           starts_at: string;
           status: Database['public']['Enums']['event_status'];
           tags: string[];

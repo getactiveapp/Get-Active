@@ -59,7 +59,7 @@ export default function NextDoorEventScreen() {
           <EmptyState
             icon="calendar-outline"
             title="Event unavailable"
-            message="It may have ended, been cancelled, or stopped being shared with nearby campuses."
+            message="It may have ended, been cancelled, or stopped being shared with other campuses."
           />
         )}
       </Screen>
