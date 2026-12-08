@@ -1,5 +1,5 @@
-// End-to-end check of Phase 7 (social: campus feed, Next Door, likes, hides, sharing,
-// Friend Finder, reports and moderation, blocks, search) against the DEV Supabase project
+// End-to-end check of Phase 7 (social: campus feed, likes, hides, sharing, Friend Finder
+// Discover/matches/invites, Next Door nearby universities, reports and moderation, blocks, search) against the DEV Supabase project
 // through the real Auth and PostgREST APIs (publishable key only).
 // Test users come from the setup block of scripts/e2e-dev-phase4.sql and are deleted with
 // its teardown block (see scripts/e2e-dev-phase7.sql).
@@ -88,22 +88,11 @@ const { data: fayPost } = await newPost(fay, 'E2E Jazz Night this week, come thr
   event_id: jazz.id,
 });
 const { data: moPost } = await newPost(mo, 'E2E party Saturday, pull up!');
-const { data: moNextDoor, error: ndErr } = await newPost(
-  mo,
-  'E2E best study spot? Library 2nd floor.',
-  {
-    next_door_topic: 'recommendation',
-  },
-);
-check(
-  !ndErr && moNextDoor?.next_door_topic === 'recommendation',
-  'an Active Member posts to Next Door',
-  ndErr?.message,
-);
-const { error: ariNd } = await newPost(ari, 'E2E alum on Next Door', {
+const { data: moStudy } = await newPost(mo, 'E2E best study spot? Library 2nd floor.');
+const { error: topicErr } = await newPost(ari, 'E2E alum on Next Door', {
   next_door_topic: 'discussion',
 });
-check(!!ariNd, 'Active Alum cannot post to Next Door', ariNd?.message);
+check(!!topicErr, 'the old Next Door post topic is gone', topicErr?.message);
 const { data: ariPost } = await newPost(ari, 'E2E alumni mixer at homecoming');
 check(
   fayPost?.audience === 'university' &&
@@ -123,19 +112,17 @@ check(
   alFeed.ids?.includes(fayPost.id) &&
     alFeed.ids.includes(ariPost.id) &&
     !alFeed.ids.includes(moPost.id) &&
-    !alFeed.ids.includes(moNextDoor.id),
-  'alumni feed: school posts only (no Active Member or Next Door posts)',
+    !alFeed.ids.includes(moStudy.id),
+  'alumni feed: school posts only (no Active Member posts)',
 );
-const { error: alNd } = await al.client.rpc('campus_feed', { p_scope: 'next_door' });
-check(!!alNd, 'alumni cannot open Next Door', alNd?.message);
+const { error: ndFeed } = await ana.client.rpc('campus_feed', { p_scope: 'next_door' });
+check(!!ndFeed, 'Next Door is no longer a post feed', ndFeed?.message);
 const anaFeed = await feedIds(ana, 'for_you');
 check(
   anaFeed.rows?.[0]?.post_id === fayPost.id && anaFeed.rows[0].reason === 'You’re going',
   'For you ranks the post about an event Ana is going to first, with the reason',
   JSON.stringify(anaFeed.rows?.slice(0, 2)),
 );
-const anaNd = await feedIds(ana, 'next_door');
-check(anaNd.ids?.length === 1 && anaNd.ids[0] === moNextDoor.id, 'Next Door lists community posts');
 const { error: followErr } = await ana.client.rpc('campus_feed', { p_scope: 'following' });
 check(!!followErr, 'there is no following feed', followErr?.message);
 
@@ -167,49 +154,111 @@ await ana.client.from('post_hides').insert({ post_id: moPost.id, user_id: ana.us
 const anaAfterHide = await feedIds(ana);
 check(!anaAfterHide.ids?.includes(moPost.id), 'a hidden post leaves that member’s feed');
 
-// --- Friend Finder ------------------------------------------------------------------------
-const { error: offErr } = await ana.client.rpc('friend_finder_matches', {});
+// --- Friend Finder: Discover, likes, matches, invites ---------------------------------------
+const { error: offErr } = await ana.client.rpc('friend_finder_candidates', {});
 check(!!offErr, 'Friend Finder is off until turned on', offErr?.message);
-for (const who of [ana, ben]) {
+for (const who of [ana, ben, mo]) {
   const { error } = await who.client.from('friend_finder_settings').upsert({
     user_id: who.user.id,
     university_id: uni,
     discoverable: true,
     show_shared_events: true,
     intro: 'E2E',
+    ask_me_about: 'E2E late-night food',
   });
   if (error) check(false, 'turn on Friend Finder', error.message);
 }
+const { error: majorErr } = await ben.client
+  .from('profiles')
+  .update({ major: 'E2E Music Production' })
+  .eq('id', ben.user.id);
+check(!majorErr, 'members add a major', majorErr?.message);
 const { error: alFf } = await al.client
   .from('friend_finder_settings')
   .insert({ user_id: al.user.id, university_id: uni, discoverable: true });
 check(!!alFf, 'alumni do not have Friend Finder', alFf?.message);
-const { data: matches } = await ana.client.rpc('friend_finder_matches', {});
-const benMatch = matches?.find((m) => m.user_id === ben.user.id);
+const { data: cards } = await ana.client.rpc('friend_finder_candidates', {});
+const benCard = cards?.find((m) => m.user_id === ben.user.id);
 check(
-  benMatch?.shared_interests?.includes('Music') &&
-    benMatch.shared_events?.includes('E2E Jazz Night') &&
-    benMatch.same_class_year,
-  'Ana matches Ben by interest, a shared event and class year',
-  JSON.stringify(benMatch),
+  benCard?.shared_interests?.includes('Music') &&
+    benCard.interests?.[0] === 'Music' &&
+    benCard.shared_events?.includes('E2E Jazz Night') &&
+    benCard.same_class_year &&
+    benCard.verified &&
+    benCard.major === 'E2E Music Production' &&
+    benCard.ask_me_about === 'E2E late-night food' &&
+    benCard.remaining === cards.length,
+  'Ana’s Discover card for Ben: shared interest first, shared event, major, Ask me about, real count',
+  JSON.stringify(benCard),
 );
-check(!matches?.some((m) => m.user_id === fay.user.id), 'students don’t match Faculty');
-const { data: reqStatus } = await ana.client.rpc('request_connection', { p_user_id: ben.user.id });
-const { data: benConns } = await ben.client.rpc('my_connections');
-const incoming = benConns?.find((c) => c.user_id === ana.user.id && c.direction === 'received');
-const { data: accepted } = await ben.client.rpc('respond_connection', {
-  p_connection_id: incoming?.connection_id,
-  p_accept: true,
+check(!cards?.some((m) => m.user_id === fay.user.id), 'students don’t see Faculty in Discover');
+const { data: like1 } = await ana.client.rpc('friend_finder_swipe', {
+  p_user_id: ben.user.id,
+  p_action: 'like',
 });
-check(reqStatus === 'pending' && accepted === 'accepted', 'Ana asks to connect and Ben accepts');
-const { data: benNotes } = await ben.client
+const { data: benEarly } = await ben.client
   .from('notifications')
-  .select('category, data')
+  .select('id')
   .eq('category', 'friend_finder');
 check(
-  benNotes?.length === 1 && benNotes[0].data.route === '/friend-finder',
-  'Ben got a Friend Finder notification',
+  like1?.[0]?.result === 'liked' && benEarly?.length === 0,
+  'a one-way like stays private (no notification)',
 );
+const { error: againErr } = await ana.client.rpc('friend_finder_swipe', {
+  p_user_id: ben.user.id,
+  p_action: 'pass',
+});
+check(!!againErr, 'each person is answered once', againErr?.message);
+const { data: like2 } = await ben.client.rpc('friend_finder_swipe', {
+  p_user_id: ana.user.id,
+  p_action: 'like',
+});
+const { data: anaNotes } = await ana.client
+  .from('notifications')
+  .select('title, data')
+  .eq('category', 'friend_finder');
+const { data: anaConnsNow } = await ana.client.rpc('my_connections');
+check(
+  like2?.[0]?.result === 'matched' &&
+    !!like2[0].connection_id &&
+    anaNotes?.[0]?.title === "It's a match" &&
+    anaNotes[0].data.route === '/friend-finder' &&
+    anaConnsNow?.some((c) => c.user_id === ben.user.id),
+  'a mutual like is a match: private connection + notification',
+  JSON.stringify({ like2, anaNotes }),
+);
+const { data: passMo } = await ana.client.rpc('friend_finder_swipe', {
+  p_user_id: mo.user.id,
+  p_action: 'pass',
+});
+const { data: afterPass } = await ana.client.rpc('friend_finder_candidates', {});
+check(
+  passMo?.[0]?.result === 'passed' && !afterPass?.some((m) => m.user_id === mo.user.id),
+  'passes are remembered',
+);
+const { data: resetCount } = await ana.client.rpc('friend_finder_reset_passes');
+const { data: afterReset } = await ana.client.rpc('friend_finder_candidates', {});
+check(
+  resetCount === 1 && afterReset?.some((m) => m.user_id === mo.user.id),
+  'passes can be brought back',
+);
+const { data: invited } = await ana.client.rpc('invite_to_event', {
+  p_event_id: jazz.id,
+  p_recipient_ids: [ben.user.id],
+});
+const { data: inviteNote } = await ben.client
+  .from('notifications')
+  .select('title, data')
+  .eq('title', 'Event invite');
+check(
+  invited === 1 && inviteNote?.[0]?.data?.route === `/events/${jazz.id}`,
+  'Ana invites her match to an event; the notification opens it',
+);
+const { error: inviteFay } = await ana.client.rpc('invite_to_event', {
+  p_event_id: jazz.id,
+  p_recipient_ids: [fay.user.id],
+});
+check(!!inviteFay, 'invites go only to matches', inviteFay?.message);
 
 // --- Sharing --------------------------------------------------------------------------------
 const { data: ext } = await ana.client.rpc('share_post', { p_post_id: fayPost.id });
@@ -242,15 +291,15 @@ check(shared?.share_count === 2, 'share count is maintained by the database');
 for (const who of [ana, ben, fay]) {
   const { error } = await who.client.rpc('report_content', {
     p_reason: 'spam',
-    p_post_id: moNextDoor.id,
+    p_post_id: moStudy.id,
   });
   if (error) check(false, 'report', error.message);
 }
-const { data: hiddenForBen } = await ben.client.from('posts').select('id').eq('id', moNextDoor.id);
+const { data: hiddenForBen } = await ben.client.from('posts').select('id').eq('id', moStudy.id);
 const { data: moSees } = await mo.client
   .from('posts')
   .select('under_review_at')
-  .eq('id', moNextDoor.id)
+  .eq('id', moStudy.id)
   .single();
 check(
   hiddenForBen?.length === 0 && !!moSees?.under_review_at,
@@ -259,7 +308,7 @@ check(
 const { error: queueErr } = await ana.client.rpc('list_open_reports');
 check(!!queueErr, 'members cannot see the report queue', queueErr?.message);
 const { data: queue } = await dean.client.rpc('list_open_reports');
-const item = queue?.find((q) => q.post_id === moNextDoor.id);
+const item = queue?.find((q) => q.post_id === moStudy.id);
 check(
   item?.report_count === 3 && item.post_under_review,
   'the University Admin sees the grouped report',
@@ -268,7 +317,7 @@ const { data: dismissed } = await dean.client.rpc('resolve_report', {
   p_report_id: item?.report_ids?.[0],
   p_action: 'dismiss',
 });
-const { data: backForBen } = await ben.client.from('posts').select('id').eq('id', moNextDoor.id);
+const { data: backForBen } = await ben.client.from('posts').select('id').eq('id', moStudy.id);
 check(dismissed === 3 && backForBen?.length === 1, 'dismissing makes the post visible again');
 const { data: newReport } = await ben.client.rpc('report_content', {
   p_reason: 'harassment',
@@ -329,11 +378,115 @@ const { data: benSeesMoAgain } = await ben.client
   .eq('author_id', mo.user.id);
 check(benSeesMoAgain?.length === 1, 'unblocking restores the posts');
 
+// --- Next Door: nearby universities -------------------------------------------------------
+const { data: nearby, error: nearbyErr } = await ana.client.rpc('next_door_universities');
+const wilberforce = nearby?.find((n) => n.name === 'Wilberforce University');
+check(
+  !nearbyErr && Number(wilberforce?.distance_miles) === 0.6 && wilberforce?.on_get_active === false,
+  'students see Wilberforce University 0.6 miles away',
+  nearbyErr?.message ?? JSON.stringify(wilberforce),
+);
+const { error: alNearby } = await al.client.rpc('next_door_universities');
+check(!!alNearby, 'alumni don’t have Next Door', alNearby?.message);
+const { error: anaAddSchool } = await ana.client.from('nearby_universities').insert({
+  university_id: uni,
+  name: 'E2E College',
+  latitude: 39.9,
+  longitude: -83.9,
+});
+check(!!anaAddSchool, 'students cannot add nearby schools', anaAddSchool?.message);
+const listing = {
+  university_id: uni,
+  nearby_university_id: wilberforce?.id,
+  title: 'E2E Homecoming Step Show',
+  description: 'E2E listing, deleted after the run.',
+  host_name: 'Student Activities',
+  starts_at: later(3).toISOString(),
+  ends_at: later(3, 2).toISOString(),
+  location_name: 'Alumni Gymnasium',
+  tags: ['Music', 'Greek Life'],
+  source_url: 'https://www.wilberforce.edu/events',
+};
+const { error: anaListing } = await ana.client.from('external_events').insert(listing);
+check(!!anaListing, 'students cannot post external listings', anaListing?.message);
+const { error: httpListing } = await dean.client
+  .from('external_events')
+  .insert({ ...listing, source_url: 'http://wilberforce.edu' });
+check(!!httpListing, 'listings need an https source link', httpListing?.message);
+const { data: ext1, error: extErr } = await dean.client
+  .from('external_events')
+  .insert(listing)
+  .select()
+  .single();
+check(!extErr, 'the University Admin posts an external listing', extErr?.message);
+const { error: likeExt } = await ana.client
+  .from('event_likes')
+  .insert({ external_event_id: ext1?.id, user_id: ana.user.id });
+const { data: wEvents } = await ana.client.rpc('next_door_events', {
+  p_nearby_id: wilberforce?.id,
+});
+const wEv = wEvents?.find((e) => e.id === ext1?.id);
+check(
+  !likeExt &&
+    wEv?.kind === 'external' &&
+    wEv.liked &&
+    wEv.like_count === 1 &&
+    wEv.going_count === null &&
+    wEv.source_url === listing.source_url,
+  'students see the listing in Wilberforce’s events and can like it',
+  likeExt?.message ?? JSON.stringify(wEv),
+);
+const { data: nearbyAfter } = await ana.client.rpc('next_door_universities');
+check(
+  nearbyAfter?.find((n) => n.id === wilberforce?.id)?.event_count === 1,
+  'the event count comes from the database',
+);
+const { error: alLike } = await al.client
+  .from('event_likes')
+  .insert({ external_event_id: ext1?.id, user_id: al.user.id });
+check(!!alLike, 'alumni cannot like Next Door events', alLike?.message);
+const { error: shareErr } = await fay.client
+  .from('events')
+  .update({ share_with_nearby: true })
+  .eq('id', jazz.id);
+const { data: anaShare } = await ana.client
+  .from('events')
+  .update({ share_with_nearby: false })
+  .eq('id', jazz.id)
+  .select('id');
+const { data: jazzNow } = await fay.client
+  .from('events')
+  .select('share_with_nearby')
+  .eq('id', jazz.id)
+  .single();
+check(
+  !shareErr && anaShare?.length === 0 && jazzNow?.share_with_nearby === true,
+  'the host shares an event with nearby campuses; students cannot change it',
+  shareErr?.message,
+);
+await dean.client
+  .from('external_events')
+  .update({ cancelled_at: new Date().toISOString() })
+  .eq('id', ext1?.id);
+const { data: wAfterCancel } = await ana.client.rpc('next_door_events', {
+  p_nearby_id: wilberforce?.id,
+});
+check(
+  !wAfterCancel?.some((e) => e.id === ext1?.id),
+  'a cancelled listing disappears from Next Door',
+);
+const { data: extGone } = await dean.client
+  .from('external_events')
+  .delete()
+  .eq('id', ext1?.id)
+  .select('id');
+check(extGone?.length === 1, 'the admin deletes the test listing');
+
 // --- Search -------------------------------------------------------------------------------------
 const { data: found } = await ana.client.rpc('search_campus', { p_query: 'study spot' });
 const { data: alFound } = await al.client.rpc('search_campus', { p_query: 'study spot' });
 check(
-  found?.some((r) => r.kind === 'post' && r.id === moNextDoor.id) &&
+  found?.some((r) => r.kind === 'post' && r.id === moStudy.id) &&
     !alFound?.some((r) => r.kind === 'post'),
   'campus search finds posts with the same visibility rules',
 );
