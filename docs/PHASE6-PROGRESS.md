@@ -17,12 +17,19 @@ DEV only (vewkyqyamwawyxflxiln). Never PROD.
 
 ## Done
 
-- (nothing yet)
+- Migrations 2400-2700 applied on DEV (versions match file names); types regenerated.
+- DB tests: organizations_test.sql 92 assertions; all suites pass locally.
+- App: organizations directory/profile/new/edit/officers/analytics, own-event analytics,
+  posts new/edit, Hosted by on new events, organizer link, Search, Profile, Events tab,
+  member page, notification category + route.
+- Jest 192 tests pass; typecheck, lint, format clean.
+- DEV e2e `scripts/e2e-dev-phase6.mjs`: 70/70; DEV torn down to 0 test data afterwards.
+- docs/ORGANIZATIONS.md, ARCHITECTURE.md, EVENTS.md updated.
 
 ## Next
 
-- Migrations
+- Screenshots (release APK on the emulator, demo data), PR, CI, final DEV cleanup.
 
 ## Open decisions (defaults picked)
 
-- See docs/ORGANIZATIONS.md "Open questions".
+- See docs/ORGANIZATIONS.md "Defaults chosen" and "Open questions".
