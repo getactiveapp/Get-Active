@@ -111,14 +111,14 @@ Applied in order with the Supabase MCP `apply_migration`, SQL identical to the r
 history table was not edited by hand. The MCP records the run time as the version, so PROD
 versions differ from the repo file names (same as Phases 5 and 6):
 
-| Repo file | PROD version |
-| --- | --- |
-| 20261207002900_social_notification_category | 20261208230259 |
-| 20261207003000_social | 20261208230303 |
+| Repo file                                      | PROD version   |
+| ---------------------------------------------- | -------------- |
+| 20261207002900_social_notification_category    | 20261208230259 |
+| 20261207003000_social                          | 20261208230303 |
 | 20261207003100_social_account_deletion_reports | 20261208230306 |
-| 20261207003200_next_door_nearby_universities | 20261208230310 |
-| 20261207003300_friend_finder_discover | 20261208230313 |
-| 20261207003400_next_door_filter_and_audiences | 20261208230317 |
+| 20261207003200_next_door_nearby_universities   | 20261208230310 |
+| 20261207003300_friend_finder_discover          | 20261208230313 |
+| 20261207003400_next_door_filter_and_audiences  | 20261208230317 |
 
 (The 23:02–23:03 values are UTC; that is 6:02–6:03 PM ET.)
 
