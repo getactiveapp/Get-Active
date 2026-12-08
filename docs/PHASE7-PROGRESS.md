@@ -77,3 +77,7 @@ From Jalen's prototype video (t33u).
   from the database") was leftover screenshot demo listings on Wilberforce, not a code bug.
 - Friend Finder empty-state screenshot: `/workspace/screenshots-getactive/phase7/v2/07-friend-finder-empty.png`.
 - `docs/SOCIAL.md` and the PR #8 description updated for the redesign.
+- Rerun on clean DEV: **55/55**. DEV cleaned afterwards: 0 users, posts, events, organizations,
+  reports, swipes, connections, invites, external listings, storage objects. Kept: 1 university,
+  37 interests, permissions, role permissions, email rules, organization limits, Wilberforce
+  nearby-university row.
