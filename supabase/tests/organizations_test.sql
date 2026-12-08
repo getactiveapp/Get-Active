@@ -1,4 +1,4 @@
--- 2400-2700: organizations, officers, followers, org events, posts, creator analytics.
+-- 2400-2700: organizations, officers, org events, posts, creator analytics, HYPE MAN tips.
 -- One transaction, rolled back. Any failed assertion aborts with an error.
 begin;
 
@@ -126,14 +126,14 @@ select test_helpers.expect_error($q$insert into public.organizations (university
   'Signed-out visitors cannot create organizations');
 
 select test_helpers.act_as('80000000-0000-0000-0000-000000000005');
-insert into public.organizations (id, university_id, owner_id, name, category, description, follower_count, status, kind)
+insert into public.organizations (id, university_id, owner_id, name, category, description, status, kind)
 values ('0a000000-0000-0000-0000-000000000002', current_setting('test.csu')::uuid, '80000000-0000-0000-0000-000000000001',
-        '  Mo   Events ', 'entertainment_promoter', 'Parties and shows.', 999, 'suspended', 'university');
+        '  Mo   Events ', 'entertainment_promoter', 'Parties and shows.', 'suspended', 'university');
 select test_helpers.expect(
-  (select owner_id = '80000000-0000-0000-0000-000000000005' and follower_count = 0 and status = 'active'
+  (select owner_id = '80000000-0000-0000-0000-000000000005' and status = 'active'
           and kind = 'member' and name = 'Mo Events'
    from public.organizations where id = '0a000000-0000-0000-0000-000000000002'),
-  'Owner, follower count, status and audience are set by the server; the name is tidied');
+  'Owner, status and audience are set by the server; the name is tidied');
 select test_helpers.expect_error($q$insert into public.organizations (university_id, owner_id, name, category) values (current_setting('test.csu')::uuid, auth.uid(), 'mo events', 'other')$q$,
   'Organization names are unique per university (case-insensitive)', '%organizations_name_key%');
 select test_helpers.expect_error($q$insert into public.organizations (university_id, owner_id, name, category) values (current_setting('test.other')::uuid, auth.uid(), 'Elsewhere', 'other')$q$,
@@ -222,9 +222,6 @@ select test_helpers.expect(
 select test_helpers.expect(
   (select count(*) = 0 from public.search_campus('step') where kind = 'organization'),
   'Campus search hides Active Member organizations from alumni');
-select test_helpers.expect_error($q$insert into public.organization_followers (organization_id, user_id) values (current_setting('test.org')::uuid, auth.uid())$q$,
-  'Alumni cannot follow Active Member organizations', '%row-level security%');
-insert into public.organization_followers (organization_id, user_id) values ('0a000000-0000-0000-0000-000000000003', auth.uid());
 select test_helpers.act_as('80000000-0000-0000-0000-000000000006');
 select test_helpers.expect((select count(*) = 0 from public.organizations), 'Other universities see nothing');
 update public.organizations set description = 'other' where id = current_setting('test.org')::uuid;
@@ -235,29 +232,6 @@ select test_helpers.reset_actor();
 select test_helpers.expect(
   (select description <> 'other' from public.organizations where id = current_setting('test.org')::uuid),
   'Admins of another university cannot edit');
-
--- ---------------------------------------------------------------------------
--- Following
--- ---------------------------------------------------------------------------
-select test_helpers.act_as('80000000-0000-0000-0000-000000000001');
-insert into public.organization_followers (organization_id, user_id) values (current_setting('test.org')::uuid, auth.uid());
-select test_helpers.expect_error($q$insert into public.organization_followers (organization_id, user_id) values (current_setting('test.org')::uuid, '80000000-0000-0000-0000-000000000002')$q$,
-  'Members cannot follow on someone else''s behalf', '%row-level security%');
-select test_helpers.expect((select follower_count = 1 from public.organizations where id = current_setting('test.org')::uuid),
-  'Following updates the follower count');
-select test_helpers.expect(
-  (select array_agg(name) = array['Marauder Step Team'] from public.search_organizations(p_following => true)),
-  'The directory can list only organizations you follow');
-select test_helpers.act_as('80000000-0000-0000-0000-000000000002');
-insert into public.organization_followers (organization_id, user_id) values (current_setting('test.org')::uuid, auth.uid());
-select test_helpers.expect((select count(*) = 1 from public.organization_followers), 'Members only see their own follows');
-delete from public.organization_followers where organization_id = current_setting('test.org')::uuid;
-select test_helpers.act_as('80000000-0000-0000-0000-000000000005');
-select test_helpers.expect((select count(*) = 0 from public.organization_followers),
-  'Managers cannot list who follows them (counts only)');
-select test_helpers.expect((select follower_count = 1 from public.organizations where id = current_setting('test.org')::uuid),
-  'Unfollowing updates the count');
-select test_helpers.reset_actor();
 
 -- ---------------------------------------------------------------------------
 -- Organization events
@@ -280,10 +254,6 @@ select test_helpers.reset_actor();
 select test_helpers.expect(
   (select host_name = 'Marauder Step Team' and host_kind = 'member' from public.events where id = 'e8000000-0000-0000-0000-000000000001'),
   'Officers host events for the organization; the organizer label is the organization');
-select test_helpers.expect(
-  (select count(*) = 1 from public.notifications where user_id = '80000000-0000-0000-0000-000000000001'
-     and category = 'organizations' and data ->> 'route' = '/events/e8000000-0000-0000-0000-000000000001'),
-  'Followers hear about the organization''s new event');
 select test_helpers.expect_error($q$select test_helpers.org_event('e8000000-0000-0000-0000-000000000002', '80000000-0000-0000-0000-000000000002', current_setting('test.org')::uuid, 'Hijack')$q$,
   'Creators cannot host events for organizations they don''t manage', '%organizations you manage%');
 select test_helpers.reset_actor();
@@ -292,20 +262,13 @@ select test_helpers.org_event('e8000000-0000-0000-0000-000000000003', '80000000-
 select test_helpers.expect_error($q$update public.events set organization_id = null where id = 'e8000000-0000-0000-0000-000000000003'$q$,
   'The hosting organization cannot change', '%can''t be changed%');
 select test_helpers.reset_actor();
-select test_helpers.expect(
-  (select count(*) = 1 from public.notifications where category = 'organizations' and user_id = '80000000-0000-0000-0000-000000000001'),
-  'Drafts do not notify followers');
 select test_helpers.act_as('80000000-0000-0000-0000-000000000005');
 update public.events set status = 'published' where id = 'e8000000-0000-0000-0000-000000000003';
 select test_helpers.reset_actor();
 select test_helpers.expect(
-  (select count(*) = 2 from public.notifications where category = 'organizations' and user_id = '80000000-0000-0000-0000-000000000001'),
-  'Publishing a draft notifies followers');
+  (select count(*) = 0 from public.notifications where category = 'organizations'),
+  'Publishing an organization event sends no notifications to other members');
 
-select test_helpers.act_as('80000000-0000-0000-0000-000000000001');
-update public.notification_preferences set in_app_enabled = false where category = 'organizations';
-insert into public.notification_preferences (user_id, category, in_app_enabled) values (auth.uid(), 'organizations', false)
-on conflict (user_id, category) do update set in_app_enabled = false;
 select test_helpers.act_as('80000000-0000-0000-0000-000000000007');
 update public.organizations set name = 'CSU Step Team' where id = current_setting('test.org')::uuid;
 select test_helpers.reset_actor();
@@ -319,8 +282,6 @@ select test_helpers.expect(
 -- ---------------------------------------------------------------------------
 -- Posts
 -- ---------------------------------------------------------------------------
-select test_helpers.act_as('80000000-0000-0000-0000-000000000008');
-insert into public.organization_followers (organization_id, user_id) values (current_setting('test.org')::uuid, auth.uid());
 select test_helpers.act_as('80000000-0000-0000-0000-000000000001');
 select test_helpers.expect_error($q$insert into public.posts (university_id, author_id, body) values (current_setting('test.csu')::uuid, auth.uid(), 'hi')$q$,
   'Students cannot post (spec §9, §16)', '%row-level security%');
@@ -350,17 +311,8 @@ select test_helpers.expect(
   (select audience = 'member' and author_id = '80000000-0000-0000-0000-000000000005' from public.posts where id = 'b8000000-0000-0000-0000-000000000002'),
   'Organization posts by an Active Member are member posts; the author is the caller');
 select test_helpers.expect(
-  (select count(*) = 0 from public.notifications where category = 'organizations' and title like '%posted'
-     and user_id = '80000000-0000-0000-0000-000000000001'),
-  'Followers who turned the category off are not notified');
-select test_helpers.expect(
-  (select count(*) = 0 from public.notifications where category = 'organizations'
-     and user_id = '80000000-0000-0000-0000-000000000002'),
-  'Members who unfollowed are not notified');
-select test_helpers.expect(
-  (select count(*) = 1 from public.notifications where category = 'organizations' and title = 'CSU Step Team posted'
-     and user_id = '80000000-0000-0000-0000-000000000008' and data ->> 'route' = '/organizations/' || current_setting('test.org')),
-  'Followers are notified of new organization posts');
+  (select count(*) = 0 from public.notifications where category = 'organizations'),
+  'Organization posts send no notifications to other members');
 select test_helpers.act_as('80000000-0000-0000-0000-000000000002');
 insert into public.posts (id, university_id, author_id, body, event_id)
 values ('b8000000-0000-0000-0000-000000000006', current_setting('test.csu')::uuid, auth.uid(),
@@ -449,7 +401,7 @@ insert into public.event_attendance (event_id, user_id, university_id, distance_
 values ('e8000000-0000-0000-0000-000000000001', '80000000-0000-0000-0000-000000000001', current_setting('test.csu')::uuid, 5, 8, 50);
 select test_helpers.act_as('80000000-0000-0000-0000-000000000007');
 select test_helpers.expect(
-  (select (a ->> 'registrations')::int = 2 and (a ->> 'check_ins')::int = 1 and (a ->> 'followers')::int = 2
+  (select (a ->> 'registrations')::int = 2 and (a ->> 'check_ins')::int = 1 and not (a ? 'followers')
           and (a ->> 'events_published')::int = 2 and (a ->> 'posts')::int = 0
           and jsonb_array_length(a -> 'events') = 2
           and not (a::text like '%Ana%')
@@ -477,6 +429,57 @@ select test_helpers.expect(
 select test_helpers.act_as('80000000-0000-0000-0000-000000000006');
 select test_helpers.expect_error($q$select public.organization_analytics(current_setting('test.org')::uuid)$q$,
   'Admins of another university cannot see analytics', '%managers%');
+
+-- ---------------------------------------------------------------------------
+-- HYPE MAN tips: rule-based, from the host's own numbers, same access as analytics
+-- ---------------------------------------------------------------------------
+select test_helpers.act_as('80000000-0000-0000-0000-000000000007');
+select test_helpers.expect(
+  (select jsonb_array_length(a -> 'hype_man_tips') >= 1 from public.organization_analytics(current_setting('test.org')::uuid) a),
+  'Organization managers get HYPE MAN tips with their analytics');
+select test_helpers.expect(
+  (select bool_and((t ->> 'tip') ~ '[0-9]') from public.organization_analytics(current_setting('test.org')::uuid) a,
+          jsonb_array_elements(a -> 'hype_man_tips') t
+   where t ->> 'topic' in ('registrations', 'show_up_rate', 'check_ins')),
+  'HYPE MAN tips about registrations, show-up rate and check-ins quote the numbers');
+select test_helpers.expect(
+  (select (a -> 'hype_man_tips') @> '[{"topic":"posts"}]' from public.organization_analytics(current_setting('test.org')::uuid) a),
+  'HYPE MAN tips cover posting');
+select test_helpers.act_as('80000000-0000-0000-0000-000000000002');
+select test_helpers.expect(
+  (select jsonb_array_length(a -> 'hype_man_tips') >= 1 from public.my_event_analytics() a),
+  'Creators get HYPE MAN tips with their own-event analytics');
+select test_helpers.expect(
+  (select string_agg(t ->> 'tip', ' ') like '%posted 2 times%' from public.my_event_analytics() a,
+          jsonb_array_elements(a -> 'hype_man_tips') t where t ->> 'topic' = 'posts'),
+  'The posting tip uses the creator''s actual post count');
+select test_helpers.act_as('80000000-0000-0000-0000-000000000001');
+select test_helpers.expect_error($q$select public.my_event_analytics()$q$,
+  'Students cannot get HYPE MAN analytics tips', '%creators%');
+select test_helpers.expect_error($q$select private.hype_man_analytics_tips('{}'::jsonb)$q$,
+  'The tips function is not callable directly by clients', '%permission denied%');
+select test_helpers.reset_actor();
+select test_helpers.expect(
+  private.hype_man_analytics_tips('{"events_published":0}'::jsonb) @> '[{"topic":"events"}]',
+  'With no published events the tip says to publish one');
+select test_helpers.expect(
+  (select t ->> 'tip' like '%3 of the 10 %' and t ->> 'tip' like '%(30%)%'
+   from jsonb_array_elements(private.hype_man_analytics_tips(
+     '{"events_published":2,"events_past":2,"past_registrations":10,"past_check_ins":3}'::jsonb)) t
+   where t ->> 'topic' = 'show_up_rate'),
+  'A low show-up rate tip quotes check-ins, going and the percent');
+select test_helpers.expect(
+  (select t ->> 'tip' like '%strong show-up rate%'
+   from jsonb_array_elements(private.hype_man_analytics_tips(
+     '{"events_published":2,"events_past":2,"past_registrations":10,"past_check_ins":9}'::jsonb)) t
+   where t ->> 'topic' = 'show_up_rate'),
+  'A high show-up rate gets an encouraging tip');
+select test_helpers.expect(
+  (select t ->> 'tip' like '%2 upcoming events have 0 people going%'
+   from jsonb_array_elements(private.hype_man_analytics_tips(
+     '{"events_published":2,"events_upcoming":2,"registrations":0}'::jsonb)) t
+   where t ->> 'topic' = 'registrations'),
+  'Upcoming events with nobody going get a registrations tip with the count');
 
 -- ---------------------------------------------------------------------------
 -- Logos

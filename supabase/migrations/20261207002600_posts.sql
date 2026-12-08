@@ -12,7 +12,6 @@
 --     from Alumni / Active Alum accounts; school posts are visible to all.
 --   * Authors edit their own posts; authors, the organization's managers and
 --     moderators (posts.moderate) delete. Deletions by others are audited.
---   * Followers of the organization are notified of new organization posts.
 --   * Optional image (post-images bucket, private) and optional linked event
 --     (chosen when posting; it can be removed later but not swapped).
 -- =============================================================================
@@ -123,44 +122,6 @@ $$;
 create trigger posts_guard_write
   before insert or update on public.posts
   for each row execute function private.guard_post_write();
-
--- Followers hear about new organization posts.
-create or replace function private.notify_organization_post()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  r record;
-  v_org public.organizations;
-begin
-  if new.organization_id is null then
-    return null;
-  end if;
-  select * into v_org from public.organizations where id = new.organization_id;
-  if not found or v_org.status <> 'active' then
-    return null;
-  end if;
-  for r in
-    select f.user_id from public.organization_followers f
-    where f.organization_id = v_org.id
-      and f.user_id is distinct from new.author_id
-      and private.org_audience_allows(f.user_id, v_org.id)
-      and (new.audience = 'university' or private.user_sees_member_events(f.user_id, new.university_id))
-  loop
-    perform private.notify(r.user_id, 'organizations', v_org.name || ' posted',
-      left(new.body, 200),
-      jsonb_build_object('route', '/organizations/' || v_org.id::text, 'organization_id', v_org.id,
-                         'post_id', new.id));
-  end loop;
-  return null;
-end;
-$$;
-
-create trigger posts_notify_followers
-  after insert on public.posts
-  for each row execute function private.notify_organization_post();
 
 -- Moderation trail when someone other than the author removes a post.
 create or replace function private.audit_post_delete()
@@ -320,5 +281,4 @@ create policy "Members see images of posts they can see"
   );
 
 revoke all on function private.guard_post_write() from public;
-revoke all on function private.notify_organization_post() from public;
 revoke all on function private.audit_post_delete() from public;

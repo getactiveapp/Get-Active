@@ -9,8 +9,6 @@
 --   * public.organization_members: the owner plus officers who co-manage the
 --     profile. Officers must be Active Members (or admins) at the same
 --     university; only the owner (or an admin) adds or removes them.
---   * public.organization_followers: members follow organizations to get their
---     new events and posts (spec §32). Only counts are exposed, never lists.
 --   * Events can be hosted by an organization (events.organization_id). Only
 --     the organization's managers can do that; the organizer label is the
 --     organization's name, set by the database.
@@ -51,7 +49,6 @@ create table public.organizations (
   status           text not null default 'active' check (status in ('active', 'suspended')),
   suspended_reason text check (char_length(suspended_reason) <= 300),
   suspended_at     timestamptz,
-  follower_count   integer not null default 0 check (follower_count >= 0),
   created_at       timestamptz not null default now(),
   updated_at       timestamptz not null default now(),
   constraint organizations_suspension_consistency check (
@@ -83,15 +80,6 @@ create unique index organization_members_one_owner
   on public.organization_members (organization_id) where role = 'owner';
 create index organization_members_user_idx on public.organization_members (user_id);
 create index organization_members_added_by_idx on public.organization_members (added_by);
-
-create table public.organization_followers (
-  organization_id uuid not null references public.organizations (id) on delete cascade,
-  user_id         uuid not null references public.profiles (id) on delete cascade,
-  created_at      timestamptz not null default now(),
-  primary key (organization_id, user_id)
-);
-create index organization_followers_user_idx on public.organization_followers (user_id);
-create index organization_followers_recent_idx on public.organization_followers (organization_id, created_at desc);
 
 alter table public.events
   add column organization_id uuid references public.organizations (id) on delete set null;
@@ -140,7 +128,7 @@ as $$
 $$;
 
 -- Can the signed-in user see this organization? Active organizations at their
--- university, following the alumni audience rule; managers always can.
+-- university, under the alumni audience rule; managers always can.
 create or replace function private.can_view_org(p_org_id uuid)
 returns boolean
 language sql
@@ -155,22 +143,6 @@ as $$
             and private.has_permission('events.view', o.university_id)
             and (o.kind = 'university' or private.viewer_sees_member_events()))
            or private.can_manage_org(o.id))
-  );
-$$;
-
--- Same rule for a given user (used for follower notifications).
-create or replace function private.org_audience_allows(p_user_id uuid, p_org_id uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select exists (
-    select 1 from public.organizations o
-    where o.id = p_org_id
-      and o.status = 'active'
-      and (o.kind = 'university' or private.user_sees_member_events(p_user_id, o.university_id))
   );
 $$;
 
@@ -193,7 +165,6 @@ $$;
 revoke all on function private.can_manage_org(uuid) from public;
 revoke all on function private.is_org_owner(uuid) from public;
 revoke all on function private.can_view_org(uuid) from public;
-revoke all on function private.org_audience_allows(uuid, uuid) from public;
 revoke all on function private.user_has_role_permission(uuid, text, uuid) from public;
 grant execute on function private.can_manage_org(uuid) to authenticated;
 grant execute on function private.is_org_owner(uuid) to authenticated;
@@ -219,7 +190,6 @@ begin
 
   if tg_op = 'INSERT' then
     new.owner_id := auth.uid();
-    new.follower_count := 0;
     new.status := 'active';
     new.suspended_reason := null;
     new.suspended_at := null;
@@ -234,7 +204,6 @@ begin
     if new.owner_id is distinct from old.owner_id
        or new.university_id is distinct from old.university_id
        or new.kind is distinct from old.kind
-       or new.follower_count is distinct from old.follower_count
        or new.created_at is distinct from old.created_at then
       raise exception 'That organization field can''t be changed' using errcode = '42501';
     end if;
@@ -340,7 +309,7 @@ begin
            else format('%s is visible on campus again.', new.name) end,
       jsonb_build_object('route', '/organizations/' || new.id::text));
   elsif not v_member
-        and to_jsonb(new) - 'updated_at' - 'follower_count' is distinct from to_jsonb(old) - 'updated_at' - 'follower_count' then
+        and to_jsonb(new) - 'updated_at' is distinct from to_jsonb(old) - 'updated_at' then
     perform private.write_audit(new.university_id, 'organization.edited', 'organizations',
       new.id::text, jsonb_build_object('name', new.name, 'owner_id', new.owner_id));
   end if;
@@ -418,60 +387,13 @@ create trigger organization_members_guard_write
   before insert or update on public.organization_members
   for each row execute function private.guard_organization_member_change();
 
--- Follower counts (definer, so followers don't need write access to organizations).
-create or replace function private.maintain_follower_count()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  if tg_op = 'INSERT' then
-    update public.organizations set follower_count = follower_count + 1 where id = new.organization_id;
-  else
-    update public.organizations set follower_count = greatest(follower_count - 1, 0)
-    where id = old.organization_id;
-  end if;
-  return null;
-end;
-$$;
-
-create trigger organization_followers_count
-  after insert or delete on public.organization_followers
-  for each row execute function private.maintain_follower_count();
-
--- §44 rate limiting on follows (protects notification fan-out abuse).
-create or replace function private.guard_follow()
-returns trigger
-language plpgsql
-set search_path = ''
-as $$
-begin
-  if current_user in ('postgres', 'service_role', 'supabase_admin') then
-    return new;
-  end if;
-  new.created_at := now();
-  if (select count(*) from public.organization_followers
-      where user_id = auth.uid() and created_at > now() - interval '1 hour') >= 60 then
-    raise exception 'You''re following organizations too quickly. Try again later.' using errcode = '54000';
-  end if;
-  return new;
-end;
-$$;
-
-create trigger organization_followers_guard
-  before insert on public.organization_followers
-  for each row execute function private.guard_follow();
-
 -- -----------------------------------------------------------------------------
 -- Row Level Security
 -- -----------------------------------------------------------------------------
 alter table public.organizations enable row level security;
 alter table public.organization_members enable row level security;
-alter table public.organization_followers enable row level security;
 revoke all on public.organizations from anon;
 revoke all on public.organization_members from anon;
-revoke all on public.organization_followers from anon;
 
 create policy "Members see organizations they may see; managers see theirs"
   on public.organizations for select to authenticated
@@ -508,24 +430,6 @@ create policy "Owners remove officers; officers can leave"
   on public.organization_members for delete to authenticated
   using (role = 'officer'
          and (user_id = (select auth.uid()) or (select private.is_org_owner(organization_id))));
-
-create policy "Members see their own follows"
-  on public.organization_followers for select to authenticated
-  using (user_id = (select auth.uid()));
-
-create policy "Members follow organizations they can see"
-  on public.organization_followers for insert to authenticated
-  with check (
-    user_id = (select auth.uid())
-    and exists (select 1 from public.organizations o
-                where o.id = organization_id and o.status = 'active'
-                  and private.has_permission('events.view', o.university_id)
-                  and (o.kind = 'university' or private.viewer_sees_member_events()))
-  );
-
-create policy "Members unfollow"
-  on public.organization_followers for delete to authenticated
-  using (user_id = (select auth.uid()));
 
 -- -----------------------------------------------------------------------------
 -- RPCs
@@ -628,7 +532,6 @@ grant execute on function public.my_organizations() to authenticated;
 create or replace function public.search_organizations(
   p_query text default null,
   p_category text default null,
-  p_following boolean default false,
   p_limit integer default 20,
   p_offset integer default 0
 )
@@ -645,16 +548,13 @@ as $$
     and (coalesce(btrim(p_query), '') = ''
          or o.name ilike private.like_pattern(p_query)
          or o.description ilike private.like_pattern(p_query))
-    and (not coalesce(p_following, false)
-         or exists (select 1 from public.organization_followers f
-                    where f.organization_id = o.id and f.user_id = (select auth.uid())))
-  order by o.follower_count desc, o.name, o.id
+  order by o.name, o.id
   limit least(greatest(coalesce(p_limit, 20), 1), 50)
   offset greatest(coalesce(p_offset, 0), 0);
 $$;
 
-revoke all on function public.search_organizations(text, text, boolean, integer, integer) from public, anon;
-grant execute on function public.search_organizations(text, text, boolean, integer, integer) to authenticated;
+revoke all on function public.search_organizations(text, text, integer, integer) from public, anon;
+grant execute on function public.search_organizations(text, text, integer, integer) to authenticated;
 
 -- -----------------------------------------------------------------------------
 -- Events hosted by organizations: same rules as 1400 plus organization_id
@@ -780,45 +680,6 @@ begin
   return new;
 end;
 $$;
-
--- Followers hear about an organization's newly published events.
-create or replace function private.notify_organization_event()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  r record;
-  v_org public.organizations;
-begin
-  if new.organization_id is null or new.status <> 'published'
-     or (tg_op = 'UPDATE' and old.status <> 'draft') then
-    return null;
-  end if;
-  select * into v_org from public.organizations where id = new.organization_id;
-  if not found or v_org.status <> 'active' then
-    return null;
-  end if;
-  for r in
-    select f.user_id from public.organization_followers f
-    where f.organization_id = v_org.id
-      and f.user_id is distinct from new.created_by
-      and private.event_audience_allows(f.user_id, new.university_id, new.host_kind, new.created_by)
-      and private.org_audience_allows(f.user_id, v_org.id)
-  loop
-    perform private.notify(r.user_id, 'organizations', 'New from ' || v_org.name,
-      new.title || ' · ' || private.format_event_time(new.starts_at, new.university_id),
-      jsonb_build_object('route', '/events/' || new.id::text, 'event_id', new.id,
-                         'organization_id', v_org.id));
-  end loop;
-  return null;
-end;
-$$;
-
-create trigger events_notify_organization_followers
-  after insert or update of status on public.events
-  for each row execute function private.notify_organization_event();
 
 -- -----------------------------------------------------------------------------
 -- Approved Active Member application → first organization profile
@@ -1021,8 +882,7 @@ begin
              when 'entertainment_promoter' then 'Entertainment & promoters'
              when 'business_vendor' then 'Business & vendors'
              when 'campus_office' then 'Campus office'
-             else 'Organization' end
-             || ' · ' || o.follower_count || case when o.follower_count = 1 then ' follower' else ' followers' end,
+             else 'Organization' end,
            o.logo_path, 1, null::timestamptz, o.name
     from public.organizations o
     where o.university_id = v_university
@@ -1061,7 +921,4 @@ revoke all on function private.add_organization_owner() from public;
 revoke all on function private.audit_organization_change() from public;
 revoke all on function private.sync_organization_host_name() from public;
 revoke all on function private.guard_organization_member_change() from public;
-revoke all on function private.maintain_follower_count() from public;
-revoke all on function private.guard_follow() from public;
-revoke all on function private.notify_organization_event() from public;
 revoke all on function private.create_organization_from_application() from public;
