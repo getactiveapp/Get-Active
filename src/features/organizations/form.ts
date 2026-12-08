@@ -1,4 +1,4 @@
-import type { Organization, TablesInsert } from '@/types/database';
+import type { Organization, OrganizationContact, TablesInsert } from '@/types/database';
 
 import { isOrganizationCategory, type OrganizationCategory } from './categories';
 
@@ -28,15 +28,18 @@ export function emptyOrganizationForm(): OrganizationFormValues {
   };
 }
 
-export function organizationFormFrom(org: Organization): OrganizationFormValues {
+export function organizationFormFrom(
+  org: Organization,
+  contact?: OrganizationContact | null,
+): OrganizationFormValues {
   return {
     name: org.name,
     category: isOrganizationCategory(org.category) ? org.category : 'other',
     description: org.description,
-    contactEmail: org.contact_email ?? '',
-    contactPhone: org.contact_phone ?? '',
-    websiteUrl: org.website_url ?? '',
-    instagram: org.instagram_handle ?? '',
+    contactEmail: contact?.contact_email ?? '',
+    contactPhone: contact?.contact_phone ?? '',
+    websiteUrl: contact?.website_url ?? '',
+    instagram: contact?.instagram_handle ?? '',
   };
 }
 
@@ -74,26 +77,48 @@ export function validateOrganizationForm(v: OrganizationFormValues): Organizatio
 
 export type OrganizationFields = Pick<
   TablesInsert<'organizations'>,
-  | 'name'
-  | 'category'
-  | 'description'
-  | 'contact_email'
-  | 'contact_phone'
-  | 'website_url'
-  | 'instagram_handle'
+  'name' | 'category' | 'description'
+>;
+
+export type OrganizationContactFields = Pick<
+  TablesInsert<'organization_contacts'>,
+  'contact_email' | 'contact_phone' | 'website_url' | 'instagram_handle'
 >;
 
 export function organizationFields(v: OrganizationFormValues): OrganizationFields {
-  const blank = (s: string) => s.trim() || null;
   return {
     name: v.name.trim().replace(/\s+/g, ' '),
     category: v.category || 'other',
     description: v.description.trim(),
+  };
+}
+
+export function organizationContactFields(v: OrganizationFormValues): OrganizationContactFields {
+  const blank = (s: string) => s.trim() || null;
+  return {
     contact_email: blank(v.contactEmail),
     contact_phone: blank(v.contactPhone),
     website_url: blank(v.websiteUrl),
     instagram_handle: blank(v.instagram.replace(/^\s*@/, '')),
   };
+}
+
+export function hasContactDetails(c: OrganizationContactFields | OrganizationContact | null) {
+  return Boolean(c && (c.contact_email || c.contact_phone || c.website_url || c.instagram_handle));
+}
+
+/** True when the form's contact details differ from what's stored. */
+export function contactChanged(
+  next: OrganizationContactFields,
+  current: OrganizationContact | null,
+): boolean {
+  const norm = (v: string | null | undefined) => (v ?? '').trim().toLowerCase();
+  return (
+    norm(next.contact_email) !== norm(current?.contact_email) ||
+    norm(next.contact_phone) !== norm(current?.contact_phone) ||
+    norm(next.website_url) !== norm(current?.website_url) ||
+    norm(next.instagram_handle) !== norm(current?.instagram_handle)
+  );
 }
 
 export function instagramUrl(handle: string): string {

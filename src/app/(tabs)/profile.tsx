@@ -148,6 +148,13 @@ function ProfileDetails() {
           onPress={() => router.push('/review-applications')}
         />
       ) : null}
+      {perms.has('roles.manage') ? (
+        <Button
+          label="Review organization contacts"
+          variant="outline"
+          onPress={() => router.push('/review-organization-contacts')}
+        />
+      ) : null}
       <Button
         label="Change password"
         variant="ghost"

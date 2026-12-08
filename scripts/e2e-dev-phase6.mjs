@@ -103,8 +103,6 @@ const { data: promo, error: promoErr } = await mo.client
     name: '  E2E   Promoters ',
     category: 'entertainment_promoter',
     description: 'Parties and shows.',
-    contact_email: 'e2e-promo@example.com',
-    instagram_handle: 'e2epromo',
     kind: 'university',
     status: 'active',
   })
@@ -116,15 +114,125 @@ check(
   'the server sets name trimming and kind (client values ignored)',
   JSON.stringify([promo?.name, promo?.kind]),
 );
-const { error: dupErr } = await mo.client
+const { error: dupErr } = await dean.client
   .from('organizations')
-  .insert({ university_id: uni, owner_id: mo.user.id, name: 'e2e promoters', category: 'other' });
+  .insert({ university_id: uni, owner_id: dean.user.id, name: 'e2e promoters', category: 'other' });
 check(dupErr?.code === '23505', 'organization names are unique per campus', dupErr?.message);
-const { error: badUrl } = await mo.client
+const { error: secondOrg } = await mo.client
   .from('organizations')
+  .insert({ university_id: uni, owner_id: mo.user.id, name: 'E2E Second Org', category: 'other' });
+check(
+  !!secondOrg && /own up to 1 organization/.test(secondOrg.message),
+  'an Active Member can own only 1 organization',
+  secondOrg?.message,
+);
+
+// --- Contact details need University Admin approval ---------------------------------------
+const { data: contact, error: contactErr } = await mo.client
+  .from('organization_contacts')
+  .insert({
+    organization_id: promo.id,
+    university_id: uni,
+    contact_email: 'e2e-promo@example.com',
+    instagram_handle: 'e2epromo',
+  })
+  .select()
+  .single();
+check(
+  !contactErr && contact?.status === 'pending',
+  'contact details start pending approval',
+  contactErr?.message ?? contact?.status,
+);
+const { error: badUrl } = await mo.client
+  .from('organization_contacts')
   .update({ website_url: 'http://insecure.example.com' })
-  .eq('id', promo.id);
+  .eq('organization_id', promo.id);
 check(!!badUrl, 'website links must be https', badUrl?.message);
+const { data: anaContact } = await ana.client
+  .from('organization_contacts')
+  .select('organization_id')
+  .eq('organization_id', promo.id);
+check((anaContact ?? []).length === 0, 'pending contact details are hidden from other members');
+await mo.client
+  .from('organization_contacts')
+  .update({ status: 'approved' })
+  .eq('organization_id', promo.id);
+const { data: stillPending } = await mo.client
+  .from('organization_contacts')
+  .select('status')
+  .eq('organization_id', promo.id)
+  .single();
+check(
+  stillPending?.status === 'pending',
+  'managers cannot approve their own contact details',
+  stillPending?.status,
+);
+const { error: anaReview } = await ana.client.rpc('review_organization_contact', {
+  p_organization_id: promo.id,
+  p_approve: true,
+});
+check(!!anaReview, 'only University Admins review contact details', anaReview?.message);
+const { data: pendingList } = await dean.client.rpc('list_pending_organization_contacts');
+check(
+  (pendingList ?? []).some((c) => c.organization_id === promo.id),
+  'admins see pending contact details in the review list',
+);
+const { error: approveErr } = await dean.client.rpc('review_organization_contact', {
+  p_organization_id: promo.id,
+  p_approve: true,
+  p_reason: 'E2E ok',
+});
+const { data: anaApproved } = await ana.client
+  .from('organization_contacts')
+  .select('status')
+  .eq('organization_id', promo.id);
+check(
+  !approveErr && anaApproved?.length === 1 && anaApproved[0].status === 'approved',
+  'an admin approves contact details and they become public',
+  approveErr?.message,
+);
+const { data: moDecision } = await mo.client
+  .from('notifications')
+  .select('title')
+  .eq('title', 'Contact details approved');
+check(moDecision?.length === 1, 'the owner is told about the contact decision');
+await mo.client
+  .from('organization_contacts')
+  .update({ contact_phone: '937-555-0100' })
+  .eq('organization_id', promo.id);
+const { data: backPending } = await mo.client
+  .from('organization_contacts')
+  .select('status')
+  .eq('organization_id', promo.id)
+  .single();
+const { data: anaAfterEdit } = await ana.client
+  .from('organization_contacts')
+  .select('organization_id')
+  .eq('organization_id', promo.id);
+check(
+  backPending?.status === 'pending' && (anaAfterEdit ?? []).length === 0,
+  'editing approved contact details sends them back to pending (hidden again)',
+  backPending?.status,
+);
+const { error: rejectNoReason } = await dean.client.rpc('review_organization_contact', {
+  p_organization_id: promo.id,
+  p_approve: false,
+});
+check(!!rejectNoReason, 'rejecting contact details needs a reason', rejectNoReason?.message);
+const { error: rejectErr } = await dean.client.rpc('review_organization_contact', {
+  p_organization_id: promo.id,
+  p_approve: false,
+  p_reason: 'E2E: use the campus email',
+});
+const { data: moRejected } = await mo.client
+  .from('notifications')
+  .select('body')
+  .eq('title', 'Contact details not approved');
+check(
+  !rejectErr && (moRejected ?? []).some((n) => n.body.includes('E2E: use the campus email')),
+  'an admin rejects with a reason and the owner is told',
+  rejectErr?.message,
+);
 const { error: moSuspends } = await mo.client
   .from('organizations')
   .update({ status: 'suspended', suspended_reason: 'nope' })
@@ -158,7 +266,7 @@ const { error: anaOfficer } = await mo.client.rpc('add_organization_officer', {
   p_organization_id: promo.id,
   p_username: 'e2e_ana',
 });
-check(!!anaOfficer, 'only Active Members can be officers', anaOfficer?.message);
+check(!!anaOfficer, 'students cannot be officers', anaOfficer?.message);
 const { error: benAddsSelf } = await ben.client.rpc('add_organization_officer', {
   p_organization_id: promo.id,
   p_username: 'e2e_ben',
@@ -179,6 +287,23 @@ const { data: officers } = await ana.client.rpc('organization_officers', {
 check(
   officers?.length === 2 && officers.some((o) => o.role === 'officer' && o.username === 'e2e_ben'),
   'members see the owner and officers',
+);
+const { error: fayOfficer } = await mo.client.rpc('add_organization_officer', {
+  p_organization_id: promo.id,
+  p_username: 'e2e_fay',
+});
+check(!fayOfficer, 'the owner adds Faculty as an officer (Advisor)', fayOfficer?.message);
+const { error: alOfficer } = await mo.client.rpc('add_organization_officer', {
+  p_organization_id: promo.id,
+  p_username: 'e2e_al',
+});
+check(!!alOfficer, 'alumni cannot be officers', alOfficer?.message);
+const { data: advisorList } = await ana.client.rpc('organization_officers', {
+  p_organization_id: promo.id,
+});
+check(
+  (advisorList ?? []).some((o) => o.username === 'e2e_fay' && o.account_type === 'faculty'),
+  'the officer list shows the Faculty advisor’s account type',
 );
 const { error: forgedMember } = await ben.client
   .from('organization_members')
@@ -210,10 +335,10 @@ check(
 );
 
 // --- Organization events ----------------------------------------------------------------
-const { error: fayHijack } = await fay.client
+const { error: anaHijack } = await ana.client
   .from('events')
-  .insert(eventRow(fay, 'E2E Not Theirs', { organization_id: promo.id }));
-check(!!fayHijack, 'only managers can host events for an organization', fayHijack?.message);
+  .insert(eventRow(ana, 'E2E Not Theirs', { organization_id: promo.id }));
+check(!!anaHijack, 'only managers can host events for an organization', anaHijack?.message);
 const { data: orgEvent, error: orgEventErr } = await ben.client
   .from('events')
   .insert(eventRow(ben, 'E2E Promo Night', { organization_id: promo.id }))
@@ -238,6 +363,36 @@ check(!lifeEventErr, 'a University Admin hosts as the school organization', life
 const { data: alSeesOrgEvent } = await al.client.from('events').select('id').eq('id', orgEvent.id);
 check(alSeesOrgEvent?.length === 0, 'alumni still don’t see Active Member events');
 
+// --- Officers moderate the organization's events ------------------------------------------
+await ana.client
+  .from('event_registrations')
+  .insert({ event_id: orgEvent.id, user_id: ana.user.id, university_id: uni });
+const { data: fayEditOrgEvent } = await fay.client
+  .from('events')
+  .update({ location_name: 'E2E Advisor Edit' })
+  .eq('id', orgEvent.id)
+  .select();
+check(
+  fayEditOrgEvent?.length === 1,
+  'a Faculty officer can edit an organization event created by another officer',
+);
+const { data: fayGoing } = await fay.client
+  .from('event_registrations')
+  .select('user_id')
+  .eq('event_id', orgEvent.id);
+check(
+  (fayGoing ?? []).length >= 1,
+  'a Faculty officer sees the going list of the organization’s events',
+);
+const { data: anaEditOrgEvent } = await ana.client
+  .from('events')
+  .update({ location_name: 'E2E Hijack' })
+  .eq('id', orgEvent.id)
+  .select();
+check(
+  (anaEditOrgEvent ?? []).length === 0,
+  'students outside the organization cannot edit its events',
+);
 // --- Posts --------------------------------------------------------------------------------
 const { error: anaPost } = await ana.client
   .from('posts')
@@ -316,9 +471,6 @@ const { data: anaDeletes } = await ana.client.from('posts').delete().eq('id', po
 check((anaDeletes ?? []).length === 0, 'other members cannot delete posts');
 
 // --- Analytics --------------------------------------------------------------------------------
-await ana.client
-  .from('event_registrations')
-  .insert({ event_id: orgEvent.id, user_id: ana.user.id, university_id: uni });
 const { data: stats, error: statsErr } = await mo.client.rpc('organization_analytics', {
   p_organization_id: promo.id,
 });

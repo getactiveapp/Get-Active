@@ -38,7 +38,14 @@ export default function NewOrganizationScreen() {
     setSaving(true);
     setError(null);
     try {
-      const { org, logoError } = await saveOrganization({ ...s, owner });
+      const { org, logoError, contactError } = await saveOrganization({ ...s, owner });
+      if (contactError) {
+        logger.warn('Saving contact details failed', contactError);
+        Alert.alert(
+          'Organization created',
+          'The contact details didn’t save. You can add them from Edit.',
+        );
+      }
       if (logoError) {
         logger.warn('Organization logo upload failed', logoError);
         Alert.alert('Organization created', 'The logo didn’t upload. You can add it from Edit.');

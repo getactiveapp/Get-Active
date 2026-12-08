@@ -2,10 +2,17 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 import { signedUrl } from '@/lib/signed-url';
 import { supabase } from '@/lib/supabase';
-import type { Event, Organization, OrganizationOfficer } from '@/types/database';
+import type {
+  Database,
+  Event,
+  Organization,
+  OrganizationContact,
+  OrganizationOfficer,
+} from '@/types/database';
+
+import { hasContactDetails, type OrganizationContactFields, OrganizationFields } from './form';
 
 import { parseAnalytics, type CreatorAnalytics } from './analytics';
-import type { OrganizationFields } from './form';
 
 export const ORGANIZATIONS_PAGE_SIZE = 20;
 export const ORGANIZATION_LOGO_BUCKET = 'organization-logos';
@@ -251,4 +258,84 @@ export async function listMemberOrganizations(userId: string): Promise<Organizat
     .limit(20);
   if (error) throw error;
   return data.flatMap((row) => (row.organization ? [row.organization] : []));
+}
+
+// -----------------------------------------------------------------------------
+// Contact details (migration 2800): stored separately so unapproved details are
+// only readable by the organization's managers and University Admins (RLS).
+// -----------------------------------------------------------------------------
+export async function getOrganizationContact(orgId: string): Promise<OrganizationContact | null> {
+  const { data, error } = await client()
+    .from('organization_contacts')
+    .select('*')
+    .eq('organization_id', orgId)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * Saves contact details. The database sets them to pending for admin review
+ * whenever they change. Clearing every field removes the contact details.
+ */
+export async function saveOrganizationContact(
+  orgId: string,
+  fields: OrganizationContactFields,
+): Promise<void> {
+  const c = client();
+  if (!hasContactDetails(fields)) {
+    const { error } = await c.from('organization_contacts').delete().eq('organization_id', orgId);
+    if (error) throw error;
+    return;
+  }
+  const { error } = await c
+    .from('organization_contacts')
+    .upsert({ ...fields, organization_id: orgId }, { onConflict: 'organization_id' });
+  if (error) throw error;
+}
+
+/** University Admins only (checked by the database). Rejection needs a reason. */
+export async function reviewOrganizationContact(
+  orgId: string,
+  approve: boolean,
+  reason: string,
+): Promise<void> {
+  const { error } = await client().rpc('review_organization_contact', {
+    p_organization_id: orgId,
+    p_approve: approve,
+    p_reason: reason.trim() || undefined,
+  });
+  if (error) throw error;
+}
+
+export type PendingOrganizationContact =
+  Database['public']['Functions']['list_pending_organization_contacts']['Returns'][number];
+
+/** University Admins: contact details waiting for review. */
+export async function listPendingOrganizationContacts(): Promise<PendingOrganizationContact[]> {
+  const { data, error } = await client().rpc('list_pending_organization_contacts');
+  if (error) throw error;
+  return data;
+}
+
+export interface OrganizationLimits {
+  maxOrganizations: number;
+  maxOfficers: number;
+}
+
+/** Officer limit (besides the owner) for one organization, based on its owner's limit. */
+export async function organizationOfficerLimit(orgId: string): Promise<number> {
+  const { data, error } = await client().rpc('organization_officer_limit', {
+    p_organization_id: orgId,
+  });
+  if (error) throw error;
+  return data ?? 5;
+}
+
+/** Limits that apply to the signed-in user (university default or personal override). */
+export async function myOrganizationLimits(): Promise<OrganizationLimits> {
+  const { data, error } = await client().rpc('my_organization_limits');
+  if (error) throw error;
+  const row = data?.[0];
+  return { maxOrganizations: row?.max_organizations ?? 1, maxOfficers: row?.max_officers ?? 5 };
 }

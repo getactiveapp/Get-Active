@@ -67,3 +67,22 @@ DEV only (vewkyqyamwawyxflxiln). Never PROD.
   DEV e2e 64/64.
 - Screenshots retaken: 01 directory, 02 profile posts, 04 new post, 05 analytics (HYPE MAN tips),
   06 Hosted by; new 08 Home with an organization event.
+
+## Jalen's answers to the remaining Phase 6 questions (2026-12-08, ~12:00 PM ET) [pt30u]
+
+New additive migration `20261207002800_organization_contact_review_limits_officers.sql`
+(applied to DEV only; `2400`–`2700` unchanged; PROD untouched).
+
+1. **Contact approval**: contact details moved to `organization_contacts` (own RLS). New or
+   edited details are pending; only managers and admins see them until a University Admin
+   approves (`review_organization_contact`, rejection needs a reason; queue
+   `list_pending_organization_contacts` / "Review organization contacts" screen). Edits to
+   approved details go back to pending. Audited; the owner is notified of the decision.
+2. **Officers moderate the organization's events**: officers can edit or cancel any event
+   hosted by their organization and see its going list and attendance (events, registrations,
+   geofences, attendance and storage policies).
+3. **Limits**: 1 organization per Active Member, up to 5 officers besides the owner.
+   `university_organization_limits` (per university) and `organization_limit_overrides`
+   (per person, for a future paid tier; no subscription built). School organizations exempt.
+4. **Advisors**: Faculty and Staff can be officers (labelled "Advisor"), like Active Members.
+   Students without Active Member status and Alumni can't.

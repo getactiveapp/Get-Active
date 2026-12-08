@@ -9,11 +9,15 @@ import {
   instagramUrl,
   isOrganizationCategory,
   organizationCategoryLabel,
+  contactChanged,
+  officerRoleLabel,
+  organizationContactFields,
   organizationFields,
   parseAnalytics,
   showUpRate,
   validateOrganizationForm,
 } from '@/features/organizations';
+import type { OrganizationContact } from '@/types/database';
 
 const valid = {
   ...emptyOrganizationForm(),
@@ -24,10 +28,12 @@ const valid = {
 describe('organization form', () => {
   it('accepts a minimal organization and normalises fields', () => {
     expect(validateOrganizationForm(valid)).toEqual({});
-    expect(organizationFields({ ...valid, instagram: ' @robo.club' })).toEqual({
+    expect(organizationFields(valid)).toEqual({
       name: 'Robotics Club',
       category: 'student_organization',
       description: '',
+    });
+    expect(organizationContactFields({ ...valid, instagram: ' @robo.club' })).toEqual({
       contact_email: null,
       contact_phone: null,
       website_url: null,
@@ -132,5 +138,59 @@ describe('creator analytics', () => {
     expect(showUpRate(2, 5)).toBe(100);
     expect(formatRate(null)).toBe('—');
     expect(formatRate(75)).toBe('75%');
+  });
+});
+
+describe('contact approval and officer labels (migration 2800)', () => {
+  it('detects changed contact details, ignoring case and spaces', () => {
+    const stored = {
+      contact_email: 'club@example.com',
+      contact_phone: null,
+      website_url: null,
+      instagram_handle: 'club',
+    } as unknown as OrganizationContact;
+    expect(
+      contactChanged(
+        {
+          contact_email: ' CLUB@example.com ',
+          contact_phone: null,
+          website_url: null,
+          instagram_handle: 'club',
+        },
+        stored,
+      ),
+    ).toBe(false);
+    expect(
+      contactChanged(
+        {
+          contact_email: 'new@example.com',
+          contact_phone: null,
+          website_url: null,
+          instagram_handle: 'club',
+        },
+        stored,
+      ),
+    ).toBe(true);
+    expect(contactChanged(organizationContactFields(emptyOrganizationForm()), null)).toBe(false);
+  });
+
+  it('labels Faculty and Staff officers as Advisors', () => {
+    expect(officerRoleLabel('owner', 'faculty')).toBe('Owner');
+    expect(officerRoleLabel('officer', 'active_member')).toBe('Officer');
+    expect(officerRoleLabel('officer', 'faculty')).toBe('Advisor');
+    expect(officerRoleLabel('officer', 'staff')).toBe('Advisor');
+  });
+
+  it('stores the organization limits as configurable values with defaults 1 and 5', () => {
+    const sql = readFileSync(
+      join(
+        __dirname,
+        '../../../../supabase/migrations/20261207002800_organization_contact_review_limits_officers.sql',
+      ),
+      'utf8',
+    );
+    expect(sql).toMatch(/max_organizations_per_active_member integer not null default 1/);
+    expect(sql).toMatch(/max_officers_per_organization integer not null default 5/);
+    expect(sql).toMatch(/create table public.organization_limit_overrides/);
   });
 });

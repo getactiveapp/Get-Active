@@ -10,48 +10,49 @@ below is enforced in Postgres (RLS, guard triggers and checked RPCs), not just i
 
 ## What you can do
 
-| Who                                        | Can                                                                                                                                                               |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Everyone verified                          | Browse and search organizations (by name, category), open profiles, see their events and posts. Organizations also show in campus Search.                         |
-| Active Member (`organizations.manage_own`) | Create up to 5 organizations, edit the profile and logo, add officers, host events as the organization, post as it, see its analytics, delete it.                 |
-| Officer (an Active Member the owner adds)  | Edit the profile and logo, host events and post as the organization, remove its posts, see analytics, step down.                                                  |
-| Faculty, Staff, Active Alum                | Personal posts (on their profile), analytics for their own events (`analytics.view_own_events`).                                                                  |
-| University Admin                           | Everything an owner can do on any organization at their school, plus suspend (with a reason) and restore. Organizations they create are **school organizations**. |
-| Alumni                                     | Only school organizations, their events and posts, and school posts (same rule as events).                                                                        |
+| Who                                                      | Can                                                                                                                                                                                                                                                                                                                            |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Everyone verified                                        | Browse and search organizations (by name, category), open profiles, see their events and posts. Organizations also show in campus Search.                                                                                                                                                                                      |
+| Active Member (`organizations.manage_own`)               | Create 1 organization (configurable), edit the profile and logo, add officers, host events as the organization, post as it, see its analytics, delete it.                                                                                                                                                                      |
+| Officer (Active Member, Faculty or Staff the owner adds) | Edit the profile and logo, host events and post as the organization, remove its posts, see analytics, step down. **Moderate all of the organization's events**: edit or cancel any event hosted by the organization, and see its host lists (going list) and attendance. Faculty and Staff officers are shown as **Advisors**. |
+| Faculty, Staff, Active Alum                              | Personal posts (on their profile), analytics for their own events (`analytics.view_own_events`).                                                                                                                                                                                                                               |
+| University Admin                                         | Everything an owner can do on any organization at their school, plus suspend (with a reason) and restore, and approve or reject organization contact details. Organizations they create are **school organizations**, which are exempt from the limits.                                                                        |
+| Alumni                                                   | Only school organizations, their events and posts, and school posts (same rule as events).                                                                                                                                                                                                                                     |
 
 ## Screens
 
-| Route                                                         | What it does                                                                                                                                                                                                                           |
-| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `organizations` (Events tab → Organizations, Profile, Search) | Directory: search, All / You manage, category chips, 20 per page, Create organization (if allowed).                                                                                                                                    |
-| `organizations/new`                                           | Name, category, about, logo, contact (email, phone, https website, Instagram), all checked before saving and again by the database.                                                                                                    |
-| `organizations/[id]`                                          | Logo, category, about, contact, officers, upcoming and recent events, posts (newest first, "Older posts"). Managers get a Manage card; University Admins get suspend / restore with a reason.                                          |
-| `organizations/[id]/edit`                                     | Edit profile and logo.                                                                                                                                                                                                                 |
-| `organizations/[id]/officers`                                 | Owner adds officers by @username and removes them. Officers can step down.                                                                                                                                                             |
-| `organizations/[id]/analytics`                                | Events published, upcoming, past, cancelled; registrations; verified check-ins and show-up rate for past events; pending manual check-ins; posts; per-event breakdown. Counts only. Below the numbers, **HYPE MAN tips** for the host. |
-| `analytics` (Profile → Event analytics)                       | The same numbers for events you created yourself.                                                                                                                                                                                      |
-| `posts/new`                                                   | Post as yourself or an organization you manage; up to 2000 characters, an optional photo and an optional link to one of its upcoming events.                                                                                           |
-| `posts/[id]/edit`                                             | Edit text, change or remove the photo, remove the event link.                                                                                                                                                                          |
-| `events/new`                                                  | New **Hosted by** choice for organization managers: yourself or one of your organizations (Active Members default to their organization).                                                                                              |
-| `events/[id]`                                                 | The organizer row links to the organization.                                                                                                                                                                                           |
-| `members/[id]`                                                | Shows the organizations someone runs and their personal posts.                                                                                                                                                                         |
+| Route                                                                   | What it does                                                                                                                                                                                                                                                                                                                                            |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `organizations` (Events tab → Organizations, Profile, Search)           | Directory: search, All / You manage, category chips, 20 per page, Create organization (if allowed).                                                                                                                                                                                                                                                     |
+| `organizations/new`                                                     | Name, category, about, logo, contact (email, phone, https website, Instagram), all checked before saving and again by the database.                                                                                                                                                                                                                     |
+| `organizations/[id]`                                                    | Logo, category, about, contact (with a **Pending approval** / **Not approved** state for managers), officers (Advisors labelled), upcoming and recent events, posts (newest first, "Older posts"). Managers get a Manage card; University Admins get suspend / restore with a reason and, when contact details are pending, an approve / reject review. |
+| `review-organization-contacts` (Profile → Review organization contacts) | University Admins: queue of organizations whose contact details are waiting for review, with Approve and Reject (reason required).                                                                                                                                                                                                                      |
+| `organizations/[id]/edit`                                               | Edit profile and logo.                                                                                                                                                                                                                                                                                                                                  |
+| `organizations/[id]/officers`                                           | Owner adds officers by @username (Active Members, Faculty or Staff) and removes them. Officers can step down. Says how many officers are allowed (the owner's effective limit).                                                                                                                                                                         |
+| `organizations/[id]/analytics`                                          | Events published, upcoming, past, cancelled; registrations; verified check-ins and show-up rate for past events; pending manual check-ins; posts; per-event breakdown. Counts only. Below the numbers, **HYPE MAN tips** for the host.                                                                                                                  |
+| `analytics` (Profile → Event analytics)                                 | The same numbers for events you created yourself.                                                                                                                                                                                                                                                                                                       |
+| `posts/new`                                                             | Post as yourself or an organization you manage; up to 2000 characters, an optional photo and an optional link to one of its upcoming events.                                                                                                                                                                                                            |
+| `posts/[id]/edit`                                                       | Edit text, change or remove the photo, remove the event link.                                                                                                                                                                                                                                                                                           |
+| `events/new`                                                            | New **Hosted by** choice for organization managers: yourself or one of your organizations (Active Members default to their organization).                                                                                                                                                                                                               |
+| `events/[id]`                                                           | The organizer row links to the organization.                                                                                                                                                                                                                                                                                                            |
+| `members/[id]`                                                          | Shows the organizations someone runs and their personal posts.                                                                                                                                                                                                                                                                                          |
 
-## Rules (migrations `2400` to `2700`)
+## Rules (migrations `2400` to `2800`)
 
 ### Organizations (`2500`)
 
 - `organizations`: one university, one owner, name 2-80 characters and unique per campus
-  (case and spaces ignored), a fixed category list, about (≤ 2000), optional logo, email,
-  phone, https website and Instagram handle.
+  (case and spaces ignored), a fixed category list, about (≤ 2000), optional logo. Contact
+  details live in `organization_contacts` (see "Contact approval" below).
 - The database sets the owner, the kind (`university` when a University Admin creates it,
   `member` otherwise) and the status. The owner, university and kind can never be changed by
   a client.
 - **An approved Active Member application creates the organization** from the application's
   name, category (mapped to the list) and description. Existing approved members were
   backfilled.
-- Up to 5 organizations per owner, 10 officers per organization.
+- 1 organization per Active Member, up to 5 officers besides the owner; configurable (see "Limits" below).
 - **Officers** can only be added through `add_organization_officer` by the owner (or a
-  University Admin), and must be verified Active Members at the same school. Direct inserts
+  University Admin), and must be verified Active Members, Faculty or Staff at the same school. Direct inserts
   are blocked. Officers can step down; the owner row can't be removed.
 - **Visibility**: active organizations at your school; alumni see only school
   organizations. Suspended organizations are visible only to their managers and admins.
@@ -114,17 +115,67 @@ get them. Each tip quotes the numbers it is based on:
 When Phase 8 adds a real AI service, it can replace this function; the app just displays
 the returned tips.
 
-## Defaults chosen (please confirm)
+### Contact approval, limits and officers (`2800`, Jalen 2026-12-08)
+
+New additive migration (the earlier Phase 6 migrations `2400`–`2700` are unchanged).
+
+**Contact approval.** Contact details (email, phone, https website, Instagram) moved from
+`organizations` to `public.organization_contacts`, because RLS is row-level: columns on the
+`organizations` row would be readable by anyone who can see the organization. Each row has a
+`status` of `pending`, `approved` or `rejected`, who submitted it and who reviewed it.
+
+- New or edited details are always `pending`. Clients can't set `approved`; only
+  `review_organization_contact(org, approve, reason)` (University Admins) can. Rejecting
+  needs a reason. Any edit to approved details, by a manager or an admin, goes back to pending.
+- Read rule: approved details are visible to anyone who can see the organization; pending or
+  rejected details only to the organization's managers (owner, officers) and admins. The
+  profile shows managers a "Pending approval" or "Not approved" badge with an explanation.
+- Admins review from the organization's page or the **Review organization contacts** queue
+  (`list_pending_organization_contacts()`).
+- Audit: `organization.contact_submitted`, `organization.contact_removed`,
+  `organization.contact_approved`, `organization.contact_rejected`.
+- The owner is notified of the decision ("Contact details approved" / "Contact details not
+  approved" with the reason) and the notification opens the organization.
+- Existing contact details were copied over as pending, so they need approval before they
+  are public again.
+
+**Limits.** `university_organization_limits` holds `max_organizations_per_active_member`
+(default 1) and `max_officers_per_organization` (default 5) per university; new universities
+get a row automatically. `organization_limit_overrides` holds optional per-person values for
+a future paid Active Member tier. Only University Admins change either. The effective limit
+is the person's override, else the university's value, else 1 / 5
+(`private.organization_limits`; the app reads `my_organization_limits()` and
+`organization_officer_limit(org)`). School organizations (created by a University Admin) are
+exempt from both limits. No subscription is built.
+
+**Officers and advisors.** `private.is_eligible_org_officer`: Active Members, Faculty and
+Staff (and University Admins) at the same school can be officers. Students without Active
+Member status and Alumni can't. Faculty and Staff officers are labelled **Advisor** in the
+app (`officerRoleLabel`). The officer list RPC returns `account_type` for that.
+
+**Officers moderate the organization's events.** Event policies (see drafts, edit, delete
+drafts), registrations (the going list), geofences (check-in area) and attendance (with
+`attendance.view_own_events`), plus event storage folders, now also allow a manager of the
+event's organization (`private.is_org_event_manager`). So officers can edit or cancel any
+event hosted by their organization, not only their own, and see its host lists and
+attendance. Enforced in the database; the app shows the manage / attendance controls to
+officers of the event's organization.
+
+## Decisions (confirmed by Jalen, 2026-12-08)
 
 1. Organizations are created by Active Members and University Admins only; one is created
-   automatically on approval. Up to 5 per owner.
-2. Officers must be approved Active Members, added by the owner by @username; up to 10.
-3. Contact details are self-published (format-checked) with no pre-approval; admins can edit
-   or suspend, and that is audited.
+   automatically on approval.
+   **Limits**: 1 organization per Active Member and up to 5 officers besides the owner, stored
+   as per-university settings (`university_organization_limits`) with optional per-person
+   overrides (`organization_limit_overrides`) so a future paid Active Member tier can raise
+   them. No subscription is built.
+2. Officers must be Active Members, Faculty or Staff, added by the owner by @username. Faculty
+   and Staff officers are shown as Advisors.
+3. Contact details need University Admin approval before they're public (migration `2800`).
 4. Alumni only see school organizations (created by a University Admin) and school posts,
    matching the Phase 4 event rule.
-5. Officers host and post as the organization, but each event is still managed by its
-   creator (and admins); officers can't edit each other's events.
+5. Officers moderate all of the organization's events: they can edit or cancel any event
+   hosted by it and see its host lists and attendance (migration `2800`).
 6. Faculty, Staff and Active Alum posts appear on their profile for now; the campus feed,
    likes, comments, shares and reports are Phase 7.
 7. Deleting an organization deletes its posts but keeps its events (with the organizer name).
@@ -143,10 +194,10 @@ the returned tips.
 
 ## Open questions
 
-- Should admins approve contact details (email, phone, links) before they're public?
-- Should officers be able to edit and cancel any of the organization's events, not only their own?
-- Are 5 organizations per Active Member and 10 officers per organization the right limits?
-- Should Faculty or Staff be able to be officers of a student organization (e.g. an advisor)?
+None open. Jalen answered the four remaining questions on 2026-12-08 (see "Decisions"):
+contact details need admin approval; officers moderate all of the organization's events; 1
+organization per Active Member with up to 5 officers, stored as configurable limits for a
+possible future paid tier (not built); Faculty and Staff can be officers as Advisors.
 
 ## Testing
 

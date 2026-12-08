@@ -4,6 +4,7 @@ import { useState, type ComponentProps } from 'react';
 import { Alert, Linking, Pressable, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
+import { ContactReview } from '@/components/contact-review';
 import { EventCard } from '@/components/event-card';
 import { LinkedText } from '@/components/linked-text';
 import { OrgLogo } from '@/components/org-logo';
@@ -25,10 +26,12 @@ import { eventPhase, useCampus } from '@/features/events';
 import {
   deleteOrganization,
   getOrganization,
+  getOrganizationContact,
   instagramUrl,
   listOfficers,
   listOrganizationEvents,
   myOrganizations,
+  officerRoleLabel,
   organizationCategoryLabel,
   removeOfficer,
   setOrganizationSuspended,
@@ -44,13 +47,14 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 async function load(id: string) {
   const org = await getOrganization(id);
   if (!org) return null;
-  const [officers, events, posts, mine] = await Promise.all([
+  const [officers, events, posts, mine, contact] = await Promise.all([
     listOfficers(id),
     listOrganizationEvents(id),
     listPosts({ organizationId: id }),
     myOrganizations(),
+    getOrganizationContact(id),
   ]);
-  return { org, officers, events, posts, managing: mine.some((o) => o.id === id) };
+  return { org, officers, events, posts, contact, managing: mine.some((o) => o.id === id) };
 }
 
 function ContactRow({ icon, label, url }: { icon: IconName; label: string; url: string }) {
@@ -123,7 +127,7 @@ export default function OrganizationScreen() {
       />
     );
   }
-  const { org, officers, events, posts, managing } = result.data;
+  const { org, officers, events, posts, contact, managing } = result.data;
   const isAdmin = permissions.has('roles.manage');
   const isOwner = org.owner_id === userId || isAdmin;
   const canManage = managing || isAdmin;
@@ -339,6 +343,16 @@ export default function OrganizationScreen() {
               Suspending hides the organization from campus and stops new posts and events. It’s
               recorded in the audit log.
             </Text>
+            {contact && contact.status === 'pending' ? (
+              <View style={{ gap: spacing.sm }}>
+                <Text variant="bodyStrong">Contact details waiting for review</Text>
+                <ContactReview
+                  organizationId={org.id}
+                  contact={contact}
+                  onReviewed={result.reload}
+                />
+              </View>
+            ) : null}
           </View>
         </Card>
       ) : null}
@@ -350,35 +364,48 @@ export default function OrganizationScreen() {
         </View>
       ) : null}
 
-      {org.contact_email || org.contact_phone || org.website_url || org.instagram_handle ? (
+      {contact ? (
         <View style={{ gap: spacing.xxs }}>
-          <Text variant="subheading">Contact</Text>
-          {org.contact_email ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <Text variant="subheading">Contact</Text>
+            {contact.status === 'pending' ? <Badge label="Pending approval" tone="orange" /> : null}
+            {contact.status === 'rejected' ? <Badge label="Not approved" tone="orange" /> : null}
+          </View>
+          {contact.status !== 'approved' ? (
+            <Text variant="caption" color="textMuted">
+              {contact.status === 'pending'
+                ? 'Waiting for a University Admin to approve these contact details. Only the organization’s managers and admins can see them until then.'
+                : `A University Admin didn’t approve these contact details${
+                    contact.review_reason ? `: ${contact.review_reason}` : '.'
+                  } Only the organization’s managers and admins can see them. Edit them to send them for review again.`}
+            </Text>
+          ) : null}
+          {contact.contact_email ? (
             <ContactRow
               icon="mail-outline"
-              label={org.contact_email}
-              url={`mailto:${org.contact_email}`}
+              label={contact.contact_email}
+              url={`mailto:${contact.contact_email}`}
             />
           ) : null}
-          {org.contact_phone ? (
+          {contact.contact_phone ? (
             <ContactRow
               icon="call-outline"
-              label={org.contact_phone}
-              url={`tel:${org.contact_phone.replace(/[^0-9+]/g, '')}`}
+              label={contact.contact_phone}
+              url={`tel:${contact.contact_phone.replace(/[^0-9+]/g, '')}`}
             />
           ) : null}
-          {org.website_url ? (
+          {contact.website_url ? (
             <ContactRow
               icon="globe-outline"
-              label={org.website_url.replace(/^https:\/\//, '')}
-              url={org.website_url}
+              label={contact.website_url.replace(/^https:\/\//, '')}
+              url={contact.website_url}
             />
           ) : null}
-          {org.instagram_handle ? (
+          {contact.instagram_handle ? (
             <ContactRow
               icon="logo-instagram"
-              label={`@${org.instagram_handle}`}
-              url={instagramUrl(org.instagram_handle)}
+              label={`@${contact.instagram_handle}`}
+              url={instagramUrl(contact.instagram_handle)}
             />
           ) : null}
         </View>
@@ -391,14 +418,14 @@ export default function OrganizationScreen() {
             <Pressable
               key={o.user_id}
               accessibilityRole="button"
-              accessibilityLabel={`${o.display_name}, ${o.role === 'owner' ? 'owner' : 'officer'}`}
+              accessibilityLabel={`${o.display_name}, ${officerRoleLabel(o.role, o.account_type).toLowerCase()}`}
               onPress={() => router.push(`/members/${o.user_id}`)}
               style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}
             >
               <Avatar path={o.avatar_path} name={o.display_name} size={36} />
               <Text style={{ flex: 1 }}>{o.display_name}</Text>
               <Text variant="caption" color="textMuted">
-                {o.role === 'owner' ? 'Owner' : 'Officer'}
+                {officerRoleLabel(o.role, o.account_type)}
               </Text>
             </Pressable>
           ))}

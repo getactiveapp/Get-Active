@@ -7,8 +7,10 @@ import { Button, Input, Notice, Text } from '@/components/ui';
 import {
   ORGANIZATION_CATEGORIES,
   ORGANIZATION_LIMITS,
+  organizationContactFields,
   organizationFields,
   validateOrganizationForm,
+  type OrganizationContactFields,
   type OrganizationFields,
   type OrganizationFormErrors,
   type OrganizationFormValues,
@@ -20,6 +22,7 @@ import type { Organization } from '@/types/database';
 
 export interface OrganizationFormSubmit {
   fields: OrganizationFields;
+  contact: OrganizationContactFields;
   logoUri: string | null;
   removeLogo: boolean;
 }
@@ -68,7 +71,12 @@ export function OrganizationForm({
     const result = validateOrganizationForm(values);
     setErrors(result);
     if (Object.keys(result).length === 0) {
-      onSubmit({ fields: organizationFields(values), logoUri, removeLogo });
+      onSubmit({
+        fields: organizationFields(values),
+        contact: organizationContactFields(values),
+        logoUri,
+        removeLogo,
+      });
     }
   }
 
@@ -143,8 +151,9 @@ export function OrganizationForm({
       />
       <Text variant="subheading">Contact</Text>
       <Text color="textMuted" variant="caption">
-        Shown on your organization’s page to members at your university. Only add official contact
-        details you’re allowed to share.
+        A University Admin reviews contact details before they appear on your organization’s page.
+        Until then, only you, your officers and admins see them. Only add official contact details
+        you’re allowed to share.
       </Text>
       <Input
         label="Email (optional)"

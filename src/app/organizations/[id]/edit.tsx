@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, LoadingState, Screen } from '@/components/ui';
 import { useCampus } from '@/features/events';
 import {
   getOrganization,
+  getOrganizationContact,
   organizationFormFrom,
   organizationSaveError,
   saveOrganization,
@@ -19,7 +20,13 @@ export default function EditOrganizationScreen() {
   const campus = useCampus();
   const org = useQuery(
     id ? `organization-edit:${id}` : null,
-    () => getOrganization(id ?? ''),
+    async () => {
+      const [organization, contact] = await Promise.all([
+        getOrganization(id ?? ''),
+        getOrganizationContact(id ?? ''),
+      ]);
+      return organization ? { organization, contact } : null;
+    },
     'We couldn’t load this organization.',
   );
   const [saving, setSaving] = useState(false);
@@ -39,14 +46,24 @@ export default function EditOrganizationScreen() {
       />
     );
   }
-  const existing = org.data;
+  const existing = org.data.organization;
+  const existingContact = org.data.contact;
   const owner = { userId: profile.id, universityId: profile.university_id };
 
   async function submit(s: OrganizationFormSubmit) {
     setSaving(true);
     setError(null);
     try {
-      const { logoError } = await saveOrganization({ ...s, existing, owner });
+      const { logoError, contactError } = await saveOrganization({
+        ...s,
+        existing,
+        existingContact,
+        owner,
+      });
+      if (contactError) {
+        logger.warn('Saving contact details failed', contactError);
+        Alert.alert('Saved', 'The contact details didn’t save. Try again from Edit.');
+      }
       if (logoError) {
         logger.warn('Organization logo upload failed', logoError);
         Alert.alert('Saved', 'The logo didn’t upload. Try adding it again.');
@@ -62,7 +79,7 @@ export default function EditOrganizationScreen() {
   return (
     <Screen edges={['left', 'right']} keyboardAware>
       <OrganizationForm
-        initial={organizationFormFrom(existing)}
+        initial={organizationFormFrom(existing, existingContact)}
         existing={existing}
         saving={saving}
         error={error}

@@ -69,6 +69,10 @@ function RootNavigator() {
             options={{ headerShown: true, title: 'Active Member applications' }}
           />
           <Stack.Screen
+            name="review-organization-contacts"
+            options={{ headerShown: true, title: 'Organization contact details' }}
+          />
+          <Stack.Screen
             name="notifications"
             options={{ headerShown: true, title: 'Notifications' }}
           />

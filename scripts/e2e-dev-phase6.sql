@@ -6,6 +6,9 @@
 update public.profiles set username = 'e2e_mo' where id = 'e2e00000-0000-4000-8000-0000000000a0';
 update public.profiles set username = 'e2e_ben' where id = 'e2e00000-0000-4000-8000-00000000000b';
 update public.profiles set username = 'e2e_ana' where id = 'e2e00000-0000-4000-8000-00000000000a';
+-- Usernames for Faculty / alumni officer checks (2800).
+update public.profiles set username = 'e2e_fay' where id = 'e2e00000-0000-4000-8000-00000000000f';
+update public.profiles set username = 'e2e_al' where id = 'e2e00000-0000-4000-8000-0000000000a1';
 
 -- == teardown == (the script removes uploaded logos and post photos through the Storage API first)
 -- delete from public.audit_log

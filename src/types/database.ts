@@ -675,6 +675,99 @@ export type Database = {
           },
         ];
       };
+      organization_limit_overrides: {
+        Row: {
+          max_officers: number | null;
+          max_organizations: number | null;
+          note: string | null;
+          university_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          max_officers?: number | null;
+          max_organizations?: number | null;
+          note?: string | null;
+          university_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          max_officers?: number | null;
+          max_organizations?: number | null;
+          note?: string | null;
+          university_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'organization_limit_overrides_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      organization_contacts: {
+        Row: {
+          contact_email: string | null;
+          contact_phone: string | null;
+          instagram_handle: string | null;
+          organization_id: string;
+          review_reason: string | null;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          status: string;
+          submitted_at: string;
+          submitted_by: string | null;
+          university_id: string;
+          updated_at: string;
+          website_url: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          contact_email?: string | null;
+          contact_phone?: string | null;
+          instagram_handle?: string | null;
+          organization_id: string;
+          review_reason?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          status?: string;
+          submitted_at?: string;
+          submitted_by?: string | null;
+          university_id?: string;
+          updated_at?: string;
+          website_url?: string | null;
+        };
+        Update: {
+          contact_email?: string | null;
+          contact_phone?: string | null;
+          instagram_handle?: string | null;
+          organization_id?: string;
+          review_reason?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          status?: string;
+          submitted_at?: string;
+          submitted_by?: string | null;
+          university_id?: string;
+          updated_at?: string;
+          website_url?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'organization_contacts_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: true;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       organization_members: {
         Row: {
           added_by: string | null;
@@ -725,12 +818,9 @@ export type Database = {
       organizations: {
         Row: {
           category: string;
-          contact_email: string | null;
-          contact_phone: string | null;
           created_at: string;
           description: string;
           id: string;
-          instagram_handle: string | null;
           kind: Database['public']['Enums']['event_host_kind'];
           logo_path: string | null;
           name: string;
@@ -740,17 +830,13 @@ export type Database = {
           suspended_reason: string | null;
           university_id: string;
           updated_at: string;
-          website_url: string | null;
         };
         ComputedFields: never;
         Insert: {
           category: string;
-          contact_email?: string | null;
-          contact_phone?: string | null;
           created_at?: string;
           description?: string;
           id?: string;
-          instagram_handle?: string | null;
           kind?: Database['public']['Enums']['event_host_kind'];
           logo_path?: string | null;
           name: string;
@@ -760,16 +846,12 @@ export type Database = {
           suspended_reason?: string | null;
           university_id: string;
           updated_at?: string;
-          website_url?: string | null;
         };
         Update: {
           category?: string;
-          contact_email?: string | null;
-          contact_phone?: string | null;
           created_at?: string;
           description?: string;
           id?: string;
-          instagram_handle?: string | null;
           kind?: Database['public']['Enums']['event_host_kind'];
           logo_path?: string | null;
           name?: string;
@@ -779,7 +861,6 @@ export type Database = {
           suspended_reason?: string | null;
           university_id?: string;
           updated_at?: string;
-          website_url?: string | null;
         };
         Relationships: [
           {
@@ -1146,6 +1227,36 @@ export type Database = {
           },
         ];
       };
+      university_organization_limits: {
+        Row: {
+          max_officers_per_organization: number;
+          max_organizations_per_active_member: number;
+          university_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          max_officers_per_organization?: number;
+          max_organizations_per_active_member?: number;
+          university_id?: string;
+          updated_at?: string;
+        };
+        Update: {
+          max_officers_per_organization?: number;
+          max_organizations_per_active_member?: number;
+          university_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'university_organization_limits_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: true;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       user_permission_grants: {
         Row: {
           expires_at: string | null;
@@ -1297,6 +1408,18 @@ export type Database = {
           user_id: string;
         }[];
       };
+      list_pending_organization_contacts: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          contact_email: string;
+          contact_phone: string;
+          instagram_handle: string;
+          organization_id: string;
+          organization_name: string;
+          submitted_at: string;
+          website_url: string;
+        }[];
+      };
       list_pending_manual_attendance: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1333,16 +1456,20 @@ export type Database = {
         Returns: number;
       };
       my_event_analytics: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_organization_limits: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          max_officers: number;
+          max_organizations: number;
+        }[];
+      };
       my_organizations: {
         Args: Record<PropertyKey, never>;
         Returns: {
           category: string;
-          contact_email: string | null;
-          contact_phone: string | null;
           created_at: string;
           description: string;
           id: string;
-          instagram_handle: string | null;
           kind: Database['public']['Enums']['event_host_kind'];
           logo_path: string | null;
           name: string;
@@ -1352,7 +1479,6 @@ export type Database = {
           suspended_reason: string | null;
           university_id: string;
           updated_at: string;
-          website_url: string | null;
         }[];
         SetofOptions: {
           from: '*';
@@ -1371,9 +1497,14 @@ export type Database = {
         Args: { p_organization_id: string };
         Returns: Json;
       };
+      organization_officer_limit: {
+        Args: { p_organization_id: string };
+        Returns: number;
+      };
       organization_officers: {
         Args: { p_organization_id: string };
         Returns: {
+          account_type: Database['public']['Enums']['account_type'];
           avatar_path: string;
           display_name: string;
           role: string;
@@ -1418,12 +1549,15 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      review_organization_contact: {
+        Args: { p_approve: boolean; p_organization_id: string; p_reason?: string };
+        Returns: Database['public']['Tables']['organization_contacts']['Row'];
+      };
       review_active_member_application: {
         Args: { p_application_id: string; p_approve: boolean; p_notes?: string };
         Returns: {
           applicant_id: string;
           applicant_role_title: string;
-          contact_email: string | null;
           created_at: string;
           description: string;
           id: string;
@@ -1541,12 +1675,9 @@ export type Database = {
         };
         Returns: {
           category: string;
-          contact_email: string | null;
-          contact_phone: string | null;
           created_at: string;
           description: string;
           id: string;
-          instagram_handle: string | null;
           kind: Database['public']['Enums']['event_host_kind'];
           logo_path: string | null;
           name: string;
@@ -1556,7 +1687,6 @@ export type Database = {
           suspended_reason: string | null;
           university_id: string;
           updated_at: string;
-          website_url: string | null;
         }[];
         SetofOptions: {
           from: '*';
@@ -1768,6 +1898,7 @@ export type EventManualCheckIn = Tables<'event_manual_check_ins'>;
 export type AttendanceStatus = Database['public']['Enums']['attendance_status'];
 export type Organization = Tables<'organizations'>;
 export type OrganizationMember = Tables<'organization_members'>;
+export type OrganizationContact = Tables<'organization_contacts'>;
 export type OrganizationOfficer =
   Database['public']['Functions']['organization_officers']['Returns'][number];
 export type Post = Tables<'posts'>;

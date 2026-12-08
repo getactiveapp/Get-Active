@@ -437,7 +437,8 @@ declare
 begin
   select * into v_org from public.organizations where id = new.organization_id;
   if not found then
-    raise exception 'Organization not found' using errcode = 'P0002';
+    -- Account deletion clears submitted_by / reviewed_by (on delete set null).
+    return new;
   end if;
   new.university_id := v_org.university_id;
 
@@ -773,3 +774,19 @@ as $$
            or (e.organization_id is not null and private.can_manage_org(e.organization_id)))
   );
 $$;
+
+-- Officer limit for one organization (the owner's effective limit), for the
+-- app's copy. Anyone who can see the organization can read it.
+create or replace function public.organization_officer_limit(p_organization_id uuid)
+returns integer
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select (private.organization_limits(o.university_id, o.owner_id)).max_officers
+  from public.organizations o
+  where o.id = p_organization_id and private.can_view_org(o.id);
+$$;
+revoke all on function public.organization_officer_limit(uuid) from public, anon;
+grant execute on function public.organization_officer_limit(uuid) to authenticated;
