@@ -97,8 +97,10 @@ describe('creator analytics', () => {
       check_ins: 7,
       past_registrations: 8,
       past_check_ins: 6,
-      followers: 12,
-      new_followers_30d: 4,
+      hype_man_tips: [
+        { topic: 'posts', tip: 'You posted 2 times in the last 30 days.' },
+        { topic: 'bad' },
+      ],
       posts: 2,
       events: [
         {
@@ -115,11 +117,12 @@ describe('creator analytics', () => {
       ],
     });
     expect(a.eventsPublished).toBe(3);
-    expect(a.followers).toBe(12);
+    expect(a.hypeManTips).toEqual([
+      { topic: 'posts', tip: 'You posted 2 times in the last 30 days.' },
+    ]);
     expect(a.eventsCancelled).toBe(0);
     expect(a.events[0]).toMatchObject({ title: 'Kickoff', ended: true, pendingCheckIns: 1 });
-    // Personal analytics have no followers.
-    expect(parseAnalytics({ events: 'bad' }).followers).toBeNull();
+    expect(parseAnalytics({ events: 'bad' }).hypeManTips).toEqual([]);
     expect(parseAnalytics(null).events).toEqual([]);
   });
 

@@ -167,7 +167,6 @@ auth.users 1─1 profiles ─┬─ universities ─┬─ university_email_rule
                          ├─ events (university_id) ─ event_registrations ─ event_reminder_deliveries (private)
                          ├─ storage: event-images/<university_id>/<event_id>/…
                          ├─ organizations (university_id, owner_id) ─┬─ organization_members (owner/officers)
-                         │                                          ├─ organization_followers
                          │                                          ├─ events.organization_id
                          │                                          └─ storage: organization-logos/<university_id>/<org_id>/…
                          └─ posts (author_id, organization_id?, event_id?) ─ storage: post-images/<university_id>/<post_id>/…
@@ -214,5 +213,5 @@ migration that creates it, plus tests in `supabase/tests`.
 | 2026-12-07 | Ticket links only, no in-app payments                                    | Jalen: hosts link to Posh, Eventbrite, etc.; https-only, checked in the database          |
 | 2026-12-08 | Approval creates the Active Member's organization (trigger)              | The application already holds name, category and description; no second form              |
 | 2026-12-08 | Organization audience from `kind` (admin-created = school)               | Reuses the alumni rule (`event_host_kind`) for organizations, their events and posts      |
-| 2026-12-08 | Officers only via `add_organization_officer`; followers count only       | Owner controls who manages; follower identities are never exposed                         |
+| 2026-12-08 | Officers only via `add_organization_officer`                             | Owner controls who manages                                                                 |
 | 2026-12-08 | Creator analytics as aggregate-only RPCs                                 | Managers see counts, not attendee names; dashboards stay in Phase 10                      |

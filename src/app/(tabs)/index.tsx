@@ -184,7 +184,12 @@ export default function HomeScreen() {
       ) : (
         <>
           {carousel.events.length ? (
-            <FeaturedCarousel events={carousel.events} source={carousel.source} timeZone={tz} />
+            <FeaturedCarousel
+              events={carousel.events}
+              source={carousel.source}
+              featuredIds={carousel.featuredIds}
+              timeZone={tz}
+            />
           ) : null}
 
           {extraPicks.length ? (

@@ -126,6 +126,6 @@ A published event must have an **address** (at least 5 characters) and a **descr
 ## Organizations host events (Phase 6)
 
 Organization managers pick **Hosted by** when creating an event. The organizer name is the
-organization's name (kept in sync on rename), the event lists on the organization's page,
-and followers are notified when it's published. The organization can't be changed after
+organization's name (kept in sync on rename), and the event lists on the organization's page.
+The organization can't be changed after
 creation, and suspended organizations can't host. See [ORGANIZATIONS.md](ORGANIZATIONS.md).

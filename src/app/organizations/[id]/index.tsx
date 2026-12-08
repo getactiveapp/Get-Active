@@ -6,7 +6,6 @@ import { Alert, Linking, Pressable, View } from 'react-native';
 import { Avatar } from '@/components/avatar';
 import { EventCard } from '@/components/event-card';
 import { LinkedText } from '@/components/linked-text';
-import { followerText } from '@/components/organization-card';
 import { OrgLogo } from '@/components/org-logo';
 import { PostCard } from '@/components/post-card';
 import {
@@ -25,17 +24,14 @@ import { authErrorMessage } from '@/features/auth';
 import { eventPhase, useCampus } from '@/features/events';
 import {
   deleteOrganization,
-  followOrganization,
   getOrganization,
   instagramUrl,
-  isFollowing,
   listOfficers,
   listOrganizationEvents,
   myOrganizations,
   organizationCategoryLabel,
   removeOfficer,
   setOrganizationSuspended,
-  unfollowOrganization,
 } from '@/features/organizations';
 import { POSTS_PAGE_SIZE, canDeletePost, listPosts, type PostWithContext } from '@/features/posts';
 import { usePermissions } from '@/features/rbac';
@@ -45,17 +41,16 @@ import { useTheme } from '@/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
-async function load(id: string, userId: string) {
+async function load(id: string) {
   const org = await getOrganization(id);
   if (!org) return null;
-  const [following, officers, events, posts, mine] = await Promise.all([
-    isFollowing(id, userId),
+  const [officers, events, posts, mine] = await Promise.all([
     listOfficers(id),
     listOrganizationEvents(id),
     listPosts({ organizationId: id }),
     myOrganizations(),
   ]);
-  return { org, following, officers, events, posts, managing: mine.some((o) => o.id === id) };
+  return { org, officers, events, posts, managing: mine.some((o) => o.id === id) };
 }
 
 function ContactRow({ icon, label, url }: { icon: IconName; label: string; url: string }) {
@@ -90,14 +85,14 @@ function ContactRow({ icon, label, url }: { icon: IconName; label: string; url: 
 }
 
 export default function OrganizationScreen() {
-  const { colors, spacing } = useTheme();
+  const { spacing } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const campus = useCampus();
   const { permissions } = usePermissions();
   const userId = campus.profile?.id ?? null;
   const result = useQuery(
     id && userId ? `organization:${id}:${userId}` : null,
-    () => load(id ?? '', userId ?? ''),
+    () => load(id ?? ''),
     'We couldn’t load this organization.',
     { keepPrevious: true },
   );
@@ -128,7 +123,7 @@ export default function OrganizationScreen() {
       />
     );
   }
-  const { org, following, officers, events, posts, managing } = result.data;
+  const { org, officers, events, posts, managing } = result.data;
   const isAdmin = permissions.has('roles.manage');
   const isOwner = org.owner_id === userId || isAdmin;
   const canManage = managing || isAdmin;
@@ -202,7 +197,7 @@ export default function OrganizationScreen() {
           {org.name}
         </Text>
         <Text color="textMuted" align="center">
-          {organizationCategoryLabel(org.category)} · {followerText(org.follower_count)}
+          {organizationCategoryLabel(org.category)}
         </Text>
         <View
           style={{
@@ -224,28 +219,7 @@ export default function OrganizationScreen() {
           title="Suspended by a University Admin"
           message={`Hidden from campus until it’s restored. Reason: ${org.suspended_reason ?? ''}`}
         />
-      ) : (
-        <Button
-          label={following ? 'Following' : 'Follow'}
-          variant={following ? 'outline' : 'primary'}
-          loading={busy}
-          leftIcon={
-            following ? <Ionicons name="checkmark" size={18} color={colors.text} /> : undefined
-          }
-          accessibilityHint={
-            following
-              ? 'Stop getting this organization’s new events and posts'
-              : 'Get its new events and posts'
-          }
-          onPress={() =>
-            void run('Following failed', () =>
-              following
-                ? unfollowOrganization(org.id, userId ?? '')
-                : followOrganization(org.id, userId ?? ''),
-            )
-          }
-        />
-      )}
+      ) : null}
       {error ? <Notice tone="error" message={error} /> : null}
 
       {canManage ? (

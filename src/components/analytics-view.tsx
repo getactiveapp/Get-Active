@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
@@ -48,13 +49,6 @@ export function AnalyticsView({ data, timeZone }: AnalyticsViewProps) {
   return (
     <View style={{ gap: spacing.lg }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-        {data.followers !== null ? (
-          <Stat
-            label="Followers"
-            value={String(data.followers)}
-            hint={`+${data.newFollowers30d ?? 0} in 30 days`}
-          />
-        ) : null}
         <Stat
           label="Events"
           value={String(data.eventsPublished)}
@@ -73,6 +67,30 @@ export function AnalyticsView({ data, timeZone }: AnalyticsViewProps) {
         <Stat label="Show-up rate" value={formatRate(rate)} hint="Past events: check-ins ÷ going" />
         <Stat label="Posts" value={String(data.posts)} hint={`${data.posts30d} in 30 days`} />
       </View>
+      {data.hypeManTips.length ? (
+        <Card>
+          <View style={{ gap: spacing.sm }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+              <Ionicons name="chatbubble-ellipses" size={22} color={colors.primary} />
+              <Text variant="subheading">HYPE MAN tips</Text>
+            </View>
+            {data.hypeManTips.map((t, i) => (
+              <View
+                key={`${t.topic}-${i}`}
+                style={{ flexDirection: 'row', gap: spacing.sm }}
+                accessible
+                accessibilityLabel={`HYPE MAN tip: ${t.tip}`}
+              >
+                <Text style={{ color: colors.primary }}>•</Text>
+                <Text style={{ flex: 1 }}>{t.tip}</Text>
+              </View>
+            ))}
+            <Text variant="caption" color="textMuted">
+              Based on your numbers above. These are rule-based tips from Get Active’s database.
+            </Text>
+          </View>
+        </Card>
+      ) : null}
       {data.eventsCancelled ? (
         <Text variant="caption" color="textMuted">
           {data.eventsCancelled} cancelled{' '}

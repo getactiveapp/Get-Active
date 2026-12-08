@@ -12,6 +12,11 @@ export interface EventStatRow {
   pendingCheckIns: number;
 }
 
+export interface HypeManTip {
+  topic: string;
+  tip: string;
+}
+
 export interface CreatorAnalytics {
   eventsPublished: number;
   eventsUpcoming: number;
@@ -24,9 +29,8 @@ export interface CreatorAnalytics {
   pastCheckIns: number;
   posts: number;
   posts30d: number;
-  /** Organization analytics only. */
-  followers: number | null;
-  newFollowers30d: number | null;
+  /** HYPE MAN tips computed by the database from these numbers (rule-based). */
+  hypeManTips: HypeManTip[];
   events: EventStatRow[];
 }
 
@@ -59,8 +63,11 @@ export function parseAnalytics(raw: Json): CreatorAnalytics {
     pastCheckIns: num(a.past_check_ins),
     posts: num(a.posts),
     posts30d: num(a.posts_30d),
-    followers: optNum(a.followers),
-    newFollowers30d: optNum(a.new_followers_30d),
+    hypeManTips: (Array.isArray(a.hype_man_tips) ? a.hype_man_tips : []).flatMap((t) => {
+      const r = obj(t);
+      const tip = str(r.tip);
+      return tip ? [{ topic: str(r.topic), tip }] : [];
+    }),
     events: events.map((e) => {
       const r = obj(e);
       return {

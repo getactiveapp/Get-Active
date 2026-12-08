@@ -29,7 +29,6 @@ describe('notification preferences', () => {
         'event_changes',
         'event_reminders',
         'hype_man',
-        'organizations',
         'posts',
         'shared_posts',
         'university_announcements',

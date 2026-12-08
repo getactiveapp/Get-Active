@@ -18,7 +18,7 @@ import { useQuery } from '@/lib/use-query';
 import { useTheme } from '@/theme';
 import type { Organization } from '@/types/database';
 
-type Scope = 'all' | 'following' | 'managing';
+type Scope = 'all' | 'managing';
 
 function useDebounced(value: string, ms: number): string {
   const [debounced, setDebounced] = useState(value);
@@ -60,7 +60,7 @@ export default function OrganizationsScreen() {
             (!query || o.name.toLowerCase().includes(query.toLowerCase())),
         );
       }
-      return searchOrganizations({ query, category, following: scope === 'following' });
+      return searchOrganizations({ query, category });
     },
     'We couldn’t load organizations. Pull to try again.',
     { keepPrevious: true },
@@ -87,7 +87,6 @@ export default function OrganizationsScreen() {
       const next = await searchOrganizations({
         query,
         category,
-        following: scope === 'following',
         offset: rows.length,
       });
       setMore({ key, rows: [...extra.rows, ...next], done: next.length < ORGANIZATIONS_PAGE_SIZE });
@@ -101,7 +100,6 @@ export default function OrganizationsScreen() {
 
   const scopes: { value: Scope; label: string }[] = [
     { value: 'all', label: 'All' },
-    { value: 'following', label: 'Following' },
     ...(canCreate || managedIds.length
       ? [{ value: 'managing' as const, label: 'You manage' }]
       : []),
@@ -173,20 +171,14 @@ export default function OrganizationsScreen() {
         <EmptyState
           icon="people-outline"
           title={
-            scope === 'following'
-              ? 'You don’t follow any organizations yet'
-              : scope === 'managing'
-                ? 'You don’t manage an organization yet'
-                : 'No organizations found'
+            scope === 'managing' ? 'You don’t manage an organization yet' : 'No organizations found'
           }
           message={
             query || category
               ? 'Try a different search or type.'
-              : scope === 'following'
-                ? 'Follow organizations to hear about their new events and posts.'
-                : scope === 'managing'
-                  ? 'Create one to host events and post as your organization.'
-                  : 'Organizations at your university show up here once Active Members set them up.'
+              : scope === 'managing'
+                ? 'Create one to host events and post as your organization.'
+                : 'Organizations at your university show up here once Active Members set them up.'
           }
         />
       ) : (

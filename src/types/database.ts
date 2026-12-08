@@ -675,40 +675,6 @@ export type Database = {
           },
         ];
       };
-      organization_followers: {
-        Row: {
-          created_at: string;
-          organization_id: string;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          created_at?: string;
-          organization_id: string;
-          user_id: string;
-        };
-        Update: {
-          created_at?: string;
-          organization_id?: string;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'organization_followers_organization_id_fkey';
-            columns: ['organization_id'];
-            isOneToOne: false;
-            referencedRelation: 'organizations';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'organization_followers_user_id_fkey';
-            columns: ['user_id'];
-            isOneToOne: false;
-            referencedRelation: 'profiles';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
       organization_members: {
         Row: {
           added_by: string | null;
@@ -763,7 +729,6 @@ export type Database = {
           contact_phone: string | null;
           created_at: string;
           description: string;
-          follower_count: number;
           id: string;
           instagram_handle: string | null;
           kind: Database['public']['Enums']['event_host_kind'];
@@ -784,7 +749,6 @@ export type Database = {
           contact_phone?: string | null;
           created_at?: string;
           description?: string;
-          follower_count?: number;
           id?: string;
           instagram_handle?: string | null;
           kind?: Database['public']['Enums']['event_host_kind'];
@@ -804,7 +768,6 @@ export type Database = {
           contact_phone?: string | null;
           created_at?: string;
           description?: string;
-          follower_count?: number;
           id?: string;
           instagram_handle?: string | null;
           kind?: Database['public']['Enums']['event_host_kind'];
@@ -1378,7 +1341,6 @@ export type Database = {
           contact_phone: string | null;
           created_at: string;
           description: string;
-          follower_count: number;
           id: string;
           instagram_handle: string | null;
           kind: Database['public']['Enums']['event_host_kind'];
@@ -1573,7 +1535,6 @@ export type Database = {
       search_organizations: {
         Args: {
           p_category?: string;
-          p_following?: boolean;
           p_limit?: number;
           p_offset?: number;
           p_query?: string;
@@ -1584,7 +1545,6 @@ export type Database = {
           contact_phone: string | null;
           created_at: string;
           description: string;
-          follower_count: number;
           id: string;
           instagram_handle: string | null;
           kind: Database['public']['Enums']['event_host_kind'];
@@ -1808,7 +1768,6 @@ export type EventManualCheckIn = Tables<'event_manual_check_ins'>;
 export type AttendanceStatus = Database['public']['Enums']['attendance_status'];
 export type Organization = Tables<'organizations'>;
 export type OrganizationMember = Tables<'organization_members'>;
-export type OrganizationFollower = Tables<'organization_followers'>;
 export type OrganizationOfficer =
   Database['public']['Functions']['organization_officers']['Returns'][number];
 export type Post = Tables<'posts'>;

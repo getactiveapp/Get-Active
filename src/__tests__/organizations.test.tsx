@@ -85,7 +85,6 @@ function org(overrides: Record<string, unknown> = {}) {
     status: 'active',
     suspended_reason: null,
     suspended_at: null,
-    follower_count: 3,
     created_at: '',
     updated_at: '',
     ...overrides,
@@ -110,7 +109,6 @@ function setup(opts: {
   orgs?: Record<string, unknown>[];
   mine?: Record<string, unknown>[];
   posts?: Record<string, unknown>[];
-  followers?: Record<string, unknown>[];
 }) {
   const orgs = opts.orgs ?? [org()];
   rpc.mockReset();
@@ -132,8 +130,12 @@ function setup(opts: {
                       check_ins: 6,
                       past_registrations: 8,
                       past_check_ins: 6,
-                      followers: 3,
-                      new_followers_30d: 1,
+                      hype_man_tips: [
+                        {
+                          topic: 'show_up_rate',
+                          tip: '6 of the 8 people going to your past events checked in (75%).',
+                        },
+                      ],
                       posts: 1,
                       posts_30d: 1,
                       events: [],
@@ -155,7 +157,6 @@ function setup(opts: {
       events: [],
       event_features: [],
       organizations: orgs,
-      organization_followers: opts.followers ?? [],
       organization_members: [],
       posts: opts.posts ?? [],
     },
@@ -170,27 +171,17 @@ describe('Organizations (Phase 6)', () => {
     mockDb.current = null;
   });
 
-  it('lists organizations; students can follow but not create', async () => {
+  it('lists organizations; students can browse but not create', async () => {
     setup({ me: sam, perms: STUDENT_PERMS });
     await renderRouter(routes, { initialUrl: '/organizations' });
     expect(await screen.findByText('Robotics Club')).toBeTruthy();
     expect(screen.queryByText('Create organization')).toBeNull();
-    expect(rpc).toHaveBeenCalledWith(
-      'search_organizations',
-      expect.objectContaining({ p_following: false }),
-    );
+    expect(screen.queryByText('Following')).toBeNull();
 
     await fireEvent.press(screen.getByText('Robotics Club'));
     expect(await screen.findByText('We build robots.')).toBeTruthy();
     expect(screen.queryByText('Manage')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Follow' }));
-    expect(mockDb.current?.writes).toContainEqual(
-      expect.objectContaining({
-        table: 'organization_followers',
-        op: 'insert',
-        values: expect.objectContaining({ organization_id: ORG_ID, user_id: 'sam' }),
-      }),
-    );
+    expect(screen.queryByRole('button', { name: 'Follow' })).toBeNull();
   });
 
   it('owners see the manage tools and analytics', async () => {

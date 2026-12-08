@@ -207,8 +207,8 @@ export default function NewPostScreen() {
       <Text variant="caption" color="textMuted">
         {selectedOrg
           ? selectedOrg.kind === 'university'
-            ? 'Everyone at your university can see this post, including alumni. Followers are notified.'
-            : 'Students, Faculty and Staff at your university can see this post (not alumni). Followers are notified.'
+            ? 'Everyone at your university can see this post, including alumni.'
+            : 'Students, Faculty and Staff at your university can see this post (not alumni).'
           : 'Shown on your profile to members at your university. The campus feed arrives in Phase 7.'}
       </Text>
       {error ? <Notice tone="error" message={error} /> : null}

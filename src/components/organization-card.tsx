@@ -7,16 +7,12 @@ import { organizationCategoryLabel } from '@/features/organizations';
 import { useTheme } from '@/theme';
 import type { Organization } from '@/types/database';
 
-export function followerText(count: number): string {
-  return `${count} ${count === 1 ? 'follower' : 'followers'}`;
-}
-
 export function OrganizationCard({ org, managing }: { org: Organization; managing?: boolean }) {
   const { spacing } = useTheme();
   return (
     <Card
       onPress={() => router.push(`/organizations/${org.id}`)}
-      accessibilityLabel={`${org.name}, ${organizationCategoryLabel(org.category)}, ${followerText(org.follower_count)}`}
+      accessibilityLabel={`${org.name}, ${organizationCategoryLabel(org.category)}`}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         <OrgLogo path={org.logo_path} name={org.name} size={56} />
@@ -25,7 +21,7 @@ export function OrganizationCard({ org, managing }: { org: Organization; managin
             {org.name}
           </Text>
           <Text color="textMuted" variant="caption">
-            {organizationCategoryLabel(org.category)} · {followerText(org.follower_count)}
+            {organizationCategoryLabel(org.category)}
           </Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
             {org.kind === 'university' ? <Badge label="School" tone="blue" /> : null}

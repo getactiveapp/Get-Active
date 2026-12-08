@@ -115,7 +115,7 @@ export default function NewEventScreen() {
           </View>
           <Text variant="caption" color="textMuted">
             {selectedOrg
-              ? `Shows ${selectedOrg.name} as the organizer, lists the event on its page and tells its followers when it’s published. This can’t be changed later.`
+              ? `Shows ${selectedOrg.name} as the organizer, lists the event on its page. This can’t be changed later.`
               : 'Shows you as the organizer.'}
           </Text>
         </View>

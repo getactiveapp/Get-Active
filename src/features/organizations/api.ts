@@ -20,7 +20,6 @@ function client() {
 export interface OrganizationSearch {
   query?: string;
   category?: string | null;
-  following?: boolean;
   offset?: number;
   limit?: number;
 }
@@ -32,7 +31,6 @@ export async function searchOrganizations(
   const { data, error } = await client().rpc('search_organizations', {
     p_query: search.query?.trim() || undefined,
     p_category: search.category ?? undefined,
-    p_following: search.following ?? false,
     p_limit: search.limit ?? ORGANIZATIONS_PAGE_SIZE,
     p_offset: search.offset ?? 0,
   });
@@ -131,34 +129,6 @@ export async function deleteOrganization(org: Pick<Organization, 'id' | 'logo_pa
   const { data, error } = await c.from('organizations').delete().eq('id', org.id).select('id');
   if (error) throw error;
   if (data.length === 0) throw new Error('Only the owner or a University Admin can delete it.');
-}
-
-export async function isFollowing(orgId: string, userId: string): Promise<boolean> {
-  const { data, error } = await client()
-    .from('organization_followers')
-    .select('organization_id')
-    .eq('organization_id', orgId)
-    .eq('user_id', userId)
-    .maybeSingle();
-  if (error) throw error;
-  return data !== null;
-}
-
-export async function followOrganization(orgId: string, userId: string) {
-  const { error } = await client()
-    .from('organization_followers')
-    .insert({ organization_id: orgId, user_id: userId });
-  // Already following (double tap / another device): same outcome.
-  if (error && error.code !== '23505') throw error;
-}
-
-export async function unfollowOrganization(orgId: string, userId: string) {
-  const { error } = await client()
-    .from('organization_followers')
-    .delete()
-    .eq('organization_id', orgId)
-    .eq('user_id', userId);
-  if (error) throw error;
 }
 
 /** Events hosted by the organization that you can see (RLS applies; drafts only for managers). */

@@ -1,5 +1,5 @@
 // End-to-end check of Phase 6 (organizations / Active Members: an approved application
-// creates the organization, profiles, officers, followers, organization events and
+// creates the organization, profiles, officers, organization events and
 // notifications, posts with the alumni rule, creator analytics, logos, University Admin
 // suspension, rename sync, search and deletion) against the DEV Supabase project
 // through the real Auth, PostgREST and Storage APIs (publishable key only).
@@ -105,7 +105,6 @@ const { data: promo, error: promoErr } = await mo.client
     description: 'Parties and shows.',
     contact_email: 'e2e-promo@example.com',
     instagram_handle: 'e2epromo',
-    follower_count: 999,
     kind: 'university',
     status: 'active',
   })
@@ -113,9 +112,9 @@ const { data: promo, error: promoErr } = await mo.client
   .single();
 check(!promoErr, 'an Active Member creates an organization', promoErr?.message);
 check(
-  promo?.name === 'E2E Promoters' && promo.follower_count === 0 && promo.kind === 'member',
-  'the server sets name trimming, follower count and kind (client values ignored)',
-  JSON.stringify([promo?.name, promo?.follower_count, promo?.kind]),
+  promo?.name === 'E2E Promoters' && promo.kind === 'member',
+  'the server sets name trimming and kind (client values ignored)',
+  JSON.stringify([promo?.name, promo?.kind]),
 );
 const { error: dupErr } = await mo.client
   .from('organizations')
@@ -197,48 +196,12 @@ const { data: benEdit } = await ben.client
   .select();
 check(benEdit?.length === 1, 'officers can edit the organization profile');
 
-// --- Visibility and following ---------------------------------------------------------
+// --- Visibility ---------------------------------------------------------
 const { data: alSeesPromo } = await al.client.from('organizations').select('id').eq('id', promo.id);
 const { data: alSeesLife } = await al.client.from('organizations').select('id').eq('id', life.id);
 check(
   alSeesPromo?.length === 0 && alSeesLife?.length === 1,
   'alumni see school organizations, not Active Member organizations',
-);
-const { error: alFollowPromo } = await al.client
-  .from('organization_followers')
-  .insert({ organization_id: promo.id, user_id: al.user.id });
-check(!!alFollowPromo, 'alumni cannot follow Active Member organizations', alFollowPromo?.message);
-const { error: alFollowLife } = await al.client
-  .from('organization_followers')
-  .insert({ organization_id: life.id, user_id: al.user.id });
-check(!alFollowLife, 'alumni can follow school organizations', alFollowLife?.message);
-const { error: anaFollow } = await ana.client
-  .from('organization_followers')
-  .insert({ organization_id: promo.id, user_id: ana.user.id });
-check(!anaFollow, 'a student follows an organization', anaFollow?.message);
-const { error: forgedFollow } = await ana.client
-  .from('organization_followers')
-  .insert({ organization_id: robotics.id, user_id: fay.user.id });
-check(!!forgedFollow, 'nobody can follow on someone else’s behalf', forgedFollow?.message);
-const { data: counted } = await ana.client
-  .from('organizations')
-  .select('follower_count')
-  .eq('id', promo.id)
-  .single();
-check(counted?.follower_count === 1, 'the follower count updates');
-const { data: followerRows } = await mo.client
-  .from('organization_followers')
-  .select('user_id')
-  .eq('organization_id', promo.id);
-check(followerRows?.length === 0, 'follower identities stay private (even from the owner)');
-const { data: following } = await ana.client.rpc('search_organizations', {
-  p_query: null,
-  p_category: null,
-  p_following: true,
-});
-check(
-  following?.length === 1 && following[0].id === promo.id,
-  'the directory filters to organizations you follow',
 );
 const { data: alDir } = await al.client.rpc('search_organizations', { p_query: 'E2E' });
 check(
@@ -266,30 +229,12 @@ const { error: moveOrg } = await ben.client
   .update({ organization_id: robotics.id })
   .eq('id', orgEvent.id);
 check(!!moveOrg, 'an event’s organization can’t be changed later', moveOrg?.message);
-await sleep(500);
-const { data: anaOrgNotes } = await ana.client
-  .from('notifications')
-  .select('category, title, data')
-  .eq('category', 'organizations');
-check(
-  anaOrgNotes?.some((n) => n.data?.route === `/events/${orgEvent.id}`),
-  'followers are notified of new organization events',
-  JSON.stringify(anaOrgNotes?.map((n) => n.title)),
-);
 const { data: lifeEvent, error: lifeEventErr } = await dean.client
   .from('events')
   .insert(eventRow(dean, 'E2E Welcome Week', { organization_id: life.id }))
   .select()
   .single();
 check(!lifeEventErr, 'a University Admin hosts as the school organization', lifeEventErr?.message);
-const { data: alNotes } = await al.client
-  .from('notifications')
-  .select('data')
-  .eq('category', 'organizations');
-check(
-  alNotes?.some((n) => n.data?.route === `/events/${lifeEvent?.id}`),
-  'alumni following a school organization hear about its events',
-);
 const { data: alSeesOrgEvent } = await al.client.from('events').select('id').eq('id', orgEvent.id);
 check(alSeesOrgEvent?.length === 0, 'alumni still don’t see Active Member events');
 
@@ -314,15 +259,6 @@ check(
   !postErr && post?.audience === 'member',
   'the owner posts as the organization; the audience is set by the server',
   postErr?.message ?? post?.audience,
-);
-await sleep(500);
-const { data: anaPostNotes } = await ana.client
-  .from('notifications')
-  .select('data')
-  .eq('category', 'organizations');
-check(
-  anaPostNotes?.some((n) => n.data?.route === `/organizations/${promo.id}`),
-  'followers are notified of organization posts',
 );
 const { data: alSeesPost } = await al.client.from('posts').select('id').eq('id', post.id);
 check(alSeesPost?.length === 0, 'alumni don’t see Active Member posts');
@@ -390,9 +326,9 @@ check(
   !statsErr &&
     stats?.events_published === 1 &&
     stats.registrations === 1 &&
-    stats.followers === 1 &&
-    stats.posts === 1,
-  'organization analytics count events, registrations, followers and posts',
+    stats.posts === 1 &&
+    !Object.keys(stats).some((k) => k.includes('follower')),
+  'organization analytics count events, registrations and posts',
   statsErr?.message ?? JSON.stringify(stats && { ...stats, events: stats.events?.length }),
 );
 check(
@@ -403,6 +339,36 @@ const { error: anaStats } = await ana.client.rpc('organization_analytics', {
   p_organization_id: promo.id,
 });
 check(!!anaStats, 'non-managers cannot read organization analytics', anaStats?.message);
+check(
+  Array.isArray(stats?.hype_man_tips) && stats.hype_man_tips.length >= 1,
+  'managers get HYPE MAN tips with organization analytics',
+  JSON.stringify(stats?.hype_man_tips),
+);
+const { data: anaTips } = await ana.client.rpc('my_event_analytics');
+check(!anaTips, 'students cannot get HYPE MAN analytics tips');
+
+// --- Home: organization-hosted events -------------------------------------------------------
+const { data: homeOrgEvents, error: homeOrgErr } = await ana.client
+  .from('events')
+  .select('id, host_name, organization_id')
+  .not('organization_id', 'is', null)
+  .eq('status', 'published')
+  .gt('ends_at', new Date().toISOString());
+check(
+  !homeOrgErr && homeOrgEvents?.some((e) => e.id === orgEvent.id && e.host_name === 'E2E Promoters'),
+  'Home can list organization-hosted events, labeled with the organization name',
+  homeOrgErr?.message,
+);
+const { data: alHomeOrgEvents } = await al.client
+  .from('events')
+  .select('id, organization_id')
+  .not('organization_id', 'is', null)
+  .eq('status', 'published');
+check(
+  !(alHomeOrgEvents ?? []).some((e) => e.id === orgEvent.id) &&
+    (alHomeOrgEvents ?? []).some((e) => e.id === lifeEvent?.id),
+  'alumni see school organization events on Home, not Active Member ones',
+);
 const { data: fayStats, error: fayStatsErr } = await fay.client.rpc('my_event_analytics');
 check(
   !fayStatsErr && fayStats?.posts === 1,

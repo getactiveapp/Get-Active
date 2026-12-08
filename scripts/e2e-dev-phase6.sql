@@ -13,4 +13,4 @@ update public.profiles set username = 'e2e_ana' where id = 'e2e00000-0000-4000-8
 --      or metadata ->> 'user_id' like 'e2e00000-%' or metadata ->> 'created_by' like 'e2e00000-%'
 --      or metadata ->> 'owner_id' like 'e2e00000-%';
 -- delete from auth.users where id::text like 'e2e00000-%';  -- cascades to profiles,
---   organizations (and their officers, followers, posts), events, registrations, notifications
+--   organizations (and their officers, posts), events, registrations, notifications
