@@ -104,8 +104,24 @@ export async function setOrganizationSuspended(
   return data;
 }
 
+/**
+ * Deleting an organization deletes its posts (cascade). Their photos and the logo are
+ * removed from Storage first, while the rows still exist for the storage policies.
+ */
 export async function deleteOrganization(org: Pick<Organization, 'id' | 'logo_path'>) {
   const c = client();
+  const { data: withImages, error: postsError } = await c
+    .from('posts')
+    .select('image_path')
+    .eq('organization_id', org.id)
+    .not('image_path', 'is', null)
+    .limit(1000);
+  if (postsError) throw postsError;
+  const images = withImages.flatMap((p) => (p.image_path ? [p.image_path] : []));
+  if (images.length) {
+    const { error: imagesError } = await c.storage.from('post-images').remove(images);
+    if (imagesError) throw imagesError;
+  }
   if (org.logo_path) {
     const { error: removeError } = await c.storage
       .from(ORGANIZATION_LOGO_BUCKET)
