@@ -101,8 +101,10 @@ select test_helpers.reset_actor();
 select set_config('test.org', (select id::text from public.organizations where owner_id = '80000000-0000-0000-0000-000000000005'), false);
 select test_helpers.expect(
   (select name = 'Marauder Step Team' and category = 'sports_recreation' and kind = 'member'
-          and status = 'active' and contact_email = 'step@example.com'
-   from public.organizations where id = current_setting('test.org')::uuid),
+          and status = 'active'
+   from public.organizations where id = current_setting('test.org')::uuid)
+  and (select contact_email = 'step@example.com' and status = 'pending'
+       from public.organization_contacts where organization_id = current_setting('test.org')::uuid),
   'Approval creates the organization from the application (name, category, contact)');
 select test_helpers.expect(
   (select role = 'owner' from public.organization_members
@@ -125,30 +127,42 @@ select test_helpers.act_as_anon();
 select test_helpers.expect_error($q$insert into public.organizations (university_id, owner_id, name, category) values (current_setting('test.csu')::uuid, '80000000-0000-0000-0000-000000000005', 'Anon Club', 'other')$q$,
   'Signed-out visitors cannot create organizations');
 
-select test_helpers.act_as('80000000-0000-0000-0000-000000000005');
+select test_helpers.act_as('80000000-0000-0000-0000-000000000007');
 insert into public.organizations (id, university_id, owner_id, name, category, description, status, kind)
 values ('0a000000-0000-0000-0000-000000000002', current_setting('test.csu')::uuid, '80000000-0000-0000-0000-000000000001',
         '  Mo   Events ', 'entertainment_promoter', 'Parties and shows.', 'suspended', 'university');
 select test_helpers.expect(
-  (select owner_id = '80000000-0000-0000-0000-000000000005' and status = 'active'
+  (select owner_id = '80000000-0000-0000-0000-000000000007' and status = 'active'
           and kind = 'member' and name = 'Mo Events'
    from public.organizations where id = '0a000000-0000-0000-0000-000000000002'),
   'Owner, status and audience are set by the server; the name is tidied');
+select test_helpers.act_as('80000000-0000-0000-0000-000000000005');
+select test_helpers.expect_error($q$insert into public.organizations (university_id, owner_id, name, category) values (current_setting('test.csu')::uuid, auth.uid(), 'mo events', 'other')$q$,
+  'An Active Member can own only 1 organization', '%own up to 1 organization%');
+select test_helpers.act_as('80000000-0000-0000-0000-000000000003');
 select test_helpers.expect_error($q$insert into public.organizations (university_id, owner_id, name, category) values (current_setting('test.csu')::uuid, auth.uid(), 'mo events', 'other')$q$,
   'Organization names are unique per university (case-insensitive)', '%organizations_name_key%');
+select test_helpers.act_as('80000000-0000-0000-0000-000000000002');
 select test_helpers.expect_error($q$insert into public.organizations (university_id, owner_id, name, category) values (current_setting('test.other')::uuid, auth.uid(), 'Elsewhere', 'other')$q$,
-  'Active Members cannot create organizations at another university', '%row-level security%');
-select test_helpers.expect_error($q$insert into public.organizations (university_id, owner_id, name, category, website_url) values (current_setting('test.csu')::uuid, auth.uid(), 'Bad Link', 'other', 'http://example.com')$q$,
+  'Members cannot create organizations at another university', '%row-level security%');
+select test_helpers.act_as('80000000-0000-0000-0000-000000000005');
+select test_helpers.expect_error($q$insert into public.organization_contacts (organization_id, university_id, website_url) values (current_setting('test.org')::uuid, current_setting('test.csu')::uuid, 'http://example.com')$q$,
   'Website links must be https');
 select test_helpers.expect_error($q$insert into public.organizations (university_id, owner_id, name, category) values (current_setting('test.csu')::uuid, auth.uid(), 'Bad Cat', 'mafia')$q$,
   'Category must be one of the known categories');
-insert into public.organizations (university_id, owner_id, name, category) values
-  (current_setting('test.csu')::uuid, auth.uid(), 'Mo Three', 'other'),
-  (current_setting('test.csu')::uuid, auth.uid(), 'Mo Four', 'other'),
-  (current_setting('test.csu')::uuid, auth.uid(), 'Mo Five', 'other');
-select test_helpers.expect_error($q$insert into public.organizations (university_id, owner_id, name, category) values (current_setting('test.csu')::uuid, auth.uid(), 'Mo Six', 'other')$q$,
-  'An owner can run at most 5 organizations', '%up to 5%');
-delete from public.organizations where name in ('Mo Three', 'Mo Four', 'Mo Five');
+-- A per-person override (future paid tier) raises the limit without a code change.
+select test_helpers.act_as('80000000-0000-0000-0000-000000000003');
+insert into public.organization_limit_overrides (university_id, user_id, max_organizations)
+values (current_setting('test.csu')::uuid, '80000000-0000-0000-0000-000000000005', 2);
+select test_helpers.act_as('80000000-0000-0000-0000-000000000005');
+insert into public.organizations (university_id, owner_id, name, category)
+values (current_setting('test.csu')::uuid, auth.uid(), 'Mo Three', 'other');
+select test_helpers.expect_error($q$insert into public.organizations (university_id, owner_id, name, category) values (current_setting('test.csu')::uuid, auth.uid(), 'Mo Four', 'other')$q$,
+  'A raised override allows a second organization, not a third', '%own up to 2 organization%');
+delete from public.organizations where name = 'Mo Three';
+select test_helpers.reset_actor();
+delete from public.organization_limit_overrides where user_id = '80000000-0000-0000-0000-000000000005';
+select test_helpers.act_as('80000000-0000-0000-0000-000000000005');
 
 select test_helpers.act_as('80000000-0000-0000-0000-000000000003');
 insert into public.organizations (id, university_id, owner_id, name, category)
@@ -163,7 +177,7 @@ select test_helpers.reset_actor();
 -- ---------------------------------------------------------------------------
 select test_helpers.act_as('80000000-0000-0000-0000-000000000005');
 select test_helpers.expect_error($q$select public.add_organization_officer(current_setting('test.org')::uuid, 'ana_s')$q$,
-  'Officers must be Active Members', '%approved Active Members%');
+  'Students cannot be officers', '%Active Members, Faculty or Staff%');
 select test_helpers.expect_error($q$select public.add_organization_officer(current_setting('test.org')::uuid, 'nobody_here')$q$,
   'Unknown usernames are refused', '%No verified member%');
 select test_helpers.expect_error($q$insert into public.organization_members (organization_id, user_id, role) values (current_setting('test.org')::uuid, '80000000-0000-0000-0000-000000000007', 'officer')$q$,
@@ -498,6 +512,139 @@ select test_helpers.expect((select count(*) = 0 from storage.objects where bucke
   'Alumni cannot read Active Member organization logos');
 
 -- ---------------------------------------------------------------------------
+-- Contact approval, officer limits, advisors, officers moderating org events
+-- ---------------------------------------------------------------------------
+select test_helpers.reset_actor();
+update public.profiles set username = 'fay_faculty' where id = '80000000-0000-0000-0000-000000000002';
+update public.profiles set username = 'sam_staff' where id = '80000000-0000-0000-0000-000000000008';
+update public.profiles set username = 'al_alumni' where id = '80000000-0000-0000-0000-000000000004';
+
+-- Contact: the application contact is pending and hidden from other members.
+select test_helpers.act_as('80000000-0000-0000-0000-000000000001');
+select test_helpers.expect(
+  (select count(*) = 0 from public.organization_contacts where organization_id = current_setting('test.org')::uuid),
+  'Pending contact details are hidden from other members');
+select test_helpers.act_as('80000000-0000-0000-0000-000000000005');
+select test_helpers.expect(
+  (select count(*) = 1 from public.organization_contacts where organization_id = current_setting('test.org')::uuid and status = 'pending'),
+  'The owner sees the pending contact details');
+select test_helpers.expect_error($q$update public.organization_contacts set status = 'approved' where organization_id = current_setting('test.org')::uuid$q$,
+  'Managers cannot approve their own contact details', '%review_organization_contact%');
+select test_helpers.act_as('80000000-0000-0000-0000-000000000001');
+select test_helpers.expect_error($q$select public.review_organization_contact(current_setting('test.org')::uuid, true)$q$,
+  'Students cannot review contact details', '%Only University Admins%');
+
+select test_helpers.act_as('80000000-0000-0000-0000-000000000003');
+select test_helpers.expect(
+  (select count(*) = 1 from public.list_pending_organization_contacts() where organization_id = current_setting('test.org')::uuid),
+  'Admins see pending contact details in the review list');
+select test_helpers.expect_error($q$select public.review_organization_contact(current_setting('test.org')::uuid, false, '  ')$q$,
+  'Rejecting contact details needs a reason', '%Give a reason%');
+select public.review_organization_contact(current_setting('test.org')::uuid, true, 'Looks official');
+select test_helpers.reset_actor();
+select test_helpers.expect(
+  (select status = 'approved' from public.organization_contacts where organization_id = current_setting('test.org')::uuid),
+  'An admin approves contact details');
+select test_helpers.expect(
+  (select count(*) = 1 from public.audit_log where action = 'organization.contact_approved'),
+  'Contact approval is audit logged');
+select test_helpers.expect(
+  (select count(*) = 1 from public.notifications where user_id = '80000000-0000-0000-0000-000000000005' and title = 'Contact details approved'),
+  'The owner is told about contact approval');
+select test_helpers.act_as('80000000-0000-0000-0000-000000000001');
+select test_helpers.expect(
+  (select count(*) = 1 from public.organization_contacts where organization_id = current_setting('test.org')::uuid),
+  'Approved contact details are public with the organization');
+
+-- Editing approved contact details sends them back to pending.
+select test_helpers.act_as('80000000-0000-0000-0000-000000000007');
+update public.organization_contacts set instagram_handle = '@stepteam' where organization_id = current_setting('test.org')::uuid;
+select test_helpers.expect(
+  (select status = 'pending' and instagram_handle = 'stepteam' and reviewed_at is null
+   from public.organization_contacts where organization_id = current_setting('test.org')::uuid),
+  'An officer editing approved contact details sends them back to pending');
+select test_helpers.act_as('80000000-0000-0000-0000-000000000001');
+select test_helpers.expect(
+  (select count(*) = 0 from public.organization_contacts where organization_id = current_setting('test.org')::uuid),
+  'Edited contact details are hidden again until approved');
+select test_helpers.act_as('80000000-0000-0000-0000-000000000003');
+select public.review_organization_contact(current_setting('test.org')::uuid, false, 'Use the campus email');
+select test_helpers.reset_actor();
+select test_helpers.expect(
+  (select status = 'rejected' and review_reason = 'Use the campus email'
+   from public.organization_contacts where organization_id = current_setting('test.org')::uuid),
+  'An admin rejects contact details with a reason');
+select test_helpers.expect(
+  (select count(*) = 1 from public.notifications where user_id = '80000000-0000-0000-0000-000000000005'
+     and title = 'Contact details not approved' and body like '%Use the campus email%'),
+  'The owner is told about rejection and the reason');
+select test_helpers.act_as('80000000-0000-0000-0000-000000000001');
+select test_helpers.expect(
+  (select count(*) = 0 from public.organization_contacts where organization_id = current_setting('test.org')::uuid),
+  'Rejected contact details are not public');
+select test_helpers.act_as('80000000-0000-0000-0000-000000000007');
+select test_helpers.expect(
+  (select status = 'rejected' from public.organization_contacts where organization_id = current_setting('test.org')::uuid),
+  'Managers see the rejected state');
+
+-- Advisors: Faculty and Staff can be officers; alumni can't.
+select test_helpers.act_as('80000000-0000-0000-0000-000000000005');
+select public.add_organization_officer(current_setting('test.org')::uuid, 'fay_faculty');
+select public.add_organization_officer(current_setting('test.org')::uuid, 'sam_staff');
+select test_helpers.expect_error($q$select public.add_organization_officer(current_setting('test.org')::uuid, 'al_alumni')$q$,
+  'Alumni cannot be officers', '%Active Members, Faculty or Staff%');
+select test_helpers.expect(
+  (select count(*) = 2 from public.organization_officers(current_setting('test.org')::uuid) where account_type in ('faculty', 'staff')),
+  'organization_officers returns account types for the Advisor label');
+
+-- Officer limit: 5 besides the owner (Ty, Fay, Sam = 3 so far).
+select test_helpers.reset_actor();
+select test_helpers.sign_up('80000000-0000-0000-0000-000000000009', 'f2@centralstate.edu',
+  '{"account_type":"faculty","display_name":"Fac Two","job_title":"Professor"}', true);
+select test_helpers.sign_up('80000000-0000-0000-0000-000000000010', 'f3@centralstate.edu',
+  '{"account_type":"faculty","display_name":"Fac Three","job_title":"Professor"}', true);
+select test_helpers.sign_up('80000000-0000-0000-0000-000000000011', 'f4@centralstate.edu',
+  '{"account_type":"staff","display_name":"Staff Four","job_title":"Dining"}', true);
+update public.profiles set verification_status = 'verified', verified_at = now(),
+  username = 'officer_' || right(id::text, 2)
+where id in ('80000000-0000-0000-0000-000000000009', '80000000-0000-0000-0000-000000000010',
+             '80000000-0000-0000-0000-000000000011');
+select test_helpers.act_as('80000000-0000-0000-0000-000000000005');
+select public.add_organization_officer(current_setting('test.org')::uuid, 'officer_09');
+select public.add_organization_officer(current_setting('test.org')::uuid, 'officer_10');
+select test_helpers.expect_error($q$select public.add_organization_officer(current_setting('test.org')::uuid, 'officer_11')$q$,
+  'An organization can have up to 5 officers besides the owner', '%up to 5 officers besides the owner%');
+
+-- Faculty officer moderates the organization's events created by someone else.
+select test_helpers.act_as('80000000-0000-0000-0000-000000000002');
+update public.events set location_name = 'Main Gym' where id = 'e8000000-0000-0000-0000-000000000001';
+select test_helpers.expect(
+  (select location_name = 'Main Gym' from public.events where id = 'e8000000-0000-0000-0000-000000000001'),
+  'A Faculty officer can edit an organization event created by another officer');
+select test_helpers.expect(
+  (select count(*) >= 1 from public.events where id = 'e8000000-0000-0000-0000-000000000003'),
+  'Officers see the organization''s events');
+select test_helpers.act_as('80000000-0000-0000-0000-000000000002');
+select test_helpers.expect(
+  (select count(*) = 1 from public.event_registrations where event_id = 'e8000000-0000-0000-0000-000000000001'
+     and user_id = '80000000-0000-0000-0000-000000000001'),
+  'A Faculty officer sees the going list of the organization''s events');
+update public.events set status = 'cancelled', cancellation_reason = 'Venue closed'
+where id = 'e8000000-0000-0000-0000-000000000001';
+select test_helpers.expect(
+  (select status = 'cancelled' from public.events where id = 'e8000000-0000-0000-0000-000000000001'),
+  'A Faculty officer can cancel an organization event created by another officer');
+
+-- A student who isn't on the team can't.
+select test_helpers.act_as('80000000-0000-0000-0000-000000000001');
+update public.events set location_name = 'Hacked' where id = 'e8000000-0000-0000-0000-000000000003';
+select test_helpers.reset_actor();
+select test_helpers.expect(
+  (select location_name <> 'Hacked' from public.events where id = 'e8000000-0000-0000-0000-000000000003'),
+  'Students cannot edit organization events');
+
+
+-- ---------------------------------------------------------------------------
 -- Removing officers, deleting organizations and accounts
 -- ---------------------------------------------------------------------------
 select test_helpers.act_as('80000000-0000-0000-0000-000000000005');
@@ -508,7 +655,7 @@ select test_helpers.expect((select count(*) = 0 from public.my_organizations() w
 select test_helpers.expect_error($q$insert into public.posts (university_id, author_id, body, organization_id) values (current_setting('test.csu')::uuid, auth.uid(), 'still me', current_setting('test.org')::uuid)$q$,
   'A removed officer cannot post for it', '%organizations you manage%');
 
-select test_helpers.act_as('80000000-0000-0000-0000-000000000005');
+select test_helpers.act_as('80000000-0000-0000-0000-000000000007');
 delete from public.organizations where id = '0a000000-0000-0000-0000-000000000002';
 select test_helpers.expect((select count(*) = 0 from public.organizations where id = '0a000000-0000-0000-0000-000000000002'),
   'Owners can delete their organization');
@@ -527,5 +674,6 @@ select test_helpers.reset_actor();
 delete from auth.users where id = '80000000-0000-0000-0000-000000000003';
 select test_helpers.expect((select count(*) = 0 from public.organizations where id = '0a000000-0000-0000-0000-000000000003'),
   'Deleting an account removes the organizations it owns');
+
 
 rollback;
