@@ -12,6 +12,7 @@ export const palette = {
     50: '#FFF1F0',
     100: '#FFDCD9',
     300: '#FF8A80',
+    400: '#F5564C', // brand red for text and icons on dark surfaces (AA)
     500: '#EC261C', // brand red (logo)
     600: '#C81E15', // pressed / text-on-white (AA contrast)
     700: '#A3170F',
@@ -31,10 +32,10 @@ export const palette = {
     900: '#121214',
     950: '#0A0A0A', // brand black
   },
-  blue: { 500: '#1F7BFF', 600: '#1663D6', 100: '#DDEBFF' },
-  green: { 500: '#14C66B', 600: '#0E9F55', 100: '#D6F7E5' },
+  blue: { 400: '#5C9DFF', 500: '#1F7BFF', 600: '#1663D6', 100: '#DDEBFF' },
+  green: { 500: '#14C66B', 600: '#0E9F55', 700: '#0A7A40', 100: '#D6F7E5' },
   yellow: { 500: '#FFC814', 600: '#D9A600', 100: '#FFF4CC' },
-  orange: { 500: '#FF7A1A', 600: '#E0600A', 100: '#FFE7D6' },
+  orange: { 500: '#FF7A1A', 600: '#E0600A', 700: '#B34700', 100: '#FFE7D6' },
 } as const;
 
 export type ColorScheme = 'light' | 'dark';
@@ -48,7 +49,18 @@ export interface ThemeColors {
   border: string;
   text: string;
   textMuted: string;
+  /** Between `text` and `textMuted`: descriptions, secondary lines. */
+  textSecondary: string;
   textInverse: string;
+  /** Brand red for text and icons on `background`/`surface` (darker in light mode for AA contrast). */
+  brand: string;
+  /** Tinted brand background (selected rows, highlights). */
+  brandSoft: string;
+  /** List-row / tile surface (Next Door schools and events, Friend Finder panels). */
+  card: string;
+  cardPressed: string;
+  /** Small drag handle on bottom sheets. */
+  handle: string;
   /** Brand primary action color */
   primary: string;
   primaryPressed: string;
@@ -58,6 +70,8 @@ export interface ThemeColors {
   secondaryPressed: string;
   onSecondary: string;
   danger: string;
+  /** Text/icon color on a solid `danger` background. */
+  onDanger: string;
   success: string;
   warning: string;
   info: string;
@@ -80,7 +94,13 @@ export const lightColors: ThemeColors = {
   border: palette.neutral[200],
   text: palette.neutral[950],
   textMuted: palette.neutral[500],
+  textSecondary: palette.neutral[600],
   textInverse: palette.neutral[0],
+  brand: palette.red[600],
+  brandSoft: palette.red[50],
+  card: palette.neutral[50],
+  cardPressed: palette.neutral[100],
+  handle: palette.neutral[300],
   primary: palette.red[600],
   primaryPressed: palette.red[700],
   onPrimary: palette.neutral[0],
@@ -88,8 +108,9 @@ export const lightColors: ThemeColors = {
   secondaryPressed: palette.neutral[700],
   onSecondary: palette.neutral[0],
   danger: palette.red[600],
-  success: palette.green[600],
-  warning: palette.orange[600],
+  onDanger: palette.neutral[0],
+  success: palette.green[700],
+  warning: palette.orange[700],
   info: palette.blue[600],
   accent: {
     blue: palette.blue[500],
@@ -97,9 +118,9 @@ export const lightColors: ThemeColors = {
     yellow: palette.yellow[500],
     orange: palette.orange[500],
   },
-  tabBar: palette.neutral[950],
-  tabIconActive: palette.red[500],
-  tabIconInactive: palette.neutral[300],
+  tabBar: palette.neutral[0],
+  tabIconActive: palette.red[600],
+  tabIconInactive: palette.neutral[500],
   overlay: 'rgba(10, 10, 10, 0.5)',
 };
 
@@ -110,7 +131,13 @@ export const darkColors: ThemeColors = {
   border: palette.neutral[700],
   text: palette.neutral[0],
   textMuted: palette.neutral[400],
+  textSecondary: palette.neutral[300],
   textInverse: palette.neutral[950],
+  brand: palette.red[400],
+  brandSoft: 'rgba(236, 38, 28, 0.25)',
+  card: palette.neutral[800],
+  cardPressed: palette.neutral[700],
+  handle: palette.neutral[600],
   primary: palette.red[500],
   primaryPressed: palette.red[600],
   onPrimary: palette.neutral[0],
@@ -118,9 +145,10 @@ export const darkColors: ThemeColors = {
   secondaryPressed: palette.neutral[200],
   onSecondary: palette.neutral[950],
   danger: palette.red[300],
+  onDanger: palette.neutral[950],
   success: palette.green[500],
   warning: palette.orange[500],
-  info: palette.blue[500],
+  info: palette.blue[400],
   accent: {
     blue: palette.blue[500],
     green: palette.green[500],

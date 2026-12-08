@@ -4,9 +4,11 @@ import { useState } from 'react';
 import { ProfilePhotoEditor } from '@/components/profile-photo-editor';
 import { Button, Input, LoadingState, Notice, Screen } from '@/components/ui';
 import {
+  MAJOR_MAX,
   profileFormFrom,
   profileUpdate,
   useMyProfile,
+  showsMajor,
   validateProfileForm,
   type ProfileForm,
   type ProfileFormErrors,
@@ -80,6 +82,16 @@ function EditProfileForm({ profile, onSaved }: { profile: Profile; onSaved: () =
           value={form.jobTitle}
           onChangeText={set('jobTitle')}
           error={errors.jobTitle}
+        />
+      ) : null}
+      {showsMajor(profile.account_type) ? (
+        <Input
+          label="Major or program (optional)"
+          value={form.major}
+          onChangeText={set('major')}
+          maxLength={MAJOR_MAX}
+          placeholder="Computer Science"
+          error={errors.major}
         />
       ) : null}
       {showGradYear ? (

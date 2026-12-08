@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -33,7 +34,7 @@ function useDebounced(value: string, ms: number): string {
 
 /** Spec §33. Events, Active Members and organizations today; posts and The Yard join as they launch. */
 export default function SearchScreen() {
-  const { spacing } = useTheme();
+  const { spacing, colors } = useTheme();
   const [text, setText] = useState('');
   const query = useDebounced(text.trim(), 300);
   const first = useQuery(
@@ -106,7 +107,9 @@ export default function SearchScreen() {
                     ? `/events/${r.id}`
                     : r.kind === 'organization'
                       ? `/organizations/${r.id}`
-                      : `/members/${r.id}`,
+                      : r.kind === 'post'
+                        ? `/posts/${r.id}`
+                        : `/members/${r.id}`,
                 )
               }
               accessibilityLabel={`${r.title}, ${r.subtitle}`}
@@ -122,6 +125,19 @@ export default function SearchScreen() {
                   />
                 ) : r.kind === 'organization' ? (
                   <OrgLogo path={r.avatar_path} name={r.title} size={44} />
+                ) : r.kind === 'post' ? (
+                  <View
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: 22,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: colors.surfaceAlt,
+                    }}
+                  >
+                    <Ionicons name="chatbubble-ellipses-outline" size={22} color={colors.primary} />
+                  </View>
                 ) : (
                   <Avatar path={r.avatar_path} name={r.title} size={44} />
                 )}

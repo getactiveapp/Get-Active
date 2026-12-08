@@ -12,11 +12,12 @@ import {
   Text,
 } from '@/components/ui';
 import { appVariant, isDevelopment } from '@/config/env';
+import { AppearanceSetting } from '@/components/appearance-setting';
 import { Avatar } from '@/components/avatar';
 import { DeleteAccountButton } from '@/features/account';
 import { useSession } from '@/features/auth';
 import { useMyProfile } from '@/features/profile';
-import { ACCOUNT_TYPE_LABELS, usePermissions } from '@/features/rbac';
+import { ACCOUNT_TYPE_LABELS, canUseFriendFinder, usePermissions } from '@/features/rbac';
 import { useTheme } from '@/theme';
 
 const VERIFICATION_LABEL = {
@@ -112,7 +113,20 @@ function ProfileDetails() {
         />
       ) : null}
       <Text variant="subheading">Settings</Text>
+      <AppearanceSetting />
       <Button label="Interests" variant="outline" onPress={() => router.push('/interests')} />
+      {canUseFriendFinder(p.account_type, perms.has('community.friend_finder')) ? (
+        <Button
+          label="Friend Finder privacy"
+          variant="outline"
+          onPress={() => router.push('/friend-finder/settings')}
+        />
+      ) : null}
+      <Button
+        label="Blocked members"
+        variant="outline"
+        onPress={() => router.push('/blocked-members')}
+      />
       <Button
         label="Notification settings"
         variant="outline"
@@ -148,6 +162,13 @@ function ProfileDetails() {
           onPress={() => router.push('/review-applications')}
         />
       ) : null}
+      {perms.has('posts.moderate') || perms.has('moderation.manage') ? (
+        <Button
+          label="Review reports"
+          variant="outline"
+          onPress={() => router.push('/review-reports')}
+        />
+      ) : null}
       {perms.has('roles.manage') ? (
         <Button
           label="Review organization contacts"
@@ -172,15 +193,18 @@ export default function ProfileScreen() {
     <Screen inTabBar>
       <Text variant="title">Profile</Text>
       {devPreview && status !== 'signed_in' ? (
-        <Card>
-          <View style={{ gap: spacing.sm }}>
-            <Badge label="Development preview" tone="orange" />
-            <Text color="textMuted">
-              You’re browsing the app shell without an account. This mode only exists in development
-              builds.
-            </Text>
-          </View>
-        </Card>
+        <>
+          <Card>
+            <View style={{ gap: spacing.sm }}>
+              <Badge label="Development preview" tone="orange" />
+              <Text color="textMuted">
+                You’re browsing the app shell without an account. This mode only exists in
+                development builds.
+              </Text>
+            </View>
+          </Card>
+          <AppearanceSetting />
+        </>
       ) : (
         <ProfileDetails />
       )}

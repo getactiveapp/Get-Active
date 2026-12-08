@@ -1,5 +1,7 @@
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -7,6 +9,7 @@ import { AutoCheckInSync } from '@/components/auto-check-in-sync';
 import { SessionProvider, resolveAccess, useSession, type ProfileGate } from '@/features/auth';
 import { NotificationsProvider } from '@/features/notifications';
 import { MyProfileProvider, useMyProfile } from '@/features/profile';
+import { logger } from '@/lib/logger';
 import { ThemeProvider, useTheme } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -16,13 +19,20 @@ export { ErrorBoundary } from '@/components/error-boundary';
 function RootNavigator() {
   const { status, devPreview, recovery } = useSession();
   const profile = useMyProfile();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
 
   const gate: ProfileGate =
     profile.status === 'ready'
       ? { status: 'ready', verification: profile.profile.verification_status }
       : { status: profile.status };
   const access = resolveAccess({ status, devPreview, recovery, profile: gate });
+
+  // The window behind the app (visible while the keyboard resizes it) matches the theme.
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(colors.background).catch((e: unknown) =>
+      logger.warn('Could not set the window background color', e),
+    );
+  }, [colors.background]);
 
   useEffect(() => {
     if (access !== 'loading') void SplashScreen.hideAsync();
@@ -35,6 +45,7 @@ function RootNavigator() {
 
   return (
     <>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <AutoCheckInSync />
       <Stack
         screenOptions={{
@@ -139,6 +150,47 @@ function RootNavigator() {
             options={{ headerShown: true, title: 'Organization analytics' }}
           />
           <Stack.Screen name="posts/new" options={{ headerShown: true, title: 'New post' }} />
+          <Stack.Screen name="posts/[id]/index" options={{ headerShown: true, title: 'Post' }} />
+          <Stack.Screen
+            name="posts/[id]/share"
+            options={{ headerShown: true, title: 'Share with connections' }}
+          />
+          <Stack.Screen name="report" options={{ headerShown: true, title: 'Report' }} />
+          <Stack.Screen
+            name="friend-finder/index"
+            options={{ headerShown: true, title: 'Matches' }}
+          />
+          <Stack.Screen
+            name="friend-finder/invite"
+            options={{ headerShown: true, title: 'Invite to an event' }}
+          />
+          <Stack.Screen name="next-door/[id]" />
+          <Stack.Screen name="next-door/events/[id]" />
+          <Stack.Screen
+            name="next-door/manage/index"
+            options={{ headerShown: true, title: 'Next Door schools' }}
+          />
+          <Stack.Screen
+            name="next-door/manage/school"
+            options={{ headerShown: true, title: 'Nearby school' }}
+          />
+          <Stack.Screen
+            name="next-door/manage/listings"
+            options={{ headerShown: true, title: 'Event listings' }}
+          />
+          <Stack.Screen
+            name="next-door/manage/listing"
+            options={{ headerShown: true, title: 'Event listing' }}
+          />
+          <Stack.Screen
+            name="friend-finder/settings"
+            options={{ headerShown: true, title: 'Friend Finder settings' }}
+          />
+          <Stack.Screen
+            name="blocked-members"
+            options={{ headerShown: true, title: 'Blocked members' }}
+          />
+          <Stack.Screen name="review-reports" options={{ headerShown: true, title: 'Reports' }} />
           <Stack.Screen
             name="posts/[id]/edit"
             options={{ headerShown: true, title: 'Edit post' }}

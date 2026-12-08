@@ -41,7 +41,12 @@ export const NOTIFICATION_CATEGORIES: readonly CategoryInfo[] = [
   {
     category: 'shared_posts',
     label: 'Shared posts',
-    description: 'When someone shares a post with campus.',
+    description: 'When a Friend Finder connection shares a post with you.',
+  },
+  {
+    category: 'friend_finder',
+    label: 'Friend Finder',
+    description: 'Connection requests and accepted connections.',
   },
   {
     category: 'university_announcements',

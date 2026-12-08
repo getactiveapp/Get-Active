@@ -38,6 +38,8 @@ export interface EventFormValues {
   capacity: string;
   registrationRequired: boolean;
   ticketUrl: string;
+  /** Next Door: let students at nearby Get Active campuses see it (off by default). */
+  shareWithOtherCampuses: boolean;
 }
 
 export type EventFormErrors = Partial<Record<keyof EventFormValues, string>>;
@@ -55,6 +57,7 @@ export function emptyEventForm(): EventFormValues {
     capacity: '',
     registrationRequired: false,
     ticketUrl: '',
+    shareWithOtherCampuses: false,
   };
 }
 
@@ -71,6 +74,7 @@ export function eventToForm(event: Event): EventFormValues {
     capacity: event.capacity === null ? '' : String(event.capacity),
     registrationRequired: event.registration_required,
     ticketUrl: event.ticket_url ?? '',
+    shareWithOtherCampuses: event.share_with_other_campuses,
   };
 }
 
@@ -164,6 +168,7 @@ export function validateEventForm(
       capacity,
       registration_required: values.registrationRequired,
       ticket_url: ticketUrl || null,
+      share_with_other_campuses: values.shareWithOtherCampuses,
     },
   };
 }

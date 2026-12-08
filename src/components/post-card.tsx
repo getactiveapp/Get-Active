@@ -3,16 +3,26 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
+import { ActionSheet, type SheetAction } from '@/components/action-sheet';
 import { Avatar } from '@/components/avatar';
 import { LinkedText } from '@/components/linked-text';
 import { OrgLogo } from '@/components/org-logo';
 import { PostImage } from '@/components/post-image';
-import { Card, Notice, Text } from '@/components/ui';
+import { Badge, Card, Notice, Text } from '@/components/ui';
 import { authErrorMessage } from '@/features/auth';
 import { formatEventDay, formatEventTime } from '@/features/events';
 import { deletePost, postAge, type PostWithContext } from '@/features/posts';
+import { blockMember, hidePost, likePost, sharePostOutside, unlikePost } from '@/features/social';
 import { logger } from '@/lib/logger';
 import { useTheme } from '@/theme';
+
+/** The signed-in member, for likes, sharing, hiding, reporting and blocking. */
+export interface PostViewer {
+  userId: string;
+  universityId: string;
+  canInteract: boolean;
+  canReport: boolean;
+}
 
 export interface PostCardProps {
   post: PostWithContext;
@@ -20,14 +30,43 @@ export interface PostCardProps {
   canEdit: boolean;
   canDelete: boolean;
   onDeleted: () => void;
+  /** Enables the like / share bar and the hide / report / block menu. */
+  viewer?: PostViewer;
+  /** After the member hides the post or blocks its author (defaults to onDeleted). */
+  onHidden?: () => void;
+  /** Why it's in the feed ("You’re going"), shown above the post. */
+  reason?: string | null;
 }
 
-export function PostCard({ post, timeZone, canEdit, canDelete, onDeleted }: PostCardProps) {
+export function PostCard({
+  post,
+  timeZone,
+  canEdit,
+  canDelete,
+  onDeleted,
+  viewer,
+  onHidden,
+  reason,
+}: PostCardProps) {
   const { colors, spacing, minTouchTarget } = useTheme();
   const [error, setError] = useState<string | null>(null);
+  const [liked, setLiked] = useState(post.liked);
+  const [likeCount, setLikeCount] = useState(post.like_count);
+  const [shareCount, setShareCount] = useState(post.share_count);
+  const [liking, setLiking] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const org = post.organization;
   const authorName = post.author?.display_name || 'Get Active member';
   const title = org ? org.name : authorName;
+  const isAuthor = viewer?.userId === post.author_id;
+  const hidden = onHidden ?? onDeleted;
+
+  function fail(label: string) {
+    return (e: unknown) => {
+      logger.warn(label, e);
+      setError(authErrorMessage(e));
+    };
+  }
 
   function confirmDelete() {
     Alert.alert('Delete post?', 'This removes the post for everyone.', [
@@ -37,29 +76,113 @@ export function PostCard({ post, timeZone, canEdit, canDelete, onDeleted }: Post
         style: 'destructive',
         onPress: () => {
           setError(null);
-          deletePost(post)
-            .then(onDeleted)
-            .catch((e: unknown) => {
-              logger.warn('Deleting post failed', e);
-              setError(authErrorMessage(e));
-            });
+          deletePost(post).then(onDeleted).catch(fail('Deleting post failed'));
         },
       },
     ]);
   }
 
-  function openMenu() {
-    const actions: { text: string; style?: 'cancel' | 'destructive'; onPress?: () => void }[] = [];
-    if (canEdit)
-      actions.push({ text: 'Edit', onPress: () => router.push(`/posts/${post.id}/edit`) });
-    if (canDelete) actions.push({ text: 'Delete', style: 'destructive', onPress: confirmDelete });
-    actions.push({ text: 'Cancel', style: 'cancel' });
-    Alert.alert('Post', undefined, actions);
+  function toggleLike() {
+    if (!viewer || liking) return;
+    const next = !liked;
+    setLiking(true);
+    setError(null);
+    setLiked(next);
+    setLikeCount((n) => Math.max(0, n + (next ? 1 : -1)));
+    (next ? likePost(post.id, viewer.userId) : unlikePost(post.id, viewer.userId))
+      .catch((e: unknown) => {
+        setLiked(!next);
+        setLikeCount((n) => Math.max(0, n + (next ? -1 : 1)));
+        fail('Liking post failed')(e);
+      })
+      .finally(() => setLiking(false));
   }
+
+  function share() {
+    setError(null);
+    Alert.alert('Share post', undefined, [
+      {
+        text: 'Share outside Get Active',
+        onPress: () => {
+          sharePostOutside(post, title)
+            .then((shared) => {
+              if (shared) setShareCount((n) => n + 1);
+            })
+            .catch(fail('Sharing post failed'));
+        },
+      },
+      {
+        text: 'Send to a Friend Finder connection',
+        onPress: () => router.push(`/posts/${post.id}/share`),
+      },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  }
+
+  function confirmBlock() {
+    if (!viewer) return;
+    Alert.alert(
+      `Block ${authorName}?`,
+      'You won’t see each other’s posts, and they can’t connect with you or share posts with you. They won’t be told.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Block',
+          style: 'destructive',
+          onPress: () => {
+            blockMember(post.author_id, viewer).then(hidden).catch(fail('Blocking member failed'));
+          },
+        },
+      ],
+    );
+  }
+
+  const menuActions: SheetAction[] = [];
+  if (canEdit)
+    menuActions.push({ text: 'Edit', onPress: () => router.push(`/posts/${post.id}/edit`) });
+  if (viewer && !isAuthor) {
+    menuActions.push({
+      text: 'Hide from my feed',
+      onPress: () => {
+        hidePost(post.id, viewer.userId).then(hidden).catch(fail('Hiding post failed'));
+      },
+    });
+    if (viewer.canReport) {
+      menuActions.push({
+        text: 'Report post',
+        onPress: () => router.push({ pathname: '/report', params: { postId: post.id } }),
+      });
+      menuActions.push({
+        text: `Report ${authorName}`,
+        onPress: () =>
+          router.push({
+            pathname: '/report',
+            params: { userId: post.author_id, name: authorName },
+          }),
+      });
+    }
+    menuActions.push({ text: `Block ${authorName}`, destructive: true, onPress: confirmBlock });
+  }
+  if (canDelete) menuActions.push({ text: 'Delete', destructive: true, onPress: confirmDelete });
+
+  const showMenu = canEdit || canDelete || (viewer && !isAuthor);
+  const barButton = {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: spacing.xs,
+    minHeight: minTouchTarget,
+    paddingRight: spacing.lg,
+  };
 
   return (
     <Card>
       <View style={{ gap: spacing.sm }}>
+        {reason || post.under_review_at ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+            {post.under_review_at ? <Badge label="Under review" tone="yellow" /> : null}
+            {reason && reason !== 'Next Door' ? <Badge label={reason} tone="brand" /> : null}
+          </View>
+        ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
           <Pressable
             accessibilityRole="button"
@@ -85,11 +208,11 @@ export function PostCard({ post, timeZone, canEdit, canDelete, onDeleted }: Post
               </Text>
             </View>
           </Pressable>
-          {canEdit || canDelete ? (
+          {showMenu ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Post options"
-              onPress={openMenu}
+              onPress={() => setMenuOpen(true)}
               hitSlop={8}
               style={{
                 minWidth: minTouchTarget,
@@ -134,8 +257,56 @@ export function PostCard({ post, timeZone, canEdit, canDelete, onDeleted }: Post
             <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
           </Pressable>
         ) : null}
+        {viewer ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              borderTopWidth: 1,
+              borderTopColor: colors.border,
+              paddingTop: spacing.xs,
+            }}
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={liked ? 'Unlike' : 'Like'}
+              accessibilityState={{ selected: liked, disabled: !viewer.canInteract }}
+              disabled={!viewer.canInteract}
+              onPress={toggleLike}
+              style={barButton}
+            >
+              <Ionicons
+                name={liked ? 'heart' : 'heart-outline'}
+                size={22}
+                color={liked ? colors.primary : colors.textMuted}
+              />
+              <Text variant="bodyStrong" color={liked ? 'primary' : 'textMuted'}>
+                {likeCount > 0 ? String(likeCount) : 'Like'}
+              </Text>
+            </Pressable>
+            {viewer.canInteract ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Share"
+                onPress={share}
+                style={barButton}
+              >
+                <Ionicons name="arrow-redo-outline" size={22} color={colors.textMuted} />
+                <Text variant="bodyStrong" color="textMuted">
+                  {shareCount > 0 ? String(shareCount) : 'Share'}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
         {error ? <Notice tone="error" message={error} /> : null}
       </View>
+      <ActionSheet
+        visible={menuOpen}
+        title="Post"
+        actions={menuActions}
+        onClose={() => setMenuOpen(false)}
+      />
     </Card>
   );
 }

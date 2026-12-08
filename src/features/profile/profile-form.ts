@@ -6,6 +6,8 @@ export interface ProfileForm {
   bio: string;
   jobTitle: string;
   graduationYear: string;
+  /** Major or program (optional; Friend Finder cards). */
+  major: string;
 }
 
 export type ProfileFormErrors = Partial<Record<keyof ProfileForm, string>>;
@@ -17,10 +19,15 @@ export function profileFormFrom(p: Profile): ProfileForm {
     bio: p.bio,
     jobTitle: p.job_title ?? '',
     graduationYear: p.graduation_year ? String(p.graduation_year) : '',
+    major: p.major ?? '',
   };
 }
 
 const needsJobTitle = (t: AccountType) => t === 'faculty' || t === 'staff';
+
+/** Faculty and Staff have a job title instead of a major. */
+export const showsMajor = (t: AccountType) => !needsJobTitle(t);
+export const MAJOR_MAX = 80;
 
 /** Mirrors the profiles table checks and private.guard_profile_update(). */
 export function validateProfileForm(
@@ -43,6 +50,7 @@ export function validateProfileForm(
     errors.graduationYear = 'Enter a valid four-digit year.';
   }
   if (accountType === 'alumni' && !year) errors.graduationYear = 'Enter your graduation year.';
+  if (form.major.trim().length > MAJOR_MAX) errors.major = `Keep it under ${MAJOR_MAX} characters.`;
   return errors;
 }
 
@@ -57,5 +65,6 @@ export function profileUpdate(
     bio: form.bio.trim(),
     job_title: needsJobTitle(accountType) ? form.jobTitle.trim() : null,
     graduation_year: form.graduationYear.trim() ? Number(form.graduationYear.trim()) : null,
+    major: showsMajor(accountType) ? form.major.trim() || null : null,
   };
 }

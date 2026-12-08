@@ -1,0 +1,14 @@
+-- Setup / teardown for scripts/e2e-dev-phase7.mjs on DEV ONLY.
+-- == setup == run the setup block of scripts/e2e-dev-phase4.sql (confirmed e2e users).
+-- == teardown ==
+-- delete from public.content_reports
+--   where reporter_id::text like 'e2e00000-%' or reported_user_id::text like 'e2e00000-%';
+-- delete from public.audit_log
+--   where actor_id::text like 'e2e00000-%' or target_id like 'e2e00000-%'
+--      or metadata ->> 'user_id' like 'e2e00000-%' or metadata ->> 'created_by' like 'e2e00000-%'
+--      or metadata ->> 'author_id' like 'e2e00000-%' or metadata ->> 'reported_user_id' like 'e2e00000-%';
+-- delete from auth.users where id::text like 'e2e00000-%';  -- cascades to profiles, events,
+--   posts, likes, hides, shares, blocks, Friend Finder settings and connections, reports
+--   (reported member or post author deleted), notifications, Friend Finder swipes, event
+--   invites and Next Door likes. The script deletes its own external listing; the Wilberforce
+--   nearby_universities row is reference data and stays.

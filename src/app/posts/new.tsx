@@ -114,7 +114,8 @@ export default function NewPostScreen() {
           Alert.alert('Posted', 'The photo didn’t upload. You can add it from Edit.');
         }
       }
-      if (selectedOrg) router.replace(`/organizations/${selectedOrg.id}`);
+      if (router.canGoBack()) router.back();
+      else if (selectedOrg) router.replace(`/organizations/${selectedOrg.id}`);
       else router.replace(`/members/${profile?.id ?? ''}`);
     } catch (e) {
       logger.warn('Creating post failed', e);
@@ -207,9 +208,9 @@ export default function NewPostScreen() {
       <Text variant="caption" color="textMuted">
         {selectedOrg
           ? selectedOrg.kind === 'university'
-            ? 'Everyone at your university can see this post, including alumni.'
+            ? 'Everyone at your university can see this post in the campus feed, including alumni.'
             : 'Students, Faculty and Staff at your university can see this post (not alumni).'
-          : 'Shown on your profile to members at your university. The campus feed arrives in Phase 7.'}
+          : 'Shown in the campus feed and on your profile to members at your university.'}
       </Text>
       {error ? <Notice tone="error" message={error} /> : null}
       <Button label="Post" loading={saving} onPress={() => void submit()} />

@@ -13,7 +13,7 @@ function client() {
   return supabase;
 }
 
-const POST_SELECT =
+export const POST_SELECT =
   '*, author:profiles!posts_author_id_fkey(id, display_name, avatar_path, account_type), organization:organizations(id, name, logo_path), event:events(id, title, starts_at, location_name)';
 
 export interface PostWithContext extends Post {
@@ -25,6 +25,21 @@ export interface PostWithContext extends Post {
   } | null;
   organization: { id: string; name: string; logo_path: string | null } | null;
   event: { id: string; title: string; starts_at: string; location_name: string } | null;
+  /** Did the signed-in member like it? (Only counts are public.) */
+  liked: boolean;
+}
+
+type PostRow = Omit<PostWithContext, 'liked'>;
+
+/** Adds the signed-in member's own likes to a page of posts (one round trip). */
+export async function attachLikes(posts: PostRow[]): Promise<PostWithContext[]> {
+  if (!posts.length) return [];
+  const { data, error } = await client().rpc('my_post_likes', {
+    p_post_ids: posts.map((p) => p.id),
+  });
+  if (error) throw error;
+  const liked = new Set<string>(data ?? []);
+  return posts.map((p) => ({ ...p, liked: liked.has(p.id) }));
 }
 
 export interface PostFilter {
@@ -47,7 +62,7 @@ export async function listPosts(filter: PostFilter): Promise<PostWithContext[]> 
     .order('created_at', { ascending: false })
     .limit(filter.limit ?? POSTS_PAGE_SIZE);
   if (error) throw error;
-  return data as unknown as PostWithContext[];
+  return attachLikes(data as unknown as PostRow[]);
 }
 
 export async function getPost(id: string): Promise<PostWithContext | null> {
@@ -57,7 +72,9 @@ export async function getPost(id: string): Promise<PostWithContext | null> {
     .eq('id', id)
     .maybeSingle();
   if (error) throw error;
-  return data as unknown as PostWithContext | null;
+  if (!data) return null;
+  const [post] = await attachLikes([data as unknown as PostRow]);
+  return post ?? null;
 }
 
 export interface NewPost {

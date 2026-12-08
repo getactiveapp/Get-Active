@@ -23,14 +23,17 @@ function tabIcon(active: IconName, inactive: IconName) {
 }
 
 export default function TabsLayout() {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.tabIconActive,
         tabBarInactiveTintColor: colors.tabIconInactive,
-        tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.tabBar },
+        tabBarStyle: {
+          backgroundColor: colors.tabBar,
+          borderTopColor: scheme === 'light' ? colors.border : colors.tabBar,
+        },
         tabBarLabelStyle: { fontWeight: '600' },
       }}
     >

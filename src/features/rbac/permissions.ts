@@ -83,12 +83,17 @@ const BASE: readonly Permission[] = [
   'yard.list',
 ];
 
+// Friend Finder is for Students and Active Members only (migration 3400).
+const NO_FRIEND_FINDER = (list: readonly Permission[]) =>
+  list.filter((p) => p !== 'community.friend_finder');
+
 const ALUMNI_BASE: readonly Permission[] = [
   'events.view',
   'events.register',
   'posts.view',
   'posts.interact',
   'reports.create',
+  'community.next_door',
   'hypeman.use',
   'yard.view',
   'yard.list',
@@ -106,13 +111,24 @@ const CREATOR: readonly Permission[] = [
 /** Default permissions per role (verified accounts only). Mirrors role_permissions. */
 export const ROLE_PERMISSIONS: Record<AppRole, readonly Permission[]> = {
   student: BASE,
-  faculty: [...BASE, ...CREATOR, 'analytics.view_university'],
-  staff: [...BASE, ...CREATOR],
+  faculty: [...NO_FRIEND_FINDER(BASE), ...CREATOR, 'analytics.view_university'],
+  staff: [...NO_FRIEND_FINDER(BASE), ...CREATOR],
   active_member: [...BASE, ...CREATOR, 'organizations.manage_own'],
   alumni: ALUMNI_BASE,
   active_alum: [...ALUMNI_BASE, ...CREATOR],
   university_admin: PERMISSIONS,
 };
+
+/** Account types that can use Friend Finder; the database refuses everyone else, even admins. */
+export const FRIEND_FINDER_ACCOUNT_TYPES: readonly string[] = ['student', 'active_member'];
+
+/** Show Friend Finder only to Students and Active Members who hold the permission. */
+export function canUseFriendFinder(
+  accountType: string | null | undefined,
+  hasPermission: boolean,
+): boolean {
+  return hasPermission && !!accountType && FRIEND_FINDER_ACCOUNT_TYPES.includes(accountType);
+}
 
 /** Permissions an admin may grant to an individual (permissions.grantable in SQL). */
 export const GRANTABLE_PERMISSIONS: readonly Permission[] = [
