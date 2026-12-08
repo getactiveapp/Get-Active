@@ -140,3 +140,20 @@ the function). No new kind of warning.
   demo accounts, posts, events, extra nearby schools and listings were still on DEV when this was
   written (not mine to delete while that work is running); they must be removed before DEV is
   called clean again.
+
+## Light and dark mode (2026-12-08)
+
+Requested by Jalen (t34u). Details in `docs/THEMING.md`.
+
+- Commit ceb957b: token themes (`lightColors` / `darkColors`), `ThemeProvider` + `useTheme()`,
+  System / Light / Dark preference saved on the device (no DB change), Appearance setting in Profile,
+  themed tab bar, status bar, splash, Next Door and Friend Finder. 7347789 adds `docs/THEMING.md`.
+- Dark is the original look. Light is white / light gray, black text, red accents (WCAG AA checked
+  in `src/theme/__tests__/colors.test.ts`). Photo overlays and the G + A logo are unchanged.
+- Verified at 7347789: typecheck, lint, prettier clean; Jest 252/252 (30 suites).
+- Screenshots (release APK of b25038d on a separate Android emulator, DEV): Home, Social feed,
+  Next Door (with the All schools / miles filter), Friend Finder, event detail, Profile → Appearance,
+  each in light and dark, plus welcome, sign in, Events and The Yard in light. Saved in
+  `/workspace/screenshots-getactive/theme/`.
+- Demo data removed from DEV afterwards (demo users, events, posts, listings, the four extra nearby
+  universities, avatars and event images through the Storage API). Kept reference data.
