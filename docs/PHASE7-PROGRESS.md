@@ -129,3 +129,14 @@ permissions, 124 role permissions, 3 email rules, plus 1 nearby-university row (
 by 3200). 0 users and 0 posts. Security advisors: 33 warnings, all the same kind
 (`authenticated_security_definer_function_executable`: signed-in RPCs that check permissions inside
 the function). No new kind of warning.
+
+### Screenshots and DEV state (2026-12-08, evening)
+
+- Final screenshots (release APK on DEV, Android emulator) in
+  `/workspace/screenshots-getactive/phase7/v3/`: `01-next-door-all-schools.png`,
+  `02-next-door-10-miles.png`, `03-next-door-alumni.png` (Feed and Next Door only, no Friend
+  Finder), `04-faculty-social-no-friend-finder.png`.
+- The e2e test users and the alumni screenshot account were removed from DEV. The theming worker's
+  demo accounts, posts, events, extra nearby schools and listings were still on DEV when this was
+  written (not mine to delete while that work is running); they must be removed before DEV is
+  called clean again.
