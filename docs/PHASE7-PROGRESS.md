@@ -1,0 +1,31 @@
+# Phase 7 progress log (Social)
+
+Branch `phase-7-social` (from `phase-6-organizations` 6efec93). PR into `phase-6-organizations`.
+DEV only (vewkyqyamwawyxflxiln). Never PROD (lqtbkuqvoiiljmnoixei).
+
+## Plan
+
+1. Migrations `2900` (notification category `friend_finder`) and `3000` social (Next Door topic,
+   like/share counters, review state on posts; likes, hides, blocks, Friend Finder settings and
+   mutual connections, shares, reports + moderation RPCs, `campus_feed`, posts in `search_campus`).
+2. DB tests `supabase/tests/social_test.sql` (+ run-local.sh).
+3. App: Social tab (Feed with For you / Latest / School / Organizations, Next Door, Friend Finder),
+   post card actions (like, share, hide, report, block), post detail, share-to-connection screen,
+   report screen, Friend Finder settings + requests, blocked members, admin report queue,
+   Next Door option in the post form, search posts, notification routes/category.
+4. Jest tests, DEV e2e `scripts/e2e-dev-phase7.mjs`, screenshots, docs/SOCIAL.md, PR, CI, DEV cleanup.
+
+## Done
+
+- Migrations 2900, 3000 written; all DB suites pass locally (social_test.sql 93 assertions).
+
+## Next
+
+- Apply 2900/3000 to DEV, regenerate types, build the app screens.
+
+## Open decisions (defaults picked)
+
+- No comments/replies (spec §26 lists view, like, share, report, block; students can't post).
+- Friend Finder: opt-in + mutual; connections are private and only enable in-app sharing.
+- Students/Active Members match with each other; Faculty/Staff with each other.
+- 3 open reports from different members put a post under review (hidden) until a moderator decides.
