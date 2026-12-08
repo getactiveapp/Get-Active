@@ -33,3 +33,19 @@ DEV only (vewkyqyamwawyxflxiln). Never PROD.
 ## Open decisions (defaults picked)
 
 - See docs/ORGANIZATIONS.md "Defaults chosen" and "Open questions".
+
+## Finish-up (2026-12-08, 10:05 AM ET)
+
+- PR #7 https://github.com/getactiveapp/Get-Active/pull/7 (phase-6-organizations → phase-5-attendance),
+  retitled "Phase 6: Organizations". CI: both jobs green.
+- Re-ran locally: Jest 192/192 (24 suites; run without the DEV `.env` exported, which makes the two
+  "no backend" navigation tests fail), typecheck, lint, format clean; all DB suites pass locally
+  (organizations_test.sql 92 assertions).
+- Screenshots (release APK on the emulator, demo data on DEV), in
+  /workspace/screenshots-getactive/phase6/: 01 organizations directory, 02 organization profile with
+  posts, 03 create organization, 04 new post, 05 organization analytics, 06 "Hosted by" event form,
+  07 Events tab with the Organizations button.
+- DEV cleaned: 0 users, profiles, organizations, posts, events, followers, notifications, audit rows,
+  storage objects. Reference data kept (1 university, 3 email rules, 37 interests, 30 permissions,
+  124 role permissions). PROD not touched.
+- Status: waiting for Jalen's review of Phase 6.
