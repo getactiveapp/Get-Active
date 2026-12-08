@@ -51,3 +51,7 @@ DEV only (vewkyqyamwawyxflxiln). Never PROD (lqtbkuqvoiiljmnoixei).
   03 Friend Finder matches, 04 post with like/share, 05 report, 06 admin report queue,
   07 Home campus activity, 08 Friend Finder privacy, 09 post menu).
 - New open question: reports about a deleted member are deleted with the account (default).
+- PR: https://github.com/getactiveapp/Get-Active/pull/8 ("Phase 7: Social" → phase-6-organizations). CI green (both jobs).
+- DEV cleaned: 0 users, posts, events, organizations, reports, storage objects; reference data
+  kept (1 university, 37 interests). Storage images removed through the Storage API.
+- Waiting for Jalen's Phase 7 approval. 2900, 3000, 3100 are DEV only.
