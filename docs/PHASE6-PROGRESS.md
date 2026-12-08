@@ -86,3 +86,13 @@ New additive migration `20261207002800_organization_contact_review_limits_office
    (per person, for a future paid tier; no subscription built). School organizations exempt.
 4. **Advisors**: Faculty and Staff can be officers (labelled "Advisor"), like Active Members.
    Students without Active Member status and Alumni can't.
+
+- Tests: Jest 197/197 (24 suites); typecheck, lint, format clean; all DB suites pass locally
+  (organizations_test.sql 117 assertions); DEV e2e 81/81.
+- Screenshots: new 09 organization profile with contact "Pending approval" (owner view),
+  10 Officers screen with a Faculty officer labelled "Advisor" and "Up to 5 officers besides
+  the owner".
+- DEV cleaned: 0 users, profiles, organizations, contacts, posts, events, notifications,
+  audit rows, storage objects. Reference data kept (1 university, 3 email rules, 37 interests,
+  30 permissions, 124 role permissions, 1 university organization-limits row). DEV history
+  2400–2800 matches files. PROD not touched.
