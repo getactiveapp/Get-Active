@@ -90,9 +90,10 @@ returns void language plpgsql as $$
 begin
   perform test_helpers.act_as('70000000-0000-0000-0000-000000000002');
   insert into public.events (id, university_id, created_by, title, category, starts_at, ends_at,
-                             location_name, status)
+                             location_name, location_address, description, status)
   values (p_id, current_setting('test.csu')::uuid, auth.uid(), p_title, 'sports',
-          now() + interval '3 days', now() + interval '3 days 2 hours', 'Quad Lawn', 'published');
+          now() + interval '3 days', now() + interval '3 days 2 hours', 'Quad Lawn',
+          '1 University Way, Wilberforce, OH', 'Check-in test event on the quad.', 'published');
   perform test_helpers.reset_actor();
 end $$;
 create function test_helpers.move(p_id uuid, p_starts interval, p_ends interval)
@@ -183,8 +184,9 @@ select test_helpers.expect(
   test_helpers.try('70000000-0000-0000-0000-000000000005', 'a7000000-0000-0000-0000-000000000001', 39.7100, -83.8800) = 'not_registered',
   'You must select I''m Going first');
 select test_helpers.expect(
-  test_helpers.try('70000000-0000-0000-0000-000000000004', 'a7000000-0000-0000-0000-000000000001', 39.7100, -83.8800) = 'not_allowed',
-  'Alumni don''t have attendance.check_in by default');
+  (select count(*) from public.role_permissions
+   where role in ('alumni', 'active_alum') and permission in ('attendance.check_in', 'attendance.view_own')) = 4,
+  'Alumni and Active Alum can check in and see their own history (2300)');
 select test_helpers.expect(
   test_helpers.try('70000000-0000-0000-0000-000000000007', 'a7000000-0000-0000-0000-000000000001', 39.7100, -83.8800) = 'not_found',
   'Another university''s members cannot check in');
@@ -270,14 +272,15 @@ select test_helpers.expect(
 -- ---------------------------------------------------------------------------
 -- "I'm Here is open" notices (pg_cron)
 -- ---------------------------------------------------------------------------
-select test_helpers.expect(private.send_check_in_open_notices() = 2,
-  'Going members who can check in are told I''m Here is open (not alumni, not those already checked in)');
+select test_helpers.expect(private.send_check_in_open_notices() = 3,
+  'Going members who can check in (now including alumni) are told I''m Here is open, not those already checked in');
 select test_helpers.expect(private.send_check_in_open_notices() = 0, 'The notice is sent once');
 select test_helpers.expect(
   (select array_agg(user_id::text order by user_id) from public.notifications
    where category = 'attendance' and title like 'I’m Here is open%')
-  = array['70000000-0000-0000-0000-000000000006', '70000000-0000-0000-0000-000000000008'],
-  'Notices go to Sam and Cy only');
+  = array['70000000-0000-0000-0000-000000000004', '70000000-0000-0000-0000-000000000006',
+          '70000000-0000-0000-0000-000000000008'],
+  'Notices go to Al, Sam and Cy only');
 select test_helpers.expect(
   test_helpers.try('70000000-0000-0000-0000-000000000006', 'a7000000-0000-0000-0000-000000000001', 39.7101, -83.8801, 8) = 'verified',
   'Staff who are going can check in too');
@@ -344,6 +347,291 @@ select test_helpers.go('70000000-0000-0000-0000-000000000001', 'a7000000-0000-00
 select test_helpers.expect(
   test_helpers.try('70000000-0000-0000-0000-000000000001', 'a7000000-0000-0000-0000-000000000001', 39.7100, -83.8800) = 'revoked',
   'A voided check-in cannot be redone by the member');
+
+
+-- ---------------------------------------------------------------------------
+-- 2300 decisions: 50 m default, 30 m accuracy, alumni, background source
+-- ---------------------------------------------------------------------------
+select test_helpers.sign_up('70000000-0000-0000-0000-000000000009', 'ari7@example.com',
+  '{"account_type":"alumni","display_name":"Ari Active Alum","graduation_year":2012}', true);
+select test_helpers.sign_up('70000000-0000-0000-0000-00000000000a', 'mo7.csu@centralstate.edu',
+  '{"account_type":"student","display_name":"Mo Promoter"}', true);
+update public.profiles set verification_status = 'verified', verified_at = now()
+where id in ('70000000-0000-0000-0000-000000000009', '70000000-0000-0000-0000-00000000000a');
+update public.profiles set account_type = 'active_alum' where id = '70000000-0000-0000-0000-000000000009';
+update public.profiles set account_type = 'active_member' where id = '70000000-0000-0000-0000-00000000000a';
+
+select test_helpers.make_event('a7000000-0000-0000-0000-000000000005', 'Default radius game', interval '10 minutes', interval '2 hours');
+select test_helpers.move('a7000000-0000-0000-0000-000000000005', interval '10 minutes', interval '2 hours');
+select test_helpers.act_as('70000000-0000-0000-0000-00000000000a');
+insert into public.events (id, university_id, created_by, title, category, starts_at, ends_at, location_name,
+                           location_address, description, status)
+values ('a7000000-0000-0000-0000-000000000006', current_setting('test.csu')::uuid, auth.uid(), 'Mo''s party', 'lifestyle',
+        now() + interval '10 minutes', now() + interval '2 hours', 'The Spot',
+        '5 Campus Dr, Wilberforce, OH', 'Party hosted by an Active Member.', 'published');
+select test_helpers.reset_actor();
+select test_helpers.act_as('70000000-0000-0000-0000-000000000002');
+insert into public.event_geofences (event_id, latitude, longitude) values ('a7000000-0000-0000-0000-000000000005', 39.7100, -83.8800);
+select test_helpers.reset_actor();
+select test_helpers.expect(
+  (select radius_m = 50 and opens_minutes_before = 15 from public.event_geofences
+   where event_id = 'a7000000-0000-0000-0000-000000000005'),
+  'A new check-in area defaults to 50 m, opening 15 minutes early');
+select test_helpers.expect((select max_accuracy_m = 30 from private.attendance_limits()), 'GPS must be accurate to 30 m');
+
+select test_helpers.go('70000000-0000-0000-0000-000000000001', 'a7000000-0000-0000-0000-000000000005');
+select test_helpers.go('70000000-0000-0000-0000-000000000004', 'a7000000-0000-0000-0000-000000000005');
+select test_helpers.go('70000000-0000-0000-0000-000000000009', 'a7000000-0000-0000-0000-000000000005');
+select test_helpers.expect(
+  test_helpers.try('70000000-0000-0000-0000-000000000001', 'a7000000-0000-0000-0000-000000000005', 39.7106, -83.8800) = 'outside_area',
+  '67 m away is outside a 50 m area');
+select test_helpers.expect(
+  test_helpers.try('70000000-0000-0000-0000-000000000001', 'a7000000-0000-0000-0000-000000000005', 39.7102, -83.8800, 31) = 'low_accuracy',
+  'A ±31 m fix is too imprecise for a 50 m area');
+select test_helpers.expect(
+  test_helpers.try('70000000-0000-0000-0000-000000000001', 'a7000000-0000-0000-0000-000000000005', 39.7102, -83.8800, 30) = 'verified',
+  'A ±30 m fix about 22 m from the centre is accepted');
+select test_helpers.expect(
+  test_helpers.try('70000000-0000-0000-0000-000000000004', 'a7000000-0000-0000-0000-000000000005', 39.7100, -83.8800) = 'verified',
+  'Alumni can check in at school events');
+-- Background source is recorded, with identical verification.
+select test_helpers.act_as('70000000-0000-0000-0000-000000000009');
+select test_helpers.expect(
+  (select outcome from public.check_in('a7000000-0000-0000-0000-000000000005', 39.7106, -83.8800, 10, false, 'background')) = 'outside_area',
+  'Background check-ins face the same distance rule');
+select test_helpers.expect(
+  (select outcome from public.check_in('a7000000-0000-0000-0000-000000000005', 39.7100, -83.8800, 10, false, 'background')) = 'verified',
+  'Active Alum can check in, automatically');
+select test_helpers.reset_actor();
+select test_helpers.expect(
+  (select method from public.event_attendance where user_id = '70000000-0000-0000-0000-000000000009') = 'background'
+  and (select method from public.event_attendance where user_id = '70000000-0000-0000-0000-000000000004') = 'geofence',
+  'The record keeps whether it was a tap or an automatic check-in');
+select test_helpers.expect(
+  test_helpers.try('70000000-0000-0000-0000-000000000004', 'a7000000-0000-0000-0000-000000000006', 39.7100, -83.8800) = 'not_found',
+  'Alumni cannot check in at Active Member events (they can''t see them)');
+select test_helpers.act_as('70000000-0000-0000-0000-000000000004');
+select test_helpers.expect(
+  (select count(*) from public.event_attendance) = 1, 'Alumni see their own history');
+select test_helpers.reset_actor();
+
+-- ---------------------------------------------------------------------------
+-- Only University Admins remove or review check-ins
+-- ---------------------------------------------------------------------------
+insert into public.user_permission_grants (university_id, user_id, permission, granted_by) values
+  (current_setting('test.csu')::uuid, '70000000-0000-0000-0000-000000000006', 'events.manage_any',
+   '70000000-0000-0000-0000-000000000003');
+select set_config('test.att5', (select id::text from public.event_attendance
+                                where user_id = '70000000-0000-0000-0000-000000000004'), false);
+select test_helpers.act_as('70000000-0000-0000-0000-000000000002');
+select test_helpers.expect_error($q$select public.revoke_attendance(current_setting('test.att5')::uuid, 'Not allowed')$q$,
+  'The event host cannot remove a check-in', '%University Admins%');
+select test_helpers.act_as('70000000-0000-0000-0000-000000000006');
+select test_helpers.expect(private.can_manage_event('70000000-0000-0000-0000-000000000002', current_setting('test.csu')::uuid),
+  'Sam can manage any event (events.manage_any)');
+select test_helpers.expect_error($q$select public.revoke_attendance(current_setting('test.att5')::uuid, 'Not allowed')$q$,
+  'Staff with events.manage_any and attendance grants cannot remove a check-in', '%University Admins%');
+select test_helpers.act_as('70000000-0000-0000-0000-000000000004');
+select test_helpers.expect_error($q$select public.revoke_attendance(current_setting('test.att5')::uuid, 'My own')$q$,
+  'Members cannot remove their own check-in', '%University Admins%');
+select test_helpers.expect_error($q$delete from public.event_attendance$q$, 'No role can delete attendance directly', '%permission denied%');
+select test_helpers.reset_actor();
+select test_helpers.expect(
+  (select status::text = 'verified' from public.event_attendance where id = current_setting('test.att5')::uuid),
+  'The check-in is untouched after the refused attempts');
+
+-- ---------------------------------------------------------------------------
+-- Manual check-in: pending until a University Admin decides
+-- ---------------------------------------------------------------------------
+create function test_helpers.manual(p_user uuid, p_event uuid, p_name text, p_year integer, p_email text,
+                                    p_reason text default 'no_gps_signal')
+returns text language plpgsql as $$
+declare v text;
+begin
+  perform test_helpers.act_as(p_user);
+  select outcome into v from public.manual_check_in(p_event, p_name, p_year, p_email, p_reason);
+  perform test_helpers.reset_actor();
+  return v;
+end $$;
+grant execute on function test_helpers.manual(uuid, uuid, text, integer, text, text) to authenticated;
+
+select test_helpers.go('70000000-0000-0000-0000-000000000005', 'a7000000-0000-0000-0000-000000000005');
+select test_helpers.go('70000000-0000-0000-0000-000000000008', 'a7000000-0000-0000-0000-000000000005');
+select test_helpers.go('70000000-0000-0000-0000-000000000006', 'a7000000-0000-0000-0000-000000000005');
+select test_helpers.expect(
+  test_helpers.manual('70000000-0000-0000-0000-000000000005', 'a7000000-0000-0000-0000-000000000005', 'Ben Student', 2027, 'ana7.csu@centralstate.edu') = 'email_mismatch',
+  'The email must be the member''s own account email');
+select test_helpers.expect(
+  test_helpers.manual('70000000-0000-0000-0000-000000000005', 'a7000000-0000-0000-0000-000000000005', 'Ben Student', 2027, 'ben7@gmail.com') = 'invalid_email',
+  'The email must follow the university''s student email rule (domain)');
+select test_helpers.expect(
+  test_helpers.manual('70000000-0000-0000-0000-000000000005', 'a7000000-0000-0000-0000-000000000005', 'Ben Student', 2027, 'ben7@centralstate.edu') = 'invalid_email',
+  'An employee-style address is not a student email');
+select test_helpers.expect(
+  test_helpers.manual('70000000-0000-0000-0000-000000000005', 'a7000000-0000-0000-0000-000000000005', 'Ben', 2027, 'ben7.csu@centralstate.edu') = 'invalid_name',
+  'A full name (first and last) is required');
+select test_helpers.expect(
+  test_helpers.manual('70000000-0000-0000-0000-000000000005', 'a7000000-0000-0000-0000-000000000005', 'Ben 123', 2027, 'ben7.csu@centralstate.edu') = 'invalid_name',
+  'Names can''t contain digits');
+select test_helpers.expect(
+  test_helpers.manual('70000000-0000-0000-0000-000000000005', 'a7000000-0000-0000-0000-000000000005', 'Ben Student', 1900, 'ben7.csu@centralstate.edu') = 'invalid_year',
+  'The class year must be plausible');
+select test_helpers.expect(
+  test_helpers.manual('70000000-0000-0000-0000-000000000005', 'a7000000-0000-0000-0000-000000000005', 'Ben Student', 2027, 'ben7.csu@centralstate.edu', 'bored') = 'invalid_reason',
+  'The reason must be one the app offers');
+select test_helpers.expect(
+  test_helpers.manual('70000000-0000-0000-0000-000000000001', 'a7000000-0000-0000-0000-000000000003', 'Ana Student', 2027, 'ana7.csu@centralstate.edu') = 'ended',
+  'Manual check-in closes when the event ends');
+select test_helpers.expect(
+  test_helpers.manual('70000000-0000-0000-0000-000000000001', 'a7000000-0000-0000-0000-000000000004', 'Ana Student', 2027, 'ana7.csu@centralstate.edu') = 'no_check_in_area',
+  'Manual check-in needs a check-in area too');
+select test_helpers.expect(
+  test_helpers.manual('70000000-0000-0000-0000-000000000007', 'a7000000-0000-0000-0000-000000000005', 'Olga Other', 2010, 'olga7@example.com') = 'not_found',
+  'Other universities cannot use it');
+select test_helpers.expect(
+  test_helpers.manual('70000000-0000-0000-0000-000000000004', 'a7000000-0000-0000-0000-000000000006', 'Al Alumni', 2015, 'al7.csu@centralstate.edu') = 'not_found',
+  'Alumni cannot request a check-in at events they can''t see');
+select test_helpers.expect(
+  test_helpers.manual('70000000-0000-0000-0000-000000000001', 'a7000000-0000-0000-0000-000000000005', 'Ana Student', 2027, 'ana7.csu@centralstate.edu') = 'already_checked_in',
+  'Someone already checked in cannot also request a manual one');
+select test_helpers.expect(
+  (select count(*) = 0 from public.event_attendance where method = 'manual'),
+  'None of the refused requests left a record');
+
+select test_helpers.expect(
+  test_helpers.manual('70000000-0000-0000-0000-000000000005', 'a7000000-0000-0000-0000-000000000005', '  Ben   Student ', 2027, ' Ben7.CSU@centralstate.edu ', 'permission_denied') = 'requested',
+  'A valid request is accepted (the form is trimmed and normalised)');
+select test_helpers.expect(
+  (select status::text = 'pending' and method = 'manual' and manual_full_name = 'Ben Student'
+          and manual_class_year = 2027 and distance_m is null and accuracy_m is null and checked_in_at is not null
+   from public.event_attendance where user_id = '70000000-0000-0000-0000-000000000005'),
+  'It is stored as a pending manual record with no location data');
+select test_helpers.expect(
+  test_helpers.manual('70000000-0000-0000-0000-000000000005', 'a7000000-0000-0000-0000-000000000005', 'Ben Student', 2027, 'ben7.csu@centralstate.edu') = 'already_requested',
+  'Only one request per event');
+select test_helpers.expect(
+  (select count(*) = 1 from public.audit_log where action = 'attendance.manual_requested'
+     and actor_id = '70000000-0000-0000-0000-000000000005')
+  and (select count(*) = 1 from public.notifications where user_id = '70000000-0000-0000-0000-000000000003'
+         and title = 'Manual check-in to review'),
+  'The request is audit logged and University Admins are told');
+
+-- Who sees what
+select test_helpers.act_as('70000000-0000-0000-0000-000000000002');
+select test_helpers.expect(
+  (select status::text = 'pending' and manual_full_name = 'Ben Student' from public.event_attendance
+   where user_id = '70000000-0000-0000-0000-000000000005'),
+  'The host sees the manual check-in, flagged pending');
+select test_helpers.expect((select count(*) = 0 from public.event_manual_check_ins), 'The host does not see the typed email');
+select test_helpers.expect((select count(*) = 0 from public.list_pending_manual_attendance()), 'The host has no review list');
+select test_helpers.expect_error($q$select public.review_manual_attendance((select id from public.event_attendance where method = 'manual' limit 1), true)$q$,
+  'The host cannot approve a manual check-in', '%University Admins%');
+select test_helpers.act_as('70000000-0000-0000-0000-000000000006');
+select test_helpers.expect_error($q$select public.review_manual_attendance((select id from public.event_attendance where method = 'manual' limit 1), true)$q$,
+  'Staff with events.manage_any cannot approve a manual check-in', '%University Admins%');
+select test_helpers.act_as('70000000-0000-0000-0000-000000000001');
+select test_helpers.expect((select count(*) = 0 from public.event_attendance where method = 'manual'), 'Other students cannot see it');
+select test_helpers.act_as('70000000-0000-0000-0000-000000000005');
+select test_helpers.expect(
+  (select student_email = 'ben7.csu@centralstate.edu' from public.event_manual_check_ins),
+  'The member sees what they sent');
+select test_helpers.expect_error($q$update public.event_attendance set status = 'verified'$q$,
+  'Members cannot approve themselves', '%permission denied%');
+select test_helpers.act_as('70000000-0000-0000-0000-000000000007');
+select test_helpers.expect((select count(*) = 0 from public.list_pending_manual_attendance()),
+  'Admins of other universities see nothing to review');
+select test_helpers.expect_error($q$select public.review_manual_attendance((select id from public.event_attendance where method = 'manual' limit 1), true)$q$,
+  'Admins of other universities cannot review', '%University Admins%');
+select test_helpers.act_as('70000000-0000-0000-0000-000000000003');
+select test_helpers.expect(
+  (select count(*) = 1 and min(account_email) = 'ben7.csu@centralstate.edu' and min(student_email) = 'ben7.csu@centralstate.edu'
+          and min(full_name) = 'Ben Student' and min(class_year) = 2027
+   from public.list_pending_manual_attendance()),
+  'A University Admin sees the request with the account it came from');
+select set_config('test.man1', (select attendance_id::text from public.list_pending_manual_attendance()), false);
+select public.review_manual_attendance(current_setting('test.man1')::uuid, true, 'Verified with the host');
+select test_helpers.reset_actor();
+select test_helpers.expect(
+  (select status::text = 'verified' and method = 'manual' and reviewed_by = '70000000-0000-0000-0000-000000000003'
+          and reviewed_at is not null from public.event_attendance where id = current_setting('test.man1')::uuid)
+  and (select count(*) = 1 from public.audit_log where action = 'attendance.manual_approved'
+         and target_id = current_setting('test.man1'))
+  and (select count(*) = 1 from public.notifications where user_id = '70000000-0000-0000-0000-000000000005'
+         and title like 'Check-in approved%'),
+  'Approving verifies it, records the admin, audits it and tells the member');
+select test_helpers.act_as('70000000-0000-0000-0000-000000000003');
+select test_helpers.expect_error($q$select public.review_manual_attendance(current_setting('test.man1')::uuid, false, 'Too late')$q$,
+  'A reviewed request cannot be reviewed again', '%waiting for review%');
+select test_helpers.reset_actor();
+
+-- Rejecting (alumni use the student address rule; the account email isn't compared)
+select test_helpers.expect(
+  test_helpers.manual('70000000-0000-0000-0000-000000000009', 'a7000000-0000-0000-0000-000000000005', 'Ari Alum', 2012, 'ari7.csu@centralstate.edu', 'unsupported_device') = 'already_checked_in',
+  'Ari already checked in automatically');
+delete from public.event_attendance where user_id = '70000000-0000-0000-0000-000000000004'
+  and event_id = 'a7000000-0000-0000-0000-000000000005';
+select test_helpers.expect(
+  test_helpers.manual('70000000-0000-0000-0000-000000000004', 'a7000000-0000-0000-0000-000000000005', 'Al Alumni', 2015, 'al7.csu@centralstate.edu', 'location_off') = 'requested',
+  'Alumni can request a manual check-in with a student-format email');
+select set_config('test.man2', (select id::text from public.event_attendance where user_id = '70000000-0000-0000-0000-000000000004'
+                                 and event_id = 'a7000000-0000-0000-0000-000000000005'), false);
+select test_helpers.act_as('70000000-0000-0000-0000-000000000003');
+select test_helpers.expect_error($q$select public.review_manual_attendance(current_setting('test.man2')::uuid, false)$q$,
+  'Rejecting needs a reason', '%reason%');
+select public.review_manual_attendance(current_setting('test.man2')::uuid, false, 'Not on the guest list');
+select test_helpers.reset_actor();
+select test_helpers.expect(
+  (select status::text = 'revoked' and revoke_reason = 'Not on the guest list' and revoked_by = '70000000-0000-0000-0000-000000000003'
+   from public.event_attendance where id = current_setting('test.man2')::uuid)
+  and (select count(*) = 1 from public.audit_log where action = 'attendance.manual_rejected' and target_id = current_setting('test.man2')),
+  'Rejecting records the reason and is audited');
+select test_helpers.expect(
+  test_helpers.try('70000000-0000-0000-0000-000000000004', 'a7000000-0000-0000-0000-000000000005', 39.7100, -83.8800) = 'revoked'
+  and test_helpers.manual('70000000-0000-0000-0000-000000000004', 'a7000000-0000-0000-0000-000000000005', 'Al Alumni', 2015, 'al7.csu@centralstate.edu') = 'revoked',
+  'A rejected request can''t be redone either way');
+
+-- A pending request becomes a verified location check-in if GPS later works
+select test_helpers.expect(
+  test_helpers.manual('70000000-0000-0000-0000-000000000008', 'a7000000-0000-0000-0000-000000000005', 'Cy Student', 2026, 'cy7.csu@centralstate.edu', 'no_gps_signal') = 'requested',
+  'Cy asks for a manual check-in');
+select test_helpers.expect(
+  test_helpers.try('70000000-0000-0000-0000-000000000008', 'a7000000-0000-0000-0000-000000000005', 39.7101, -83.8800) = 'verified',
+  'A good GPS fix after a manual request is verified');
+select test_helpers.expect(
+  (select count(*) = 1 and min(method) = 'geofence' and min(status::text) = 'verified' and min(distance_m) is not null
+       from public.event_attendance where user_id = '70000000-0000-0000-0000-000000000008'
+         and event_id = 'a7000000-0000-0000-0000-000000000005'),
+  'A good GPS fix upgrades the pending request in place');
+
+-- Rate limits: tries per hour and requests per day; manual tries don't use up GPS tries
+select test_helpers.manual('70000000-0000-0000-0000-000000000006', 'a7000000-0000-0000-0000-000000000005', 'S', 2027, 'x@y.z')
+from generate_series(1, 10);
+select test_helpers.expect(
+  test_helpers.manual('70000000-0000-0000-0000-000000000006', 'a7000000-0000-0000-0000-000000000005', 'Sam Staff', 2027, 'sam7@centralstate.edu') = 'rate_limited',
+  'After 10 manual tries in an hour the form is paused');
+select test_helpers.expect(
+  test_helpers.try('70000000-0000-0000-0000-000000000006', 'a7000000-0000-0000-0000-000000000005', 39.7100, -83.8800) = 'verified',
+  'Manual tries don''t use up the GPS tries');
+insert into private.check_in_attempts (event_id, user_id, outcome, attempted_at)
+select 'a7000000-0000-0000-0000-000000000005', '70000000-0000-0000-0000-000000000008', 'manual_requested', now() - interval '5 hours'
+from generate_series(1, 3);
+select test_helpers.expect(
+  test_helpers.manual('70000000-0000-0000-0000-000000000008', 'a7000000-0000-0000-0000-000000000005', 'Cy Student', 2026, 'cy7.csu@centralstate.edu') = 'rate_limited',
+  'At most 3 manual requests per member per day');
+
+-- Event details: publishing needs an address and a description (2300)
+select test_helpers.act_as('70000000-0000-0000-0000-000000000002');
+select test_helpers.expect_error(
+  $q$insert into public.events (university_id, created_by, title, category, starts_at, ends_at, location_name, description, status)
+     values (current_setting('test.csu')::uuid, auth.uid(), 'No address', 'arts', now() + interval '1 day',
+             now() + interval '1 day 1 hour', 'Hall', 'A long enough description.', 'published')$q$,
+  'Published events need an address', '%address%');
+select test_helpers.expect_error(
+  $q$insert into public.events (university_id, created_by, title, category, starts_at, ends_at, location_name, location_address, status)
+     values (current_setting('test.csu')::uuid, auth.uid(), 'No description', 'arts', now() + interval '1 day',
+             now() + interval '1 day 1 hour', 'Hall', '9 Main St, Wilberforce, OH', 'published')$q$,
+  'Published events need a description', '%description%');
+select test_helpers.reset_actor();
 
 -- Retention: attempts older than 30 days are removed by the job
 insert into private.check_in_attempts (event_id, user_id, attempted_at, outcome)

@@ -86,9 +86,10 @@ returns void language plpgsql as $$
 begin
   perform test_helpers.act_as(p_actor);
   insert into public.events (id, university_id, created_by, title, category, tags,
-                             starts_at, ends_at, location_name, status)
+                             starts_at, ends_at, location_name, location_address, description, status)
   values (p_id, current_setting('test.csu')::uuid, auth.uid(), p_title, 'sports', p_tags,
-          now() + interval '3 days', now() + interval '3 days 2 hours', 'Quad Lawn', p_status::public.event_status);
+          now() + interval '3 days', now() + interval '3 days 2 hours', 'Quad Lawn',
+          '1 University Way, Wilberforce, OH', 'Featured-event test on the quad.', p_status::public.event_status);
   perform test_helpers.reset_actor();
 end $$;
 

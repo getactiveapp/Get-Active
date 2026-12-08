@@ -7,23 +7,23 @@ Everything here runs against the real backend; nothing is mocked in the app.
 
 ## Screens
 
-| Route                 | What it does                                                                                                        |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `(tabs)/events`       | Search (title, place, host), date filter (Upcoming, Today, Next 7 days, This weekend), category, sort, 20 per page  |
-|                       | Filter button next to search: filter by your interests (any match), or jump to editing them                         |
-| `events/[id]`         | Cover image, category, campus-time date and time, location (Open in Maps), host, description, tags, going count     |
-|                       | Register / I'm Going, Can't go anymore, Get tickets (outside link), Share, tappable links in the description        |
-|                       | For hosts: Edit, Publish, Cancel (with reason), Delete draft                                                        |
-| `events/new`          | Create (creators only): cover image, title, description, category, up to 5 tags, start/end, place, capacity,        |
-|                       | ticket link; says who will see the event (alumni rule)                                                              |
-| `events/[id]/edit`    | Edit an upcoming draft or published event                                                                           |
-| `events/mine`         | Going, Hosting, Past and cancelled                                                                                  |
-| Home                  | Swipeable cover-image carousel: **Featured** (admin picks) or, with none, **Top picks** (Popular 100+, then         |
-|                       | recommended, then busiest, then soonest). Then Recommended for you (only when Featured is shown) and Upcoming.      |
-|                       | Floating HYPE MAN bubble; notifications bell in the header. Interests, Active Member and admin tools are on Profile |
-| Event page (admins)   | "Feature on Home" switch for University Admins                                                                      |
-| Notification settings | Early reminder times: 1 day, 1 hour, 15 minutes before (any or none); the at-start notice is always on              |
-| Search                | Campus search now includes upcoming events                                                                          |
+| Route                 | What it does                                                                                                                                       |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `(tabs)/events`       | Search (title, place, host), date filter (Upcoming, Today, Next 7 days, This weekend), category, sort, 20 per page                                 |
+|                       | Filter button next to search: filter by your interests (any match), or jump to editing them                                                        |
+| `events/[id]`         | Cover image, category, campus-time date and time, location (Open in Maps), host, description (with **Where:** name and address), tags, going count |
+|                       | Register / I'm Going, Can't go anymore, Get tickets (outside link), Share, tappable links in the description                                       |
+|                       | For hosts: Edit, Publish, Cancel (with reason), Delete draft                                                                                       |
+| `events/new`          | Create (creators only): cover image, title, description, category, up to 5 tags, start/end, place, capacity,                                       |
+|                       | ticket link; says who will see the event (alumni rule)                                                                                             |
+| `events/[id]/edit`    | Edit an upcoming draft or published event                                                                                                          |
+| `events/mine`         | Going, Hosting, Past and cancelled                                                                                                                 |
+| Home                  | Swipeable cover-image carousel: **Featured** (admin picks) or, with none, **Top picks** (Popular 100+, then                                        |
+|                       | recommended, then busiest, then soonest). Then Recommended for you (only when Featured is shown) and Upcoming.                                     |
+|                       | Floating HYPE MAN bubble; notifications bell in the header. Interests, Active Member and admin tools are on Profile                                |
+| Event page (admins)   | "Feature on Home" switch for University Admins                                                                                                     |
+| Notification settings | Early reminder times: 1 day, 1 hour, 15 minutes before (any or none); the at-start notice is always on                                             |
+| Search                | Campus search now includes upcoming events                                                                                                         |
 
 ## Rules (migrations `1100` to `1800`)
 
@@ -118,3 +118,7 @@ Everything here runs against the real backend; nothing is mocked in the app.
   `node --env-file=.env scripts/e2e-dev-phase4.mjs` (refuses any URL but DEV; waits for
   the real cron reminder and at-start notice, about 4 minutes), then the teardown block.
   Never on PROD.
+
+## Location is required (Phase 5 decision)
+
+A published event must have an **address** (at least 5 characters) and a **description** (at least 10), so people always know where to go. The database enforces it for any client (`events_require_location` trigger, migration `20261207002300`); the form requires both and the event page shows the location twice: the location row with **Open in Maps**, and **Where:** under About. Drafts can stay incomplete. There is no map picker (it would need a maps/geocoding service); the address is text.

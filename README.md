@@ -6,7 +6,8 @@ Get Active team. This repository follows its locked stack and 15-phase roadmap.
 
 > **Status: Phase 5, Attendance.** I'm Going → I'm Here check-in with event check-in
 > areas (geofences), a verification screen, attendance history, host attendance lists,
-> admin voiding and anti-abuse checks, all decided by the database, are built on
+> admin voiding, optional automatic check-in on arrival, manual check-in with University
+> Admin review and anti-abuse checks, all decided by the database, are built on
 > Phases 1-4 (accounts and verification, personalized Home, notifications, interests,
 > campus search, profile photos and events). Screens that belong to later phases show
 > clear empty states. There is no fake data. See

@@ -33,6 +33,8 @@ import ImHere from '@/app/events/[id]/here';
 import CheckInArea from '@/app/events/[id]/check-in-area';
 import EventAttendance from '@/app/events/[id]/attendance';
 import AttendanceHistory from '@/app/attendance';
+import ManualCheckIn from '@/app/events/[id]/manual-check-in';
+import ReviewManualCheckIns from '@/app/review-manual-check-ins';
 
 // Without EXPO_PUBLIC_SUPABASE_* the app must start, show a clear setup message,
 // and keep the signed-in area behind the auth guard.
@@ -71,4 +73,6 @@ export const routes = {
   'events/[id]/check-in-area': CheckInArea,
   'events/[id]/attendance': EventAttendance,
   attendance: AttendanceHistory,
+  'events/[id]/manual-check-in': ManualCheckIn,
+  'review-manual-check-ins': ReviewManualCheckIns,
 };

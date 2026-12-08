@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { AutoCheckInCard } from '@/components/auto-check-in-card';
 import { Badge, Card, EmptyState, ErrorState, LoadingState, Screen, Text } from '@/components/ui';
 import { listMyAttendance } from '@/features/attendance';
 import { formatEventDay, formatEventTime, useCampus } from '@/features/events';
@@ -32,6 +33,7 @@ export default function AttendanceHistoryScreen() {
 
   return (
     <Screen edges={['left', 'right']} refreshing={false} onRefresh={data.reload}>
+      <AutoCheckInCard />
       {rows.length === 0 ? (
         <EmptyState
           icon="location-outline"
@@ -59,6 +61,11 @@ export default function AttendanceHistoryScreen() {
                   {formatEventDay(at, tz)} at {formatEventTime(at, tz)}
                   {r.event ? ` · ${r.event.location_name}` : ''}
                 </Text>
+                {r.status === 'pending' ? (
+                  <Text variant="caption" color="textMuted">
+                    Waiting for a University Admin to confirm.
+                  </Text>
+                ) : null}
                 {r.status === 'revoked' && r.revoke_reason ? (
                   <Text variant="caption" color="textMuted">
                     Removed: {r.revoke_reason}
@@ -66,8 +73,16 @@ export default function AttendanceHistoryScreen() {
                 ) : null}
               </View>
               <Badge
-                label={r.status === 'verified' ? 'Verified' : 'Removed'}
-                tone={r.status === 'verified' ? 'green' : 'neutral'}
+                label={
+                  r.status === 'verified'
+                    ? 'Verified'
+                    : r.status === 'pending'
+                      ? 'Pending'
+                      : 'Removed'
+                }
+                tone={
+                  r.status === 'verified' ? 'green' : r.status === 'pending' ? 'yellow' : 'neutral'
+                }
               />
             </View>
           </Card>

@@ -2,7 +2,7 @@
   "name": "get-active",
   "version": "0.1.0",
   "private": true,
-  "main": "expo-router/entry",
+  "main": "src/entry.ts",
   "scripts": {
     "start": "expo start",
     "start:dev-client": "expo start --dev-client",
@@ -36,6 +36,7 @@
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.5",
     "expo-system-ui": "~58.0.7",
+    "expo-task-manager": "~58.0.15",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",

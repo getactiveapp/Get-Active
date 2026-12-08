@@ -103,3 +103,109 @@ export function outcomeMessage(result: CheckInResult): { title: string; message:
       return { title: 'Event not available', message: 'This event can’t be found.' };
   }
 }
+
+/** Outcomes returned by public.manual_check_in (migration 2300). */
+export const MANUAL_OUTCOMES = [
+  'requested',
+  'already_checked_in',
+  'already_requested',
+  'revoked',
+  'not_found',
+  'not_allowed',
+  'cancelled',
+  'not_registered',
+  'no_check_in_area',
+  'not_open_yet',
+  'ended',
+  'invalid_reason',
+  'invalid_name',
+  'invalid_year',
+  'invalid_email',
+  'email_mismatch',
+  'rate_limited',
+] as const;
+export type ManualOutcome = (typeof MANUAL_OUTCOMES)[number];
+
+export function isManualOutcome(value: string): value is ManualOutcome {
+  return (MANUAL_OUTCOMES as readonly string[]).includes(value);
+}
+
+/** Why someone is using the manual form. Sent to the database and shown to the reviewing admin. */
+export const MANUAL_REASONS = [
+  'location_off',
+  'permission_denied',
+  'no_gps_signal',
+  'unsupported_device',
+] as const;
+export type ManualReason = (typeof MANUAL_REASONS)[number];
+
+export const MANUAL_REASON_LABELS: Record<ManualReason, string> = {
+  location_off: 'Location is turned off on my phone',
+  permission_denied: 'I didn’t allow location for Get Active',
+  no_gps_signal: 'My phone can’t get a GPS signal here',
+  unsupported_device: 'My phone doesn’t have GPS',
+};
+
+export function manualOutcomeMessage(outcome: ManualOutcome): { title: string; message: string } {
+  switch (outcome) {
+    case 'requested':
+      return {
+        title: 'Sent for review',
+        message:
+          'A University Admin will confirm it. Until then it shows as pending, not verified.',
+      };
+    case 'already_checked_in':
+      return { title: 'You’re already checked in', message: 'Your attendance was recorded.' };
+    case 'already_requested':
+      return {
+        title: 'Already sent',
+        message: 'You already asked to be checked in. A University Admin will review it.',
+      };
+    case 'revoked':
+      return {
+        title: 'Check-in removed',
+        message: 'A University Admin removed or didn’t approve a check-in for this event.',
+      };
+    case 'invalid_name':
+      return { title: 'Check your name', message: 'Enter your first and last name.' };
+    case 'invalid_year':
+      return { title: 'Check your class year', message: 'Enter a four-digit class year.' };
+    case 'invalid_email':
+      return {
+        title: 'Check your student email',
+        message: 'Use your school email address, in the format your school uses.',
+      };
+    case 'email_mismatch':
+      return {
+        title: 'That isn’t your account’s email',
+        message: 'Use the same school email you signed up to Get Active with.',
+      };
+    case 'invalid_reason':
+      return { title: 'Choose a reason', message: 'Tell us why location isn’t working.' };
+    case 'rate_limited':
+      return {
+        title: 'Too many tries',
+        message: 'The form is paused for a while. Try again later, or ask the host for help.',
+      };
+    case 'not_open_yet':
+      return { title: 'Not open yet', message: 'Check-in opens shortly before the event starts.' };
+    case 'ended':
+      return { title: 'Event ended', message: 'Check-in closed when the event ended.' };
+    case 'cancelled':
+      return { title: 'Event cancelled', message: 'This event was cancelled.' };
+    case 'not_registered':
+      return { title: 'Tap I’m Going first', message: 'Only people going can check in.' };
+    case 'no_check_in_area':
+      return {
+        title: 'Check-in isn’t set up',
+        message: 'The host hasn’t set a check-in area for this event.',
+      };
+    case 'not_allowed':
+      return {
+        title: 'Not available for your account',
+        message: 'Your account type can’t record attendance.',
+      };
+    case 'not_found':
+      return { title: 'Event not available', message: 'This event can’t be found.' };
+  }
+}

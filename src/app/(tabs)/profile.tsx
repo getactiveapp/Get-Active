@@ -119,6 +119,13 @@ function ProfileDetails() {
           onPress={() => router.push('/review-accounts')}
         />
       ) : null}
+      {perms.has('roles.manage') ? (
+        <Button
+          label="Review manual check-ins"
+          variant="outline"
+          onPress={() => router.push('/review-manual-check-ins')}
+        />
+      ) : null}
       {perms.has('applications.review_active_member') ? (
         <Button
           label="Review Active Member applications"

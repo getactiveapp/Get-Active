@@ -1,14 +1,15 @@
 import type { Event, EventGeofence } from '@/types/database';
 
 /**
- * Client-side mirror of the rules in public.check_in (migration 1900). The app
+ * Client-side mirror of the rules in public.check_in (migrations 1900 and 2300). The app
  * uses these only to explain what's happening and to enable the I'm Here button;
  * the database re-checks everything and is the only thing that records attendance.
  */
-export const MAX_ACCURACY_M = 100;
+/** A 50 m area needs a fix good to 30 m; the database applies the same limit (migration 2300). */
+export const MAX_ACCURACY_M = 30;
 export const RADIUS_CHOICES = [50, 100, 200, 400] as const;
 export const OPENS_CHOICES = [0, 15, 30, 60] as const;
-export const DEFAULT_RADIUS_M = 100;
+export const DEFAULT_RADIUS_M = 50;
 export const DEFAULT_OPENS_MINUTES = 15;
 export const RADIUS_LIMITS = { min: 25, max: 1000 } as const;
 

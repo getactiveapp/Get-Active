@@ -19,7 +19,7 @@ type Step =
   | { kind: 'locating' }
   | { kind: 'verifying' }
   | { kind: 'done'; result: CheckInResult }
-  | { kind: 'error'; message: string };
+  | { kind: 'error'; message: string; noLocation?: boolean };
 
 /**
  * Verification screen (spec §20): takes one fresh high-accuracy fix and asks the
@@ -41,6 +41,7 @@ export default function ImHereVerificationScreen() {
         setStep({
           kind: 'error',
           message: 'Location is off for Get Active. Go back and allow location to use I’m Here.',
+          noLocation: true,
         });
         return;
       }
@@ -53,6 +54,7 @@ export default function ImHereVerificationScreen() {
           kind: 'error',
           message:
             'We couldn’t read your location on this phone. Make sure Location is on and set to high accuracy, then try again.',
+          noLocation: true,
         });
         return;
       }
@@ -84,6 +86,15 @@ export default function ImHereVerificationScreen() {
       ['outside_area', 'low_accuracy', 'invalid_location', 'mock_location'].includes(
         step.result.outcome,
       ));
+
+  // Offered only when the phone couldn't give a usable location (never for "too far").
+  const manualOffered =
+    step.kind === 'error' && step.noLocation
+      ? 'location_off'
+      : step.kind === 'done' &&
+          (step.result.outcome === 'low_accuracy' || step.result.outcome === 'invalid_location')
+        ? 'no_gps_signal'
+        : null;
 
   return (
     <Screen>
@@ -120,6 +131,13 @@ export default function ImHereVerificationScreen() {
         )}
       </View>
       {retryable ? <Button label="Try again" onPress={() => void run()} /> : null}
+      {manualOffered ? (
+        <Button
+          label="Check in without location"
+          variant="outline"
+          onPress={() => router.replace(`/events/${id}/manual-check-in?reason=${manualOffered}`)}
+        />
+      ) : null}
       {step.kind === 'done' || step.kind === 'error' ? (
         <Button
           label={ok ? 'Back to event' : 'Back'}

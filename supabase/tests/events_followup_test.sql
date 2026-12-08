@@ -93,9 +93,9 @@ returns void language plpgsql as $$
 begin
   perform test_helpers.act_as(p_actor);
   execute format($f$insert into public.events (id, university_id, created_by, title, category, tags,
-                     starts_at, ends_at, location_name, status %s)
+                     starts_at, ends_at, location_name, location_address, description, status %s)
                    values (%L, %L, auth.uid(), %L, 'sports', array['basketball'],
-                     now() + interval '3 days', now() + interval '3 days 2 hours', 'Quad Lawn', 'published' %s)$f$,
+                     now() + interval '3 days', now() + interval '3 days 2 hours', 'Quad Lawn', '1 University Way, Wilberforce, OH', 'Audience test event.', 'published' %s)$f$,
                  case when p_kind is null then '' else ', host_kind' end,
                  p_id, current_setting('test.csu'), p_title,
                  case when p_kind is null then '' else ', ' || quote_literal(p_kind) end);

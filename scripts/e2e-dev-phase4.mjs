@@ -58,6 +58,7 @@ const base = {
   starts_at: inHours(48),
   ends_at: inHours(50),
   location_name: 'Beacom Gym',
+  location_address: '1 Gym Road, Wilberforce, OH',
 };
 const { error: studentCreate } = await ana.client
   .from('events')

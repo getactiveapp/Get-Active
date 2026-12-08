@@ -66,6 +66,7 @@ export default function EventAttendanceScreen() {
   const canVoid = permissions.has('roles.manage');
   const tz = campus.timeZone;
   const verified = rows.filter((r) => r.status === 'verified').length;
+  const pending = rows.filter((r) => r.status === 'pending').length;
 
   async function confirmVoid(attendanceId: string) {
     setBusy(true);
@@ -90,9 +91,17 @@ export default function EventAttendanceScreen() {
         {verified} checked in · {event.going_count}{' '}
         {event.registration_required ? 'registered' : 'going'}
       </Text>
+      {pending > 0 ? (
+        <Notice
+          tone="info"
+          title={`${pending} unverified`}
+          message="These people had no usable location and sent their details instead. They count only once a University Admin approves them. Hosts can’t approve or remove check-ins."
+        />
+      ) : null}
       <Text variant="caption" color="textMuted">
-        Check-ins are verified by location when people tap I’m Here. Only their distance from the
-        centre is kept, not where they were.
+        Verified check-ins are confirmed by location when people tap I’m Here (or arrive, if they
+        turned on automatic check-in). Only their distance from the centre is kept, not where they
+        were.
       </Text>
       {error ? <Notice tone="error" message={error} /> : null}
       {rows.length === 0 ? (
@@ -115,13 +124,32 @@ export default function EventAttendanceScreen() {
                 <Text variant="bodyStrong">{r.attendee?.display_name ?? 'Member'}</Text>
                 <Text variant="caption" color="textMuted">
                   {formatEventDay(new Date(r.checked_in_at), tz)} at{' '}
-                  {formatEventTime(new Date(r.checked_in_at), tz)} · {formatDistance(r.distance_m)}{' '}
-                  from centre (±{formatDistance(r.accuracy_m)})
+                  {formatEventTime(new Date(r.checked_in_at), tz)}
+                  {r.method === 'manual' || r.distance_m === null || r.accuracy_m === null
+                    ? ' · no location'
+                    : ` · ${formatDistance(r.distance_m)} from centre (±${formatDistance(r.accuracy_m)})${
+                        r.method === 'background' ? ' · automatic' : ''
+                      }`}
                 </Text>
+                {r.method === 'manual' && r.manual_full_name ? (
+                  <Text variant="caption" color="textMuted">
+                    Entered by hand: {r.manual_full_name}, class of {r.manual_class_year}
+                  </Text>
+                ) : null}
               </View>
               <Badge
-                label={r.status === 'verified' ? 'Verified' : 'Removed'}
-                tone={r.status === 'verified' ? 'green' : 'neutral'}
+                label={
+                  r.status === 'verified'
+                    ? r.method === 'manual'
+                      ? 'Approved'
+                      : 'Verified'
+                    : r.status === 'pending'
+                      ? 'Unverified'
+                      : 'Removed'
+                }
+                tone={
+                  r.status === 'verified' ? 'green' : r.status === 'pending' ? 'yellow' : 'neutral'
+                }
               />
             </View>
             {r.status === 'revoked' && r.revoke_reason ? (

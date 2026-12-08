@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState, Linking, View } from 'react-native';
 
+import { AutoCheckInCard } from '@/components/auto-check-in-card';
 import { Button, Card, Notice, Text } from '@/components/ui';
 import {
   checkInWindow,
@@ -14,6 +15,7 @@ import {
   watchFix,
   type Fix,
   type LocationAccess,
+  type ManualReason,
 } from '@/features/attendance';
 import { formatEventTime } from '@/features/events';
 import { logger } from '@/lib/logger';
@@ -91,6 +93,15 @@ export function ImHereCard({ event, fence, attendance, registered, timeZone }: I
     };
   }, [open, access, attempt]);
 
+  if (attendance?.status === 'pending') {
+    return (
+      <Notice
+        tone="info"
+        title="Check-in sent for review"
+        message="You checked in without location. A University Admin will confirm it, and it shows as pending in your attendance history until then."
+      />
+    );
+  }
   if (attendance) {
     return attendance.status === 'verified' ? (
       <Notice
@@ -130,23 +141,28 @@ export function ImHereCard({ event, fence, attendance, registered, timeZone }: I
 
   if (window.state === 'not_open') {
     return (
-      <Card>
-        <View style={{ gap: spacing.xs }}>
-          {title}
-          <Text color="textMuted">
-            Opens at {formatEventTime(window.opensAt, timeZone)}
-            {fence.opens_minutes_before > 0
-              ? ` (${fence.opens_minutes_before} minutes before the start)`
-              : ' when the event starts'}
-            . Be within {formatDistance(fence.radius_m)} of the venue.
-          </Text>
-        </View>
-      </Card>
+      <View style={{ gap: spacing.md }}>
+        <Card>
+          <View style={{ gap: spacing.xs }}>
+            {title}
+            <Text color="textMuted">
+              Opens at {formatEventTime(window.opensAt, timeZone)}
+              {fence.opens_minutes_before > 0
+                ? ` (${fence.opens_minutes_before} minutes before the start)`
+                : ' when the event starts'}
+              . Be within {formatDistance(fence.radius_m)} of the venue.
+            </Text>
+          </View>
+        </Card>
+        <AutoCheckInCard />
+      </View>
     );
   }
 
   let status: string;
   let eligible = false;
+  // Set when the phone can't give a usable location: offers the manual form.
+  let manualReason: ManualReason | null = null;
   let action: { label: string; onPress: () => void } | null = null;
   if (access === null) {
     status = 'Checking location access…';
@@ -164,9 +180,12 @@ export function ImHereCard({ event, fence, attendance, registered, timeZone }: I
     status =
       'Location is off for Get Active. Turn it on in Settings (While Using the App) to use I’m Here.';
     action = { label: 'Open Settings', onPress: () => void Linking.openSettings() };
+    manualReason = 'permission_denied';
   } else if (access === 'services_off') {
     status = 'Location Services are off on this phone. Turn them on to use I’m Here.';
+    manualReason = 'location_off';
   } else if (watchFailed && !fix) {
+    manualReason = 'location_off';
     status =
       'We couldn’t read your location on this phone. Make sure Location is on and set to high accuracy, then try again.';
     action = {
@@ -189,25 +208,46 @@ export function ImHereCard({ event, fence, attendance, registered, timeZone }: I
       status = 'Your phone is reporting a simulated location. Turn off mock locations to check in.';
     } else {
       status = `Waiting for a more precise GPS signal${p.accuracy !== null ? ` (now ±${formatDistance(p.accuracy)}, needs ±${MAX_ACCURACY_M} m)` : ''}. Step outside or near a window.`;
+      manualReason = 'no_gps_signal';
     }
   }
 
   return (
-    <Card>
-      <View style={{ gap: spacing.sm }}>
-        {title}
-        <Text color="textMuted" accessibilityLiveRegion="polite">
-          {status}
-        </Text>
-        {action ? <Button label={action.label} variant="outline" onPress={action.onPress} /> : null}
-        <Button
-          label="I’m Here"
-          disabled={!eligible}
-          accessibilityHint="Confirms your location and records your attendance"
-          leftIcon={<Ionicons name="checkmark-circle" size={20} color={colors.onPrimary} />}
-          onPress={() => router.push(`/events/${event.id}/here`)}
-        />
-      </View>
-    </Card>
+    <View style={{ gap: spacing.md }}>
+      <Card>
+        <View style={{ gap: spacing.sm }}>
+          {title}
+          <Text color="textMuted" accessibilityLiveRegion="polite">
+            {status}
+          </Text>
+          {action ? (
+            <Button label={action.label} variant="outline" onPress={action.onPress} />
+          ) : null}
+          <Button
+            label="I’m Here"
+            disabled={!eligible}
+            accessibilityHint="Confirms your location and records your attendance"
+            leftIcon={<Ionicons name="checkmark-circle" size={20} color={colors.onPrimary} />}
+            onPress={() => router.push(`/events/${event.id}/here`)}
+          />
+          {manualReason ? (
+            <>
+              <Text variant="caption" color="textMuted">
+                No location on this phone? You can send your name, class year and student email
+                instead. A University Admin reviews it, so it stays pending until they approve.
+              </Text>
+              <Button
+                label="Check in without location"
+                variant="ghost"
+                onPress={() =>
+                  router.push(`/events/${event.id}/manual-check-in?reason=${manualReason}`)
+                }
+              />
+            </>
+          ) : null}
+        </View>
+      </Card>
+      <AutoCheckInCard />
+    </View>
   );
 }

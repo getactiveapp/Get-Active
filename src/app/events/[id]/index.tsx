@@ -309,14 +309,18 @@ export default function EventDetailsScreen() {
 
       {error ? <Notice tone="error" message={error} /> : null}
 
-      {ev.description ? (
-        <View style={{ gap: spacing.xs }}>
-          <Text variant="subheading">About</Text>
+      <View style={{ gap: spacing.xs }}>
+        <Text variant="subheading">About</Text>
+        {ev.description ? (
           <LinkedText onOpenError={() => setError('We couldn’t open that link on this phone.')}>
             {ev.description}
           </LinkedText>
-        </View>
-      ) : null}
+        ) : null}
+        <Text selectable>
+          <Text variant="bodyStrong">Where: </Text>
+          {[ev.location_name, ev.location_address].filter(Boolean).join(', ')}
+        </Text>
+      </View>
       {tags.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
           {tags.map((t) => (
