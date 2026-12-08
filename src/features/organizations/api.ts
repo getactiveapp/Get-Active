@@ -1,0 +1,268 @@
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+
+import { signedUrl } from '@/lib/signed-url';
+import { supabase } from '@/lib/supabase';
+import type { Event, Organization, OrganizationOfficer } from '@/types/database';
+
+import { parseAnalytics, type CreatorAnalytics } from './analytics';
+import type { OrganizationFields } from './form';
+
+export const ORGANIZATIONS_PAGE_SIZE = 20;
+export const ORGANIZATION_LOGO_BUCKET = 'organization-logos';
+/** Logos are resized to a square of this size before upload (spec §50). */
+export const ORGANIZATION_LOGO_SIZE = 512;
+
+function client() {
+  if (!supabase) throw new Error('Backend not configured');
+  return supabase;
+}
+
+export interface OrganizationSearch {
+  query?: string;
+  category?: string | null;
+  following?: boolean;
+  offset?: number;
+  limit?: number;
+}
+
+/** public.search_organizations(): active organizations you may see (RLS applies). */
+export async function searchOrganizations(
+  search: OrganizationSearch = {},
+): Promise<Organization[]> {
+  const { data, error } = await client().rpc('search_organizations', {
+    p_query: search.query?.trim() || undefined,
+    p_category: search.category ?? undefined,
+    p_following: search.following ?? false,
+    p_limit: search.limit ?? ORGANIZATIONS_PAGE_SIZE,
+    p_offset: search.offset ?? 0,
+  });
+  if (error) throw error;
+  return data;
+}
+
+/** Organizations you own or are an officer of. */
+export async function myOrganizations(): Promise<Organization[]> {
+  const { data, error } = await client().rpc('my_organizations');
+  if (error) throw error;
+  return data;
+}
+
+export async function getOrganization(id: string): Promise<Organization | null> {
+  const { data, error } = await client()
+    .from('organizations')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function createOrganization(
+  fields: OrganizationFields,
+  owner: { userId: string; universityId: string },
+): Promise<Organization> {
+  const { data, error } = await client()
+    .from('organizations')
+    .insert({ ...fields, owner_id: owner.userId, university_id: owner.universityId })
+    .select('*')
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function updateOrganization(
+  id: string,
+  changes: Partial<OrganizationFields>,
+): Promise<Organization> {
+  const { data, error } = await client()
+    .from('organizations')
+    .update(changes)
+    .eq('id', id)
+    .select('*')
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+/** University Admins only (the database refuses anyone else). */
+export async function setOrganizationSuspended(
+  id: string,
+  suspended: boolean,
+  reason: string,
+): Promise<Organization> {
+  const { data, error } = await client()
+    .from('organizations')
+    .update(
+      suspended
+        ? { status: 'suspended', suspended_reason: reason.trim() }
+        : { status: 'active', suspended_reason: null },
+    )
+    .eq('id', id)
+    .select('*')
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteOrganization(org: Pick<Organization, 'id' | 'logo_path'>) {
+  const c = client();
+  if (org.logo_path) {
+    const { error: removeError } = await c.storage
+      .from(ORGANIZATION_LOGO_BUCKET)
+      .remove([org.logo_path]);
+    if (removeError) throw removeError;
+  }
+  const { data, error } = await c.from('organizations').delete().eq('id', org.id).select('id');
+  if (error) throw error;
+  if (data.length === 0) throw new Error('Only the owner or a University Admin can delete it.');
+}
+
+export async function isFollowing(orgId: string, userId: string): Promise<boolean> {
+  const { data, error } = await client()
+    .from('organization_followers')
+    .select('organization_id')
+    .eq('organization_id', orgId)
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data !== null;
+}
+
+export async function followOrganization(orgId: string, userId: string) {
+  const { error } = await client()
+    .from('organization_followers')
+    .insert({ organization_id: orgId, user_id: userId });
+  // Already following (double tap / another device): same outcome.
+  if (error && error.code !== '23505') throw error;
+}
+
+export async function unfollowOrganization(orgId: string, userId: string) {
+  const { error } = await client()
+    .from('organization_followers')
+    .delete()
+    .eq('organization_id', orgId)
+    .eq('user_id', userId);
+  if (error) throw error;
+}
+
+/** Events hosted by the organization that you can see (RLS applies; drafts only for managers). */
+export async function listOrganizationEvents(orgId: string): Promise<Event[]> {
+  const { data, error } = await client()
+    .from('events')
+    .select('*')
+    .eq('organization_id', orgId)
+    .order('starts_at', { ascending: true })
+    .limit(100);
+  if (error) throw error;
+  return data;
+}
+
+export async function listOfficers(orgId: string): Promise<OrganizationOfficer[]> {
+  const { data, error } = await client().rpc('organization_officers', {
+    p_organization_id: orgId,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function addOfficer(orgId: string, username: string) {
+  const { error } = await client().rpc('add_organization_officer', {
+    p_organization_id: orgId,
+    p_username: username.trim(),
+  });
+  if (error) throw error;
+}
+
+/** Owner/admin removes an officer, or an officer leaves. The owner can't be removed. */
+export async function removeOfficer(orgId: string, userId: string) {
+  const { data, error } = await client()
+    .from('organization_members')
+    .delete()
+    .eq('organization_id', orgId)
+    .eq('user_id', userId)
+    .eq('role', 'officer')
+    .select('user_id');
+  if (error) throw error;
+  if (data.length === 0) throw new Error('You can’t remove this person.');
+}
+
+export async function organizationAnalytics(orgId: string): Promise<CreatorAnalytics> {
+  const { data, error } = await client().rpc('organization_analytics', {
+    p_organization_id: orgId,
+  });
+  if (error) throw error;
+  return parseAnalytics(data);
+}
+
+export async function myEventAnalytics(): Promise<CreatorAnalytics> {
+  const { data, error } = await client().rpc('my_event_analytics');
+  if (error) throw error;
+  return parseAnalytics(data);
+}
+
+export function organizationLogoPath(
+  org: Pick<Organization, 'id' | 'university_id'>,
+  now: number = Date.now(),
+): string {
+  return `${org.university_id}/${org.id}/${now}.jpg`;
+}
+
+/** Resizes, uploads, points the organization at the new logo, then removes the old one. */
+export async function uploadOrganizationLogo(
+  org: Pick<Organization, 'id' | 'university_id' | 'logo_path'>,
+  localUri: string,
+): Promise<string> {
+  const rendered = await ImageManipulator.manipulate(localUri)
+    .resize({ width: ORGANIZATION_LOGO_SIZE, height: ORGANIZATION_LOGO_SIZE })
+    .renderAsync();
+  const saved = await rendered.saveAsync({ compress: 0.85, format: SaveFormat.JPEG });
+  const body = await (await fetch(saved.uri)).arrayBuffer();
+
+  const c = client();
+  const path = organizationLogoPath(org);
+  const { error: uploadError } = await c.storage
+    .from(ORGANIZATION_LOGO_BUCKET)
+    .upload(path, body, { contentType: 'image/jpeg', upsert: false });
+  if (uploadError) throw uploadError;
+  const { error: updateError } = await c
+    .from('organizations')
+    .update({ logo_path: path })
+    .eq('id', org.id);
+  if (updateError) {
+    await c.storage.from(ORGANIZATION_LOGO_BUCKET).remove([path]);
+    throw updateError;
+  }
+  if (org.logo_path && org.logo_path !== path) {
+    const { error: removeError } = await c.storage
+      .from(ORGANIZATION_LOGO_BUCKET)
+      .remove([org.logo_path]);
+    if (removeError) throw removeError;
+  }
+  return path;
+}
+
+export async function removeOrganizationLogo(org: Pick<Organization, 'id' | 'logo_path'>) {
+  if (!org.logo_path) return;
+  const c = client();
+  const { error } = await c.from('organizations').update({ logo_path: null }).eq('id', org.id);
+  if (error) throw error;
+  const { error: removeError } = await c.storage
+    .from(ORGANIZATION_LOGO_BUCKET)
+    .remove([org.logo_path]);
+  if (removeError) throw removeError;
+}
+
+export function organizationLogoUrl(path: string): Promise<string> {
+  return signedUrl(ORGANIZATION_LOGO_BUCKET, path);
+}
+
+/** Organizations a member owns or is an officer of, that you can see. */
+export async function listMemberOrganizations(userId: string): Promise<Organization[]> {
+  const { data, error } = await client()
+    .from('organization_members')
+    .select('role, organization:organizations(*)')
+    .eq('user_id', userId)
+    .limit(20);
+  if (error) throw error;
+  return data.flatMap((row) => (row.organization ? [row.organization] : []));
+}

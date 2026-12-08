@@ -89,6 +89,21 @@ function ProfileDetails() {
       </Card>
       <Button label="Edit profile" variant="outline" onPress={() => router.push('/edit-profile')} />
       <Button label="Your events" variant="outline" onPress={() => router.push('/events/mine')} />
+      <Button
+        label="Organizations"
+        variant="outline"
+        onPress={() => router.push('/organizations')}
+      />
+      {perms.has('posts.create') ? (
+        <Button label="New post" variant="outline" onPress={() => router.push('/posts/new')} />
+      ) : null}
+      {perms.has('analytics.view_own_events') ? (
+        <Button
+          label="Event analytics"
+          variant="outline"
+          onPress={() => router.push('/analytics')}
+        />
+      ) : null}
       {perms.has('attendance.view_own') ? (
         <Button
           label="Attendance history"

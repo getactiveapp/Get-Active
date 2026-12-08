@@ -202,7 +202,15 @@ export default function EventDetailsScreen() {
               Hosted by
             </Text>
             <Text variant="bodyStrong">{ev.host_name || 'Get Active member'}</Text>
-            {ev.created_by ? (
+            {ev.organization_id ? (
+              <Button
+                label="View organization"
+                variant="ghost"
+                size="md"
+                fullWidth={false}
+                onPress={() => router.push(`/organizations/${ev.organization_id ?? ''}`)}
+              />
+            ) : ev.created_by ? (
               <Button
                 label="View host"
                 variant="ghost"

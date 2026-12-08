@@ -10,7 +10,7 @@ import {
 
 export interface SaveEventInput {
   existing?: Event;
-  owner: { userId: string; universityId: string };
+  owner: { userId: string; universityId: string; organizationId?: string | null };
   fields: EventFields;
   publish: boolean;
   imageUri: string | null;

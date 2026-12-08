@@ -4,6 +4,7 @@ Branch `phase-6-organizations` (from `phase-5-attendance` 21974da). PR into `pha
 DEV only (vewkyqyamwawyxflxiln). Never PROD.
 
 ## Plan
+
 1. Migrations 2400 (notification category), 2500 organizations (+officers, followers, logos,
    org events, approval → org, campus search), 2600 posts (+images, follower notices),
    2700 analytics (org + own events, aggregates only).
@@ -15,10 +16,13 @@ DEV only (vewkyqyamwawyxflxiln). Never PROD.
 4. Jest tests, DEV e2e `scripts/e2e-dev-phase6.mjs`, screenshots, docs/ORGANIZATIONS.md, PR.
 
 ## Done
+
 - (nothing yet)
 
 ## Next
+
 - Migrations
 
 ## Open decisions (defaults picked)
+
 - See docs/ORGANIZATIONS.md "Open questions".

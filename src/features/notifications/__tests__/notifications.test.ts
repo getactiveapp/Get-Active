@@ -13,6 +13,10 @@ describe('notification links', () => {
     expect(notificationHref({})).toBeNull();
     expect(notificationHref(null)).toBeNull();
     expect(notificationHref(['/profile'])).toBeNull();
+    expect(notificationHref({ route: '/organizations/11111111-2222-4333-8444-555555555555' })).toBe(
+      '/organizations/11111111-2222-4333-8444-555555555555',
+    );
+    expect(notificationHref({ route: '/organizations/new' })).toBeNull();
   });
 });
 
@@ -25,6 +29,7 @@ describe('notification preferences', () => {
         'event_changes',
         'event_reminders',
         'hype_man',
+        'organizations',
         'posts',
         'shared_posts',
         'university_announcements',

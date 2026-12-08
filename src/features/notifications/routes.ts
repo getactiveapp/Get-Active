@@ -12,7 +12,9 @@ const ALLOWED_ROUTES = [
   '/attendance',
 ] as const;
 
-const EVENT_ROUTE = /^\/events\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+const EVENT_ROUTE = new RegExp(`^/events/${UUID}$`);
+const ORGANIZATION_ROUTE = new RegExp(`^/organizations/${UUID}$`);
 
 export function notificationHref(data: Json): Href | null {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
@@ -21,5 +23,7 @@ export function notificationHref(data: Json): Href | null {
   if ((ALLOWED_ROUTES as readonly string[]).includes(route)) return route as Href;
   // Event notifications (reminders, changes) open that event.
   if (EVENT_ROUTE.test(route)) return route as Href;
+  // Organization notices (new posts, officer added, suspension) open the organization.
+  if (ORGANIZATION_ROUTE.test(route)) return route as Href;
   return null;
 }
