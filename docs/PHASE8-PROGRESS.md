@@ -23,4 +23,18 @@ The AI provider is not chosen yet and there is no API key. HYPE MAN must show an
 
 ## Done
 
-(nothing yet)
+- 5f2d562: migration `20261207003500_hype_man.sql` + `supabase/tests/hype_man_test.sql` (56 checks;
+  all suites 740 checks locally). Applied to DEV with the MCP, history version set to
+  20261207003500 on DEV (md5 of stored SQL = repo file, 64d8a0b7…). Not on PROD.
+- 6e11a77: Edge Function `supabase/functions/hype-man` (adapters for OpenAI, Anthropic, Gemini, xAI;
+  tools; Open-Meteo; answer checks). `npm run typecheck` also checks it (supabase/functions/tsconfig.json
+  + deno-globals.d.ts). Deployed to DEV as version 1 (verify_jwt on). The MCP takes at most 4 files
+  per call, so the deploy is a single esbuild bundle of index.ts (`npx -y esbuild@0.25.12
+  supabase/functions/hype-man/index.ts --bundle --format=esm --platform=neutral --target=es2022
+  --external:'npm:*'`); the CLI (`supabase functions deploy hype-man`) works from the source as is.
+  Smoke test: no header → 401 (gateway); anon key → 401 "Sign in to use HYPE MAN." No secrets set
+  on DEV, so it reports not set up.
+
+## Next
+
+- Jest: adapter fixtures, answer checks, tool loop, weather; app UI; e2e; docs; screenshots; PR.
