@@ -205,14 +205,18 @@ select test_helpers.expect(
 select test_helpers.act_as('30000000-0000-0000-0000-000000000001');
 select test_helpers.expect(
   (select title = 'Ben Builder' and subtitle = 'Marauder Robotics' and kind = 'active_member'
-     from public.search_campus('robot')),
+     from public.search_campus('robot') where kind = 'active_member'),
   'search finds an Active Member by organization name');
+select test_helpers.expect(
+  (select count(*) = 1 from public.search_campus('robot') where kind = 'organization' and title = 'Marauder Robotics'),
+  'search also finds the organization profile created on approval (Phase 6)');
 select test_helpers.expect((select count(*) = 1 from public.search_campus('BEN')), 'search is case-insensitive');
 select test_helpers.expect((select count(*) = 0 from public.search_campus('Ana')),
   'regular students are not listed in search (only Active Members)');
 select test_helpers.expect((select count(*) = 0 from public.search_campus('r')), 'one-character queries return nothing');
 select test_helpers.expect((select count(*) = 0 from public.search_campus('%%')), 'wildcards are matched literally');
-select test_helpers.expect((select count(*) = 0 from public.search_campus('robot', 20, 1)), 'search paginates');
+select test_helpers.expect((select count(*) = 1 from public.search_campus('robot', 20, 1)), 'search paginates');
+select test_helpers.expect((select count(*) = 0 from public.search_campus('robot', 20, 2)), 'search paginates past the end');
 select test_helpers.reset_actor();
 select test_helpers.act_as('30000000-0000-0000-0000-000000000004');
 select test_helpers.expect((select count(*) = 0 from public.search_campus('robot')),
