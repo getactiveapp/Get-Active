@@ -998,6 +998,182 @@ export type Database = {
           },
         ];
       };
+      hype_man_conversations: {
+        Row: {
+          created_at: string;
+          id: string;
+          title: string;
+          university_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          title: string;
+          university_id: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          title?: string;
+          university_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'hype_man_conversations_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'hype_man_conversations_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      hype_man_messages: {
+        Row: {
+          answer: Json | null;
+          content: string;
+          conversation_id: string;
+          created_at: string;
+          id: string;
+          request_id: string | null;
+          role: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answer?: Json | null;
+          content: string;
+          conversation_id: string;
+          created_at?: string;
+          id?: string;
+          request_id?: string | null;
+          role: string;
+          user_id: string;
+        };
+        Update: {
+          answer?: Json | null;
+          content?: string;
+          conversation_id?: string;
+          created_at?: string;
+          id?: string;
+          request_id?: string | null;
+          role?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'hype_man_messages_conversation_id_fkey';
+            columns: ['conversation_id'];
+            isOneToOne: false;
+            referencedRelation: 'hype_man_conversations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'hype_man_messages_request_id_fkey';
+            columns: ['request_id'];
+            isOneToOne: false;
+            referencedRelation: 'hype_man_requests';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'hype_man_messages_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      hype_man_requests: {
+        Row: {
+          completed_at: string | null;
+          conversation_id: string | null;
+          created_at: string;
+          error_code: string | null;
+          flags: string[];
+          id: string;
+          input_tokens: number | null;
+          message_chars: number;
+          model: string | null;
+          output_tokens: number | null;
+          provider: string | null;
+          status: string;
+          tool_calls: number | null;
+          university_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          completed_at?: string | null;
+          conversation_id?: string | null;
+          created_at?: string;
+          error_code?: string | null;
+          flags?: string[];
+          id?: string;
+          input_tokens?: number | null;
+          message_chars: number;
+          model?: string | null;
+          output_tokens?: number | null;
+          provider?: string | null;
+          status?: string;
+          tool_calls?: number | null;
+          university_id: string;
+          user_id: string;
+        };
+        Update: {
+          completed_at?: string | null;
+          conversation_id?: string | null;
+          created_at?: string;
+          error_code?: string | null;
+          flags?: string[];
+          id?: string;
+          input_tokens?: number | null;
+          message_chars?: number;
+          model?: string | null;
+          output_tokens?: number | null;
+          provider?: string | null;
+          status?: string;
+          tool_calls?: number | null;
+          university_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'hype_man_requests_conversation_id_fkey';
+            columns: ['conversation_id'];
+            isOneToOne: false;
+            referencedRelation: 'hype_man_conversations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'hype_man_requests_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'hype_man_requests_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       interests: {
         Row: {
           category: string;
@@ -2126,6 +2302,10 @@ export type Database = {
           connection_id: string;
           result: string;
         }[];
+      };
+      hype_man_begin_turn: {
+        Args: { p_conversation_id: string | null; p_message: string };
+        Returns: Json;
       };
       invite_to_event: {
         Args: { p_event_id: string; p_recipient_ids: string[] };
