@@ -19,11 +19,9 @@ import { palette, useTheme } from '@/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
-/** Dark card surface used across Next Door and Friend Finder (#1C1C1E-ish). */
-export const DARK_CARD = palette.neutral[800];
-
 /** Red circle with the school's initial in white. */
 export function UniversityAvatar({ name, size = 48 }: { name: string; size?: number }) {
+  const { colors } = useTheme();
   return (
     <View
       accessible={false}
@@ -31,12 +29,12 @@ export function UniversityAvatar({ name, size = 48 }: { name: string; size?: num
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: palette.red[500],
+        backgroundColor: colors.primary,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <Text style={{ color: palette.neutral[0], fontSize: size * 0.42, fontWeight: '800' }}>
+      <Text style={{ color: colors.onPrimary, fontSize: size * 0.42, fontWeight: '800' }}>
         {universityInitial(name)}
       </Text>
     </View>
@@ -45,11 +43,11 @@ export function UniversityAvatar({ name, size = 48 }: { name: string; size?: num
 
 /** Pin + "0.6 miles away · 12 events". */
 export function DistanceLine({ miles, events }: { miles: number | null; events: number }) {
-  const { spacing } = useTheme();
+  const { colors, spacing } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-      <Ionicons name="location-outline" size={14} color={palette.neutral[400]} />
-      <Text variant="caption" style={{ color: palette.neutral[400] }}>
+      <Ionicons name="location-outline" size={14} color={colors.textMuted} />
+      <Text variant="caption" color="textMuted">
         {nearbySummary(miles, events)}
       </Text>
     </View>
@@ -57,7 +55,7 @@ export function DistanceLine({ miles, events }: { miles: number | null; events: 
 }
 
 export function NearbyUniversityCard({ school }: { school: NearbyUniversity }) {
-  const { spacing, radius } = useTheme();
+  const { colors, spacing, radius } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -69,17 +67,19 @@ export function NearbyUniversityCard({ school }: { school: NearbyUniversity }) {
         gap: spacing.md,
         padding: spacing.lg,
         borderRadius: radius.lg,
-        backgroundColor: pressed ? palette.neutral[700] : DARK_CARD,
+        backgroundColor: pressed ? colors.cardPressed : colors.card,
+        borderWidth: 1,
+        borderColor: colors.border,
       })}
     >
       <UniversityAvatar name={school.name} />
       <View style={{ flex: 1, gap: spacing.xxs }}>
-        <Text variant="bodyStrong" numberOfLines={2} style={{ color: palette.neutral[0] }}>
+        <Text variant="bodyStrong" numberOfLines={2}>
           {school.name}
         </Text>
         <DistanceLine miles={school.distance_miles} events={school.event_count} />
       </View>
-      <Ionicons name="chevron-forward" size={18} color={palette.neutral[500]} />
+      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
     </Pressable>
   );
 }
@@ -195,15 +195,11 @@ export function whenText(ev: Pick<NextDoorEvent, 'starts_at' | 'time_zone'>): st
 }
 
 export function IconLine({ icon, children }: { icon: IconName; children: ReactNode }) {
-  const { spacing } = useTheme();
+  const { colors, spacing } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-      <Ionicons name={icon} size={14} color={palette.neutral[400]} />
-      <Text
-        variant="caption"
-        numberOfLines={1}
-        style={{ color: palette.neutral[300], flexShrink: 1 }}
-      >
+      <Ionicons name={icon} size={14} color={colors.textMuted} />
+      <Text variant="caption" numberOfLines={1} color="textSecondary" style={{ flexShrink: 1 }}>
         {children}
       </Text>
     </View>
@@ -219,7 +215,7 @@ export function NextDoorEventCard({
   onToggleLike: (ev: NextDoorEvent) => void;
   canLike: boolean;
 }) {
-  const { spacing, radius } = useTheme();
+  const { colors, spacing, radius } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -233,7 +229,9 @@ export function NextDoorEventCard({
       style={({ pressed }) => ({
         borderRadius: radius.lg,
         overflow: 'hidden',
-        backgroundColor: DARK_CARD,
+        backgroundColor: colors.card,
+        borderWidth: 1,
+        borderColor: colors.border,
         opacity: pressed ? 0.92 : 1,
       })}
     >
@@ -250,11 +248,11 @@ export function NextDoorEventCard({
         ) : null}
       </View>
       <View style={{ padding: spacing.lg, gap: spacing.xs }}>
-        <Text variant="subheading" numberOfLines={2} style={{ color: palette.neutral[0] }}>
+        <Text variant="subheading" numberOfLines={2}>
           {event.title}
         </Text>
         {event.description ? (
-          <Text variant="caption" numberOfLines={2} style={{ color: palette.neutral[400] }}>
+          <Text variant="caption" numberOfLines={2} color="textMuted">
             {event.description}
           </Text>
         ) : null}
@@ -268,9 +266,9 @@ export function NextDoorEventCard({
   );
 }
 
-/** Back arrow + title on the dark Next Door screens (the stack header is hidden there). */
-export function DarkHeader({ title, right }: { title: string; right?: ReactNode }) {
-  const { spacing, minTouchTarget } = useTheme();
+/** Back arrow + title on the Next Door screens (the stack header is hidden there). */
+export function NextDoorHeader({ title, right }: { title: string; right?: ReactNode }) {
+  const { colors, spacing, minTouchTarget } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
       <Pressable
@@ -280,9 +278,9 @@ export function DarkHeader({ title, right }: { title: string; right?: ReactNode 
         hitSlop={8}
         style={{ width: minTouchTarget, height: minTouchTarget, justifyContent: 'center' }}
       >
-        <Ionicons name="arrow-back" size={24} color={palette.neutral[0]} />
+        <Ionicons name="arrow-back" size={24} color={colors.text} />
       </Pressable>
-      <Text variant="heading" numberOfLines={1} style={{ flex: 1, color: palette.neutral[0] }}>
+      <Text variant="heading" numberOfLines={1} style={{ flex: 1 }}>
         {title}
       </Text>
       {right}

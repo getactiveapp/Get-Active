@@ -77,23 +77,46 @@ export function CandidatePhoto({ path, name }: { path: string | null; name: stri
   );
 }
 
-export function VerifiedBadge({ size = 20 }: { size?: number }) {
+export function VerifiedBadge({
+  size = 20,
+  onPhoto = false,
+}: {
+  size?: number;
+  onPhoto?: boolean;
+}) {
+  const { colors } = useTheme();
   return (
     <Ionicons
       name="checkmark-circle"
       size={size}
-      color={palette.red[500]}
+      color={onPhoto ? palette.red[500] : colors.brand}
       accessibilityLabel="Verified member"
     />
   );
 }
 
-export function CardLine({ icon, text }: { icon: IconName; text: string }) {
-  const { spacing } = useTheme();
+/** `onPhoto`: sits on the dark photo gradient, so it stays light in both modes. */
+export function CardLine({
+  icon,
+  text,
+  onPhoto = false,
+}: {
+  icon: IconName;
+  text: string;
+  onPhoto?: boolean;
+}) {
+  const { colors, spacing } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-      <Ionicons name={icon} size={16} color={palette.neutral[200]} />
-      <Text numberOfLines={1} style={{ color: palette.neutral[100], flexShrink: 1 }}>
+      <Ionicons
+        name={icon}
+        size={16}
+        color={onPhoto ? palette.neutral[200] : colors.textSecondary}
+      />
+      <Text
+        numberOfLines={1}
+        style={{ color: onPhoto ? palette.neutral[100] : colors.text, flexShrink: 1 }}
+      >
         {text}
       </Text>
     </View>
@@ -104,18 +127,26 @@ export function InterestPill({
   label,
   tone,
   icon,
+  onPhoto = false,
 }: {
   label: string;
   tone: 'shared' | 'plain' | 'event';
   icon?: IconName;
+  /** On the dark photo gradient: keeps the light-on-dark pill in both modes. */
+  onPhoto?: boolean;
 }) {
-  const { spacing, radius } = useTheme();
+  const { colors, spacing, radius } = useTheme();
   const bg =
     tone === 'event'
-      ? palette.red[500]
+      ? colors.primary
       : tone === 'shared'
-        ? 'rgba(236, 38, 28, 0.25)'
-        : 'rgba(255, 255, 255, 0.16)';
+        ? onPhoto
+          ? 'rgba(236, 38, 28, 0.25)'
+          : colors.brandSoft
+        : onPhoto
+          ? 'rgba(255, 255, 255, 0.16)'
+          : colors.surfaceAlt;
+  const fg = tone === 'event' ? colors.onPrimary : onPhoto ? palette.neutral[0] : colors.text;
   return (
     <View
       style={{
@@ -127,12 +158,12 @@ export function InterestPill({
         borderRadius: radius.pill,
         backgroundColor: bg,
         borderWidth: tone === 'shared' ? 1 : 0,
-        borderColor: palette.red[500],
+        borderColor: onPhoto ? palette.red[500] : colors.brand,
         maxWidth: '100%',
       }}
     >
-      {icon ? <Ionicons name={icon} size={13} color={palette.neutral[0]} /> : null}
-      <Text variant="label" numberOfLines={1} style={{ color: palette.neutral[0], flexShrink: 1 }}>
+      {icon ? <Ionicons name={icon} size={13} color={fg} /> : null}
+      <Text variant="label" numberOfLines={1} style={{ color: fg, flexShrink: 1 }}>
         {label}
       </Text>
     </View>
@@ -210,18 +241,25 @@ export function CandidateCard({
           >
             {candidate.display_name}
           </Text>
-          {candidate.verified ? <VerifiedBadge size={22} /> : null}
+          {candidate.verified ? <VerifiedBadge size={22} onPhoto /> : null}
         </View>
         <View style={{ gap: spacing.xxs }}>
-          {major ? <CardLine icon="book-outline" text={major} /> : null}
-          <CardLine icon="school-outline" text={candidate.university_name} />
+          {major ? <CardLine onPhoto icon="book-outline" text={major} /> : null}
+          <CardLine onPhoto icon="school-outline" text={candidate.university_name} />
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-          {event ? <InterestPill tone="event" icon="calendar" label={`Going to ${event}`} /> : null}
+          {event ? (
+            <InterestPill onPhoto tone="event" icon="calendar" label={`Going to ${event}`} />
+          ) : null}
           {chips.map((c) => (
-            <InterestPill key={c.label} label={c.label} tone={c.shared ? 'shared' : 'plain'} />
+            <InterestPill
+              onPhoto
+              key={c.label}
+              label={c.label}
+              tone={c.shared ? 'shared' : 'plain'}
+            />
           ))}
-          {overflow ? <InterestPill label={`+${overflow}`} tone="plain" /> : null}
+          {overflow ? <InterestPill onPhoto label={`+${overflow}`} tone="plain" /> : null}
         </View>
         <Pressable
           accessibilityRole="button"

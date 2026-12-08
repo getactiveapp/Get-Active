@@ -35,7 +35,7 @@ export function DateTimeField({
   timeZone,
   error,
 }: DateTimeFieldProps) {
-  const { colors, radius, spacing, minTouchTarget } = useTheme();
+  const { colors, radius, spacing, minTouchTarget, scheme } = useTheme();
   const current = value ?? defaultValue;
   const pickerValue = toPickerDate(current, timeZone);
   const zone = zoneAbbreviation(timeZone, current);
@@ -70,6 +70,7 @@ export function DateTimeField({
             value={pickerValue}
             mode="datetime"
             display="compact"
+            themeVariant={scheme}
             minuteInterval={5}
             onChange={(_event: DateTimePickerEvent, date?: Date) => {
               if (date) onChange(fromPickerDate(date, timeZone));

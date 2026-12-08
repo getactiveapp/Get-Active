@@ -4,7 +4,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { Alert, Linking, Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DARK_CARD, DarkHeader, NextDoorHero } from '@/components/next-door/parts';
+import { NextDoorHeader, NextDoorHero } from '@/components/next-door/parts';
 import { useNextDoorLikes } from '@/components/next-door/use-like';
 import { EmptyState, ErrorState, LoadingState, Notice, Screen, Text } from '@/components/ui';
 import {
@@ -18,17 +18,9 @@ import { countLabel, getNextDoorEvent, type NextDoorEventKind } from '@/features
 import { usePermissions } from '@/features/rbac';
 import { logger } from '@/lib/logger';
 import { useQuery } from '@/lib/use-query';
-import { palette, ThemeProvider, useTheme } from '@/theme';
+import { palette, useTheme } from '@/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
-
-export default function NextDoorEventScreen() {
-  return (
-    <ThemeProvider scheme="dark">
-      <Body />
-    </ThemeProvider>
-  );
-}
 
 function openUrl(url: string, what: string) {
   void Linking.openURL(url).catch((e: unknown) => {
@@ -37,8 +29,8 @@ function openUrl(url: string, what: string) {
   });
 }
 
-function Body() {
-  const { spacing, radius } = useTheme();
+export default function NextDoorEventScreen() {
+  const { colors, spacing, radius } = useTheme();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ id: string; kind: string }>();
   const kind: NextDoorEventKind = params.kind === 'external' ? 'external' : 'shared';
@@ -54,13 +46,13 @@ function Body() {
 
   if (data.status === 'idle' || data.status === 'loading')
     return (
-      <Screen header={<DarkHeader title="" />}>
+      <Screen header={<NextDoorHeader title="" />}>
         <LoadingState />
       </Screen>
     );
   if (data.status === 'error' || !data.data)
     return (
-      <Screen header={<DarkHeader title="Event" />}>
+      <Screen header={<NextDoorHeader title="Event" />}>
         {data.status === 'error' ? (
           <ErrorState message={data.message} retry={{ label: 'Try again', onPress: data.reload }} />
         ) : (
@@ -102,7 +94,7 @@ function Body() {
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: palette.red[500],
+            backgroundColor: colors.primary,
             paddingHorizontal: spacing.lg,
             paddingTop: spacing.md,
             paddingBottom: spacing.md + insets.bottom,
@@ -111,8 +103,8 @@ function Body() {
             gap: spacing.sm,
           }}
         >
-          <Ionicons name="information-circle" size={20} color={palette.neutral[0]} />
-          <Text variant="bodyStrong" style={{ color: palette.neutral[0], flex: 1 }}>
+          <Ionicons name="information-circle" size={20} color={colors.onPrimary} />
+          <Text variant="bodyStrong" style={{ color: colors.onPrimary, flex: 1 }}>
             This is an external event from {ev.university_name}
           </Text>
         </View>
@@ -141,12 +133,8 @@ function Body() {
       </View>
       <View style={{ paddingHorizontal: spacing.lg, gap: spacing.lg }}>
         <View style={{ gap: spacing.xs }}>
-          <Text variant="title" style={{ color: palette.neutral[0] }}>
-            {ev.title}
-          </Text>
-          {ev.host_name ? (
-            <Text style={{ color: palette.neutral[400] }}>by {ev.host_name}</Text>
-          ) : null}
+          <Text variant="title">{ev.title}</Text>
+          {ev.host_name ? <Text color="textMuted">by {ev.host_name}</Text> : null}
         </View>
         {canLike ? (
           <Pressable
@@ -164,16 +152,16 @@ function Body() {
               minHeight: 44,
               borderRadius: radius.pill,
               borderWidth: 1.5,
-              borderColor: ev.liked ? palette.red[500] : palette.neutral[600],
-              backgroundColor: pressed ? palette.neutral[700] : DARK_CARD,
+              borderColor: ev.liked ? colors.brand : colors.border,
+              backgroundColor: pressed ? colors.cardPressed : colors.card,
             })}
           >
             <Ionicons
               name={ev.liked ? 'heart' : 'heart-outline'}
               size={20}
-              color={ev.liked ? palette.red[500] : palette.neutral[0]}
+              color={ev.liked ? colors.brand : colors.text}
             />
-            <Text variant="bodyStrong" style={{ color: palette.neutral[0] }}>
+            <Text variant="bodyStrong">
               {ev.liked ? 'Liked' : 'Like'}
               {ev.like_count ? ` · ${ev.like_count}` : ''}
             </Text>
@@ -193,7 +181,7 @@ function Body() {
                 onPress={() => openUrl(mapsUrl(ev, Platform.OS), 'maps')}
                 hitSlop={8}
               >
-                <Text variant="label" style={{ color: palette.red[500] }}>
+                <Text variant="label" style={{ color: colors.brand }}>
                   View on map
                 </Text>
               </Pressable>
@@ -203,17 +191,13 @@ function Body() {
         </View>
         {ev.description ? (
           <View style={{ gap: spacing.sm }}>
-            <Text variant="subheading" style={{ color: palette.neutral[0] }}>
-              About
-            </Text>
-            <Text style={{ color: palette.neutral[300] }}>{ev.description}</Text>
+            <Text variant="subheading">About</Text>
+            <Text color="textSecondary">{ev.description}</Text>
           </View>
         ) : null}
         {ev.tags.length ? (
           <View style={{ gap: spacing.sm }}>
-            <Text variant="subheading" style={{ color: palette.neutral[0] }}>
-              Tags
-            </Text>
+            <Text variant="subheading">Tags</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
               {ev.tags.map((t) => (
                 <View
@@ -222,10 +206,10 @@ function Body() {
                     paddingHorizontal: spacing.md,
                     paddingVertical: spacing.xs + 2,
                     borderRadius: radius.pill,
-                    backgroundColor: DARK_CARD,
+                    backgroundColor: colors.card,
                   }}
                 >
-                  <Text variant="label" style={{ color: palette.neutral[200] }}>
+                  <Text variant="label" color="textSecondary">
                     {t}
                   </Text>
                 </View>
@@ -239,13 +223,13 @@ function Body() {
             onPress={() => openUrl(ev.source_url ?? '', 'the event page')}
             style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}
           >
-            <Ionicons name="open-outline" size={16} color={palette.red[500]} />
-            <Text variant="label" style={{ color: palette.red[500] }}>
+            <Ionicons name="open-outline" size={16} color={colors.brand} />
+            <Text variant="label" style={{ color: colors.brand }}>
               Event page at {ev.university_name}
             </Text>
           </Pressable>
         ) : (
-          <Text variant="caption" style={{ color: palette.neutral[500] }}>
+          <Text variant="caption" color="textMuted">
             Shared by {ev.university_name} on Get Active. RSVPs happen at the host school.
           </Text>
         )}
@@ -265,7 +249,7 @@ function InfoRow({
   detail?: string;
   extra?: ReactNode;
 }) {
-  const { spacing, radius } = useTheme();
+  const { colors, spacing, radius } = useTheme();
   return (
     <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center' }}>
       <View
@@ -273,19 +257,17 @@ function InfoRow({
           width: 44,
           height: 44,
           borderRadius: radius.md,
-          backgroundColor: DARK_CARD,
+          backgroundColor: colors.card,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Ionicons name={icon} size={20} color={palette.red[500]} />
+        <Ionicons name={icon} size={20} color={colors.brand} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="bodyStrong" style={{ color: palette.neutral[0] }}>
-          {title}
-        </Text>
+        <Text variant="bodyStrong">{title}</Text>
         {detail ? (
-          <Text variant="caption" style={{ color: palette.neutral[400] }}>
+          <Text variant="caption" color="textMuted">
             {detail}
           </Text>
         ) : null}

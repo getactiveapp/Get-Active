@@ -12,6 +12,7 @@ import {
   Text,
 } from '@/components/ui';
 import { appVariant, isDevelopment } from '@/config/env';
+import { AppearanceSetting } from '@/components/appearance-setting';
 import { Avatar } from '@/components/avatar';
 import { DeleteAccountButton } from '@/features/account';
 import { useSession } from '@/features/auth';
@@ -112,6 +113,7 @@ function ProfileDetails() {
         />
       ) : null}
       <Text variant="subheading">Settings</Text>
+      <AppearanceSetting />
       <Button label="Interests" variant="outline" onPress={() => router.push('/interests')} />
       {perms.has('community.friend_finder') ? (
         <Button
@@ -191,15 +193,18 @@ export default function ProfileScreen() {
     <Screen inTabBar>
       <Text variant="title">Profile</Text>
       {devPreview && status !== 'signed_in' ? (
-        <Card>
-          <View style={{ gap: spacing.sm }}>
-            <Badge label="Development preview" tone="orange" />
-            <Text color="textMuted">
-              You’re browsing the app shell without an account. This mode only exists in development
-              builds.
-            </Text>
-          </View>
-        </Card>
+        <>
+          <Card>
+            <View style={{ gap: spacing.sm }}>
+              <Badge label="Development preview" tone="orange" />
+              <Text color="textMuted">
+                You’re browsing the app shell without an account. This mode only exists in
+                development builds.
+              </Text>
+            </View>
+          </Card>
+          <AppearanceSetting />
+        </>
       ) : (
         <ProfileDetails />
       )}

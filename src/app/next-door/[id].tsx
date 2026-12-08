@@ -2,8 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import {
-  DARK_CARD,
-  DarkHeader,
+  NextDoorHeader,
   DistanceLine,
   NextDoorEventCard,
   UniversityAvatar,
@@ -14,7 +13,7 @@ import { useCampus } from '@/features/events';
 import { listNearbyEvents, listNearbyUniversities } from '@/features/next-door';
 import { usePermissions } from '@/features/rbac';
 import { useQuery } from '@/lib/use-query';
-import { palette, ThemeProvider, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
 async function load(id: string) {
   const [schools, events] = await Promise.all([listNearbyUniversities(), listNearbyEvents(id)]);
@@ -23,15 +22,7 @@ async function load(id: string) {
 
 /** A neighboring university and its upcoming events (shared Get Active events + admin listings). */
 export default function NearbyUniversityScreen() {
-  return (
-    <ThemeProvider scheme="dark">
-      <Body />
-    </ThemeProvider>
-  );
-}
-
-function Body() {
-  const { spacing, radius } = useTheme();
+  const { colors, spacing, radius } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const campus = useCampus();
   const { permissions } = usePermissions();
@@ -47,20 +38,20 @@ function Body() {
 
   if (data.status === 'idle' || data.status === 'loading')
     return (
-      <Screen header={<DarkHeader title="" />}>
+      <Screen header={<NextDoorHeader title="" />}>
         <LoadingState />
       </Screen>
     );
   if (data.status === 'error')
     return (
-      <Screen header={<DarkHeader title="Next Door" />}>
+      <Screen header={<NextDoorHeader title="Next Door" />}>
         <ErrorState message={data.message} retry={{ label: 'Try again', onPress: data.reload }} />
       </Screen>
     );
   const { school, events } = data.data;
   if (!school)
     return (
-      <Screen header={<DarkHeader title="Next Door" />}>
+      <Screen header={<NextDoorHeader title="Next Door" />}>
         <EmptyState
           icon="school-outline"
           title="University not found"
@@ -71,7 +62,11 @@ function Body() {
 
   const place = [school.city, school.state].filter(Boolean).join(', ');
   return (
-    <Screen header={<DarkHeader title={school.name} />} refreshing={false} onRefresh={data.reload}>
+    <Screen
+      header={<NextDoorHeader title={school.name} />}
+      refreshing={false}
+      onRefresh={data.reload}
+    >
       <View
         style={{
           flexDirection: 'row',
@@ -79,25 +74,23 @@ function Body() {
           gap: spacing.md,
           padding: spacing.lg,
           borderRadius: radius.lg,
-          backgroundColor: DARK_CARD,
+          backgroundColor: colors.card,
+          borderWidth: 1,
+          borderColor: colors.border,
         }}
       >
         <UniversityAvatar name={school.name} size={56} />
         <View style={{ flex: 1, gap: spacing.xxs }}>
-          <Text variant="subheading" style={{ color: palette.neutral[0] }}>
-            {school.name}
-          </Text>
+          <Text variant="subheading">{school.name}</Text>
           {place ? (
-            <Text variant="caption" style={{ color: palette.neutral[400] }}>
+            <Text variant="caption" color="textMuted">
               {place}
             </Text>
           ) : null}
           <DistanceLine miles={school.distance_miles} events={events.length} />
         </View>
       </View>
-      <Text variant="heading" style={{ color: palette.neutral[0] }}>
-        Upcoming Events
-      </Text>
+      <Text variant="heading">Upcoming Events</Text>
       {likes.error ? <Notice tone="error" message={likes.error} /> : null}
       {events.length ? (
         events.map((ev) => (

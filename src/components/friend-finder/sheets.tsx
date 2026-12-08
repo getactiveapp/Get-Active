@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/avatar';
 import { Button, Text } from '@/components/ui';
 import type { FriendFinderCandidate } from '@/features/social';
-import { palette, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
 import { CardLine, InterestPill, majorLine, VerifiedBadge } from './card';
 
@@ -26,7 +26,7 @@ export function ProfileSheet({
   onReport: () => void;
   onBlock: () => void;
 }) {
-  const { spacing, radius } = useTheme();
+  const { colors, spacing, radius } = useTheme();
   const insets = useSafeAreaInsets();
   const c = candidate;
   const shared = new Set(c?.shared_interests ?? []);
@@ -36,14 +36,14 @@ export function ProfileSheet({
         accessibilityRole="button"
         accessibilityLabel="Close profile"
         onPress={onClose}
-        style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' }}
+        style={{ flex: 1, backgroundColor: colors.overlay }}
       />
       {c ? (
         <View
           accessibilityViewIsModal
           style={{
             maxHeight: '85%',
-            backgroundColor: palette.neutral[900],
+            backgroundColor: colors.surface,
             borderTopLeftRadius: radius.xl,
             borderTopRightRadius: radius.xl,
             paddingBottom: insets.bottom + spacing.md,
@@ -55,7 +55,7 @@ export function ProfileSheet({
               width: 40,
               height: 4,
               borderRadius: 2,
-              backgroundColor: palette.neutral[600],
+              backgroundColor: colors.handle,
               marginTop: spacing.sm,
             }}
           />
@@ -64,7 +64,7 @@ export function ProfileSheet({
               <Avatar path={c.avatar_path} name={c.display_name} size={72} />
               <View style={{ flex: 1, gap: spacing.xxs }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-                  <Text variant="heading" style={{ color: palette.neutral[0], flexShrink: 1 }}>
+                  <Text variant="heading" style={{ flexShrink: 1 }}>
                     {c.display_name}
                   </Text>
                   {c.verified ? <VerifiedBadge /> : null}
@@ -73,29 +73,27 @@ export function ProfileSheet({
                 <CardLine icon="school-outline" text={c.university_name} />
               </View>
             </View>
-            {c.intro ? <Text style={{ color: palette.neutral[100] }}>{c.intro}</Text> : null}
+            {c.intro ? <Text>{c.intro}</Text> : null}
             {c.ask_me_about ? (
               <View
                 style={{
                   padding: spacing.md,
                   borderRadius: radius.lg,
-                  backgroundColor: palette.neutral[800],
+                  backgroundColor: colors.card,
                   borderLeftWidth: 3,
-                  borderLeftColor: palette.red[500],
+                  borderLeftColor: colors.brand,
                   gap: 2,
                 }}
               >
-                <Text variant="overline" style={{ color: palette.red[300] }}>
+                <Text variant="overline" style={{ color: colors.brand }}>
                   Ask me about…
                 </Text>
-                <Text variant="bodyStrong" style={{ color: palette.neutral[0] }}>
-                  {c.ask_me_about}
-                </Text>
+                <Text variant="bodyStrong">{c.ask_me_about}</Text>
               </View>
             ) : null}
             {c.shared_events.length ? (
               <View style={{ gap: spacing.sm }}>
-                <Text variant="label" style={{ color: palette.neutral[300] }}>
+                <Text variant="label" color="textSecondary">
                   You’re both going to
                 </Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
@@ -107,7 +105,7 @@ export function ProfileSheet({
             ) : null}
             {c.interests.length ? (
               <View style={{ gap: spacing.sm }}>
-                <Text variant="label" style={{ color: palette.neutral[300] }}>
+                <Text variant="label" color="textSecondary">
                   Interests{shared.size ? ` · ${shared.size} in common` : ''}
                 </Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
@@ -127,12 +125,12 @@ export function ProfileSheet({
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'center', gap: spacing.xl }}>
               <Pressable accessibilityRole="button" onPress={onReport} hitSlop={8}>
-                <Text variant="label" style={{ color: palette.neutral[400] }}>
+                <Text variant="label" color="textMuted">
                   Report
                 </Text>
               </Pressable>
               <Pressable accessibilityRole="button" onPress={onBlock} hitSlop={8}>
-                <Text variant="label" style={{ color: palette.neutral[400] }}>
+                <Text variant="label" color="textMuted">
                   Block
                 </Text>
               </Pressable>
@@ -154,7 +152,7 @@ export function MatchModal({
   me: { name: string; avatarPath: string | null };
   onClose: () => void;
 }) {
-  const { spacing } = useTheme();
+  const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const event = match?.shared_events[0];
   return (
@@ -163,7 +161,7 @@ export function MatchModal({
         <View
           style={{
             flex: 1,
-            backgroundColor: palette.neutral[950],
+            backgroundColor: colors.background,
             paddingTop: insets.top + spacing.xxl,
             paddingBottom: insets.bottom + spacing.lg,
             paddingHorizontal: spacing.xl,
@@ -171,23 +169,23 @@ export function MatchModal({
           }}
         >
           <View style={{ alignItems: 'center', gap: spacing.lg }}>
-            <Ionicons name="heart" size={40} color={palette.green[500]} />
-            <Text variant="display" align="center" style={{ color: palette.neutral[0] }}>
+            <Ionicons name="heart" size={40} color={colors.success} />
+            <Text variant="display" align="center">
               It’s a match
             </Text>
-            <Text align="center" style={{ color: palette.neutral[300] }}>
+            <Text align="center" color="textSecondary">
               You and {match.display_name} both want to connect. You’re now connected; only the two
               of you can see it.
             </Text>
             <View style={{ flexDirection: 'row', marginTop: spacing.md }}>
-              <View style={{ borderWidth: 3, borderColor: palette.neutral[950], borderRadius: 60 }}>
+              <View style={{ borderWidth: 3, borderColor: colors.background, borderRadius: 60 }}>
                 <Avatar path={me.avatarPath} name={me.name} size={110} />
               </View>
               <View
                 style={{
                   marginLeft: -24,
                   borderWidth: 3,
-                  borderColor: palette.neutral[950],
+                  borderColor: colors.background,
                   borderRadius: 60,
                 }}
               >
@@ -199,7 +197,7 @@ export function MatchModal({
             ) : null}
           </View>
           <View style={{ gap: spacing.md }}>
-            <Text variant="label" align="center" style={{ color: palette.neutral[400] }}>
+            <Text variant="label" align="center" color="textMuted">
               {event
                 ? `Say hi at ${event}, or invite them to something else.`
                 : 'Get Active has no direct messages. Invite them to an event and meet up there.'}

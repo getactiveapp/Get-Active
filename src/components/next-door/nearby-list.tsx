@@ -6,9 +6,9 @@ import { TextInput, View } from 'react-native';
 import { Button, EmptyState, LoadingState, Notice, Text } from '@/components/ui';
 import { listNearbyUniversities } from '@/features/next-door';
 import { useQuery } from '@/lib/use-query';
-import { palette, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
-import { DARK_CARD, NearbyUniversityCard } from './parts';
+import { NearbyUniversityCard } from './parts';
 
 /**
  * Next Door: events at neighboring universities, sorted by distance between the two campuses.
@@ -23,7 +23,7 @@ export function NearbyUniversitiesList({
   searchOpen: boolean;
   canManage: boolean;
 }) {
-  const { spacing, radius } = useTheme();
+  const { colors, spacing, radius } = useTheme();
   const [query, setQuery] = useState('');
   const list = useQuery(
     `next-door:${refreshKey}`,
@@ -36,10 +36,8 @@ export function NearbyUniversitiesList({
   return (
     <View style={{ gap: spacing.md }}>
       <View style={{ gap: spacing.xxs }}>
-        <Text variant="heading" style={{ color: palette.neutral[0] }}>
-          Nearby Universities
-        </Text>
-        <Text style={{ color: palette.neutral[400] }}>Discover events at neighboring campuses</Text>
+        <Text variant="heading">Nearby Universities</Text>
+        <Text color="textMuted">Discover events at neighboring campuses</Text>
       </View>
       {searchOpen ? (
         <View
@@ -49,18 +47,20 @@ export function NearbyUniversitiesList({
             gap: spacing.sm,
             paddingHorizontal: spacing.md,
             borderRadius: radius.md,
-            backgroundColor: DARK_CARD,
+            backgroundColor: colors.card,
+            borderWidth: 1,
+            borderColor: colors.border,
           }}
         >
-          <Ionicons name="search" size={18} color={palette.neutral[400]} />
+          <Ionicons name="search" size={18} color={colors.textMuted} />
           <TextInput
             accessibilityLabel="Search nearby universities"
             value={query}
             onChangeText={setQuery}
             autoFocus
             placeholder="Search by school or city"
-            placeholderTextColor={palette.neutral[500]}
-            style={{ flex: 1, minHeight: 44, color: palette.neutral[0], fontSize: 16 }}
+            placeholderTextColor={colors.textMuted}
+            style={{ flex: 1, minHeight: 44, color: colors.text, fontSize: 16 }}
           />
         </View>
       ) : null}
@@ -91,7 +91,7 @@ export function NearbyUniversitiesList({
             );
           if (!shown.length)
             return (
-              <Text align="center" style={{ color: palette.neutral[400] }}>
+              <Text align="center" color="textMuted">
                 No schools match “{query.trim()}”.
               </Text>
             );

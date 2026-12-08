@@ -103,7 +103,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         image: './assets/images/splash-icon.png',
         imageWidth: 160,
         resizeMode: 'contain',
-        backgroundColor: '#0A0A0A',
+        // The native splash follows the phone's setting (the in-app Appearance choice isn't
+        // known yet while it shows): white in light mode, brand black in dark mode.
+        backgroundColor: '#FFFFFF',
+        dark: { backgroundColor: '#0A0A0A' },
       },
     ],
   ],

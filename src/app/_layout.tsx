@@ -1,5 +1,7 @@
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -7,6 +9,7 @@ import { AutoCheckInSync } from '@/components/auto-check-in-sync';
 import { SessionProvider, resolveAccess, useSession, type ProfileGate } from '@/features/auth';
 import { NotificationsProvider } from '@/features/notifications';
 import { MyProfileProvider, useMyProfile } from '@/features/profile';
+import { logger } from '@/lib/logger';
 import { ThemeProvider, useTheme } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -16,13 +19,20 @@ export { ErrorBoundary } from '@/components/error-boundary';
 function RootNavigator() {
   const { status, devPreview, recovery } = useSession();
   const profile = useMyProfile();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
 
   const gate: ProfileGate =
     profile.status === 'ready'
       ? { status: 'ready', verification: profile.profile.verification_status }
       : { status: profile.status };
   const access = resolveAccess({ status, devPreview, recovery, profile: gate });
+
+  // The window behind the app (visible while the keyboard resizes it) matches the theme.
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(colors.background).catch((e: unknown) =>
+      logger.warn('Could not set the window background color', e),
+    );
+  }, [colors.background]);
 
   useEffect(() => {
     if (access !== 'loading') void SplashScreen.hideAsync();
@@ -35,6 +45,7 @@ function RootNavigator() {
 
   return (
     <>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <AutoCheckInSync />
       <Stack
         screenOptions={{

@@ -51,7 +51,7 @@ type Loaded =
  * to like. Likes stay private; only a mutual like connects you.
  */
 export function FriendFinderDiscover({ me, refreshKey, onRemaining }: DiscoverProps) {
-  const { spacing } = useTheme();
+  const { colors, scheme, spacing } = useTheme();
   const { width } = useWindowDimensions();
   const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' });
   const [queue, setQueue] = useState<FriendFinderCandidate[]>([]);
@@ -355,9 +355,9 @@ export function FriendFinderDiscover({ me, refreshKey, onRemaining }: DiscoverPr
           <RoundButton
             label={`Pass on ${top.display_name}`}
             size={64}
-            background={palette.neutral[0]}
+            background={scheme === 'dark' ? palette.neutral[0] : colors.background}
             icon="close"
-            iconColor={palette.red[500]}
+            iconColor={colors.brand}
             onPress={() => decide('pass')}
           />
           <RoundButton
@@ -476,6 +476,7 @@ function RoundButton({
   iconColor: string;
   onPress: () => void;
 }) {
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -486,10 +487,12 @@ function RoundButton({
         height: size,
         borderRadius: size / 2,
         backgroundColor: background,
+        borderWidth: 1,
+        borderColor: colors.border,
         alignItems: 'center',
         justifyContent: 'center',
         transform: [{ scale: pressed ? 0.92 : 1 }],
-        shadowColor: '#000',
+        shadowColor: palette.neutral[950],
         shadowOpacity: 0.3,
         shadowRadius: 8,
         shadowOffset: { width: 0, height: 4 },

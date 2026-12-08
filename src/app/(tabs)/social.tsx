@@ -9,7 +9,7 @@ import { FriendFinderDiscover } from '@/components/friend-finder/discover';
 import { NearbyUniversitiesList } from '@/components/next-door/nearby-list';
 import { Button, EmptyState, LoadingState, Screen, Text } from '@/components/ui';
 import { FEED_SCOPES, type FeedScope, newCountLabel, usePostViewer } from '@/features/social';
-import { palette, ThemeProvider, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
 type Section = 'feed' | 'next_door' | 'friend_finder';
 
@@ -21,16 +21,11 @@ const TITLES: Record<Section, string> = {
 
 /**
  * Spec §24-§26: the campus feed, Next Door (events at neighboring universities) and Friend
- * Finder. Nothing is built around following. Next Door and Friend Finder use dark surfaces.
+ * Finder. Nothing is built around following. All three follow the app's light/dark setting.
  */
 export default function SocialScreen() {
   const [section, setSection] = useState<Section>('feed');
-  // Same tree either way so switching sections keeps feed state; undefined = device setting.
-  return (
-    <ThemeProvider scheme={section === 'feed' ? undefined : 'dark'}>
-      <SocialBody section={section} onSection={setSection} />
-    </ThemeProvider>
-  );
+  return <SocialBody section={section} onSection={setSection} />;
 }
 
 function HeaderIcon({
@@ -62,7 +57,7 @@ function HeaderIcon({
 }
 
 function SocialBody({ section, onSection }: { section: Section; onSection: (s: Section) => void }) {
-  const { spacing, radius } = useTheme();
+  const { colors, spacing, radius } = useTheme();
   const { viewer, campus, permissions } = usePostViewer();
   const [scope, setScope] = useState<FeedScope>('for_you');
   const [refreshKey, setRefreshKey] = useState(0);
@@ -100,10 +95,10 @@ function SocialBody({ section, onSection }: { section: Section; onSection: (s: S
                   paddingHorizontal: spacing.sm + 2,
                   paddingVertical: 3,
                   borderRadius: radius.pill,
-                  backgroundColor: palette.red[500],
+                  backgroundColor: colors.primary,
                 }}
               >
-                <Text variant="label" style={{ color: palette.neutral[0] }}>
+                <Text variant="label" style={{ color: colors.onPrimary }}>
                   {pill}
                 </Text>
               </View>
