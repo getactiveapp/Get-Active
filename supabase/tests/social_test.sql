@@ -238,10 +238,40 @@ insert into public.friend_finder_settings (user_id, university_id, discoverable,
 values (auth.uid(), current_setting('test.csu')::uuid, true, false);
 select test_helpers.act_as('90000000-0000-0000-0000-000000000005');
 insert into public.friend_finder_settings (user_id, university_id, discoverable) values (auth.uid(), current_setting('test.csu')::uuid, false);
+-- 3400: Adam is a University Admin (and a student account). He can turn it on but is never in a deck
+select test_helpers.act_as('90000000-0000-0000-0000-000000000003');
+insert into public.friend_finder_settings (user_id, university_id, discoverable) values (auth.uid(), current_setting('test.csu')::uuid, true);
+-- 3400: Faculty, Staff and Alumni have no Friend Finder at all
 select test_helpers.act_as('90000000-0000-0000-0000-000000000002');
-insert into public.friend_finder_settings (user_id, university_id, discoverable) values (auth.uid(), current_setting('test.csu')::uuid, true);
+select test_helpers.expect_error($q$insert into public.friend_finder_settings (user_id, university_id, discoverable) values (auth.uid(), current_setting('test.csu')::uuid, true)$q$,
+  'Faculty cannot turn on Friend Finder', '%row-level security%');
+select test_helpers.expect_error($q$select * from public.friend_finder_candidates()$q$,
+  'Faculty cannot open Discover', '%isn''t available%');
+select test_helpers.expect_error($q$select * from public.friend_finder_swipe('90000000-0000-0000-0000-000000000001', 'like')$q$,
+  'Faculty cannot like', '%Turn on Friend Finder%');
+select test_helpers.expect(not exists (select 1 from public.my_connections()), 'Faculty have no matches');
+select test_helpers.expect(not exists (select 1 from public.my_permissions() where permission = 'community.friend_finder'),
+  'Faculty no longer have the Friend Finder permission');
+select test_helpers.expect_error($q$select public.friend_finder_reset_passes()$q$,
+  'Faculty cannot use Friend Finder passes', '%isn''t available%');
 select test_helpers.act_as('90000000-0000-0000-0000-000000000008');
-insert into public.friend_finder_settings (user_id, university_id, discoverable) values (auth.uid(), current_setting('test.csu')::uuid, true);
+select test_helpers.expect_error($q$insert into public.friend_finder_settings (user_id, university_id, discoverable) values (auth.uid(), current_setting('test.csu')::uuid, true)$q$,
+  'Staff cannot turn on Friend Finder', '%row-level security%');
+select test_helpers.expect_error($q$select * from public.friend_finder_candidates()$q$,
+  'Staff cannot open Discover', '%isn''t available%');
+-- Even an admin role (which carries every permission) doesn't put them in: the account type decides
+select test_helpers.reset_actor();
+insert into public.university_admins (university_id, user_id)
+values (current_setting('test.csu')::uuid, '90000000-0000-0000-0000-000000000008');
+select test_helpers.act_as('90000000-0000-0000-0000-000000000008');
+select test_helpers.expect(exists (select 1 from public.my_permissions() where permission = 'community.friend_finder'),
+  'A Staff University Admin has the permission through the admin role');
+select test_helpers.expect_error($q$insert into public.friend_finder_settings (user_id, university_id, discoverable) values (auth.uid(), current_setting('test.csu')::uuid, true)$q$,
+  'An admin role doesn''t let Staff use Friend Finder', '%row-level security%');
+select test_helpers.expect_error($q$select * from public.friend_finder_candidates()$q$,
+  'An admin role doesn''t let Staff into Discover', '%isn''t available%');
+select test_helpers.reset_actor();
+delete from public.university_admins where user_id = '90000000-0000-0000-0000-000000000008';
 select test_helpers.act_as('90000000-0000-0000-0000-000000000004');
 select test_helpers.expect_error($q$insert into public.friend_finder_settings (user_id, university_id, discoverable) values (auth.uid(), current_setting('test.csu')::uuid, true)$q$,
   'Alumni do not have Friend Finder', '%row-level security%');
@@ -263,10 +293,6 @@ select test_helpers.expect(
   (select class_year is null and shared_events = '{}' from public.friend_finder_candidates()
    where user_id = '90000000-0000-0000-0000-000000000009'),
   'Members who hide their class year or events don''t share them');
-select test_helpers.act_as('90000000-0000-0000-0000-000000000002');
-select test_helpers.expect(
-  (select array_agg(user_id) from public.friend_finder_candidates()) = array['90000000-0000-0000-0000-000000000008']::uuid[],
-  'Faculty and Staff see each other, never students');
 
 -- Swipes: likes are private until mutual; passes are remembered
 select test_helpers.act_as('90000000-0000-0000-0000-000000000001');
@@ -274,6 +300,8 @@ select test_helpers.expect_error($q$select * from public.friend_finder_swipe('90
   'Cannot like someone who has Friend Finder off', '%isn''t available%');
 select test_helpers.expect_error($q$select * from public.friend_finder_swipe('90000000-0000-0000-0000-000000000002', 'like')$q$,
   'Students cannot like Faculty', '%isn''t available%');
+select test_helpers.expect_error($q$select * from public.friend_finder_swipe('90000000-0000-0000-0000-000000000003', 'like')$q$,
+  'University Admins can''t be liked (they are never in a deck)', '%isn''t available%');
 select test_helpers.expect_error($q$insert into public.friend_finder_swipes (swiper_id, target_id, university_id, action) values (auth.uid(), '90000000-0000-0000-0000-000000000009', current_setting('test.csu')::uuid, 'like')$q$,
   'Swipes only go through friend_finder_swipe', '%permission denied%');
 select test_helpers.expect((select result from public.friend_finder_swipe('90000000-0000-0000-0000-000000000009', 'pass')) = 'passed',

@@ -134,7 +134,7 @@ select test_helpers.expect_error($q$insert into public.external_events (universi
   'External listings must start in the future', '%future%');
 
 -- ---------------------------------------------------------------------------
--- Shared events from Get Active neighbors: opt-in per event, within the radius
+-- Shared events from other Get Active campuses: opt-in per event; the viewer's filter decides what shows
 -- ---------------------------------------------------------------------------
 select test_helpers.act_as('92000000-0000-0000-0000-000000000005');
 insert into public.events (id, university_id, created_by, title, description, category, tags, starts_at, ends_at,
@@ -143,36 +143,52 @@ values ('9c000000-0000-0000-0000-000000000001', current_setting('test.near')::uu
         'Live music on the quad.', 'arts', '{music}', now() + interval '2 days', now() + interval '2 days 2 hours',
         'The Quad', '1 Near St', 'published');
 select test_helpers.expect(
-  (select not share_with_nearby from public.events where id = '9c000000-0000-0000-0000-000000000001'),
-  'Sharing with nearby campuses is off by default');
+  (select not share_with_other_campuses from public.events where id = '9c000000-0000-0000-0000-000000000001'),
+  'Sharing with other campuses is off by default');
 select test_helpers.act_as('92000000-0000-0000-0000-000000000006');
 insert into public.events (id, university_id, created_by, title, description, category, tags, starts_at, ends_at,
-                           location_name, location_address, status, share_with_nearby)
+                           location_name, location_address, status, share_with_other_campuses)
 values ('9c000000-0000-0000-0000-000000000002', current_setting('test.far')::uuid, auth.uid(), 'Far Away Fest',
-        'Too far to show.', 'arts', '{}', now() + interval '2 days', now() + interval '2 days 2 hours',
+        'Far away but shared with every campus.', 'arts', '{}', now() + interval '2 days', now() + interval '2 days 2 hours',
         'Lakefront', '1 Far St', 'published', true);
 
 select test_helpers.act_as('92000000-0000-0000-0000-000000000001');
 select test_helpers.expect(
-  not exists (select 1 from public.next_door_events() where kind = 'shared'),
-  'An unshared neighbor event doesn''t show in Next Door');
+  not exists (select 1 from public.next_door_events() where title = 'Near Homecoming Concert'),
+  'An unshared event at another campus doesn''t show in Next Door');
 select test_helpers.expect_error($q$insert into public.event_likes (user_id, event_id) values (auth.uid(), '9c000000-0000-0000-0000-000000000001')$q$,
   'Members cannot like an event that isn''t shared with them', '%row-level security%');
 
 select test_helpers.act_as('92000000-0000-0000-0000-000000000005');
-update public.events set share_with_nearby = true where id = '9c000000-0000-0000-0000-000000000001';
+update public.events set share_with_other_campuses = true where id = '9c000000-0000-0000-0000-000000000001';
 select test_helpers.act_as('92000000-0000-0000-0000-000000000007');
-update public.events set share_with_nearby = false where id = '9c000000-0000-0000-0000-000000000001';
+update public.events set share_with_other_campuses = false where id = '9c000000-0000-0000-0000-000000000001';
 select test_helpers.expect(
-  (select share_with_nearby from public.events where id = '9c000000-0000-0000-0000-000000000001'),
+  (select share_with_other_campuses from public.events where id = '9c000000-0000-0000-0000-000000000001'),
   'A student at the host school cannot turn sharing off');
 
 select test_helpers.act_as('92000000-0000-0000-0000-000000000001');
 select test_helpers.expect(
   (select array_agg(name order by distance_miles) from public.next_door_universities())
     = array['Wilberforce University', 'Near University', 'Far University']
-  and (select array_agg(event_count order by distance_miles) from public.next_door_universities()) = array[1, 1, 0],
-  'Nearby list: closest first with real upcoming counts (the far school''s shared event is outside the radius)');
+  and (select array_agg(event_count order by distance_miles) from public.next_door_universities()) = array[1, 1, 1],
+  'All schools (the default): closest first with real upcoming counts, including the far school''s shared event');
+select test_helpers.expect(
+  (select array_agg(name order by distance_miles) from public.next_door_universities(10))
+    = array['Wilberforce University', 'Near University']
+  and (select array_agg(event_count order by distance_miles) from public.next_door_universities(10)) = array[1, 1]
+  and (select array_agg(name order by distance_miles) from public.next_door_universities(100))
+    = array['Wilberforce University', 'Near University']
+  and (select count(*) from public.next_door_universities(250)) = 3,
+  'A radius (10, 100, 250 miles) hides schools beyond it, and their event counts');
+select test_helpers.expect(
+  (select array_agg(title order by title) from public.next_door_events(null, null, null, 50))
+    = array['Near Homecoming Concert', 'Wilberforce Jazz Night']
+  and (select count(*) from public.next_door_events()) = 3
+  and not exists (select 1 from public.next_door_events('9d000000-0000-0000-0000-000000000002', null, null, 25)),
+  'Events follow the same filter: All schools shows all three, 50 miles shows two, a school beyond it shows none');
+select test_helpers.expect_error($q$select * from public.next_door_universities(0)$q$, 'A radius must be positive', '%Choose a distance%');
+select test_helpers.expect_error($q$select * from public.next_door_events(null, null, null, 501)$q$, 'A radius can''t be absurd', '%Choose a distance%');
 select test_helpers.expect(
   (select distance_miles from public.next_door_universities() where name = 'Wilberforce University') = 0.6
   and (select on_get_active from public.next_door_universities() where name = 'Near University'),
@@ -187,8 +203,8 @@ select test_helpers.expect(
   'Shared events stay out of the regular events table for other campuses');
 select test_helpers.expect(
   private.can_view_event_folder(current_setting('test.near'), '9c000000-0000-0000-0000-000000000001')
-  and not private.can_view_event_folder(current_setting('test.far'), '9c000000-0000-0000-0000-000000000002'),
-  'Neighbors can load a shared event''s image, not one outside the radius');
+  and private.can_view_event_folder(current_setting('test.far'), '9c000000-0000-0000-0000-000000000002'),
+  'Other campuses can load a shared event''s image');
 select test_helpers.expect(
   (select source_url = 'https://www.wilberforce.edu/events' and kind = 'external' and university_name = 'Wilberforce University'
    from public.next_door_events(null, 'external', '9f000000-0000-0000-0000-000000000001')),
@@ -199,26 +215,77 @@ select test_helpers.expect_error($q$select * from public.next_door_events(null, 
 insert into public.event_likes (user_id, external_event_id) values ('92000000-0000-0000-0000-000000000002', '9f000000-0000-0000-0000-000000000001');
 insert into public.event_likes (user_id, event_id) values (auth.uid(), '9c000000-0000-0000-0000-000000000001');
 select test_helpers.expect(
-  (select bool_and(liked) and sum(like_count) = 2 from public.next_door_events()),
+  (select bool_and(liked) and sum(like_count) = 2 from public.next_door_events(null, null, null, 50)),
   'Likes are recorded for the signed-in member and counted');
 select test_helpers.expect_error($q$insert into public.event_likes (user_id, event_id) values (auth.uid(), '9c000000-0000-0000-0000-000000000001')$q$,
   'One like per member per event', '%duplicate%');
-select test_helpers.expect_error($q$insert into public.event_likes (user_id, event_id) values (auth.uid(), '9c000000-0000-0000-0000-000000000002')$q$,
-  'Cannot like an event outside the radius', '%row-level security%');
+insert into public.event_likes (user_id, event_id) values (auth.uid(), '9c000000-0000-0000-0000-000000000002');
+delete from public.event_likes where event_id = '9c000000-0000-0000-0000-000000000002';
 delete from public.event_likes where event_id = '9c000000-0000-0000-0000-000000000001';
 select test_helpers.expect(
-  (select not liked and like_count = 0 from public.next_door_events(null, 'shared')),
+  (select bool_and(not liked) and sum(like_count) = 0 from public.next_door_events(null, 'shared')),
   'Unliking works');
 
 -- Who sees Next Door
 select test_helpers.act_as('92000000-0000-0000-0000-000000000004');
-select test_helpers.expect_error($q$select * from public.next_door_universities()$q$,
-  'Alumni don''t have Next Door', '%isn''t available%');
-select test_helpers.expect(not exists (select 1 from public.external_events), 'Alumni cannot read external listings');
+select test_helpers.expect(
+  exists (select 1 from public.my_permissions() where permission = 'community.next_door')
+  and not exists (select 1 from public.my_permissions() where permission = 'community.friend_finder'),
+  'Alumni have Next Door but not Friend Finder');
+select test_helpers.expect(
+  (select count(*) from public.next_door_universities()) = 3
+  and (select count(*) from public.next_door_events()) = 3
+  and exists (select 1 from public.external_events),
+  'Alumni see Next Door: the schools, shared events by the school and admin listings');
+select test_helpers.expect_error($q$select * from public.next_door_universities(0)$q$, 'Alumni get the same radius checks', '%Choose a distance%');
+select test_helpers.expect((select count(*) from public.next_door_universities(10)) = 2, 'Alumni can filter by radius too');
+insert into public.event_likes (user_id, event_id) values (auth.uid(), '9c000000-0000-0000-0000-000000000002');
+select test_helpers.expect((select liked from public.next_door_events(null, 'shared', '9c000000-0000-0000-0000-000000000002')),
+  'Alumni can like a Next Door event');
+delete from public.event_likes where event_id = '9c000000-0000-0000-0000-000000000002';
+select test_helpers.expect_error($q$select * from public.friend_finder_candidates()$q$, 'Alumni have no Friend Finder', '%isn''t available%');
 select test_helpers.act_as('92000000-0000-0000-0000-000000000007');
 select test_helpers.expect(
-  not exists (select 1 from public.next_door_universities()),
-  'Each university has its own neighbor list');
+  not exists (select 1 from public.next_door_universities() where name = 'Wilberforce University'),
+  'Each university has its own neighbor list (admin-added schools)');
+
+-- Another Get Active campus that no admin added by hand still shows under All schools
+select test_helpers.reset_actor();
+insert into public.universities (slug, name, timezone, latitude, longitude)
+values ('auto-u', 'Auto University', 'America/New_York', 40.000000, -83.000000);
+select test_helpers.act_as('92000000-0000-0000-0000-000000000001');
+select test_helpers.expect(
+  exists (select 1 from public.next_door_universities() where name = 'Auto University' and on_get_active and distance_miles > 40)
+  and not exists (select 1 from public.next_door_universities(10) where name = 'Auto University'),
+  'Every other active Get Active campus is listed under All schools, and filtered by distance');
+
+-- The alumni rule still holds: Active Member events shared with other campuses are for students/Faculty/Staff, not Alumni
+select test_helpers.reset_actor();
+update public.profiles set account_type = 'active_member' where id = '92000000-0000-0000-0000-000000000007';
+select test_helpers.act_as('92000000-0000-0000-0000-000000000007');
+insert into public.events (id, university_id, created_by, title, description, category, tags, starts_at, ends_at,
+                           location_name, location_address, status, share_with_other_campuses)
+values ('9c000000-0000-0000-0000-000000000003', current_setting('test.near')::uuid, auth.uid(), 'Student Org Mixer',
+        'By an Active Member.', 'arts', '{}', now() + interval '4 days', now() + interval '4 days 2 hours',
+        'Union', '2 Near St', 'published', true);
+select test_helpers.expect(
+  (select host_kind = 'member' from public.events where id = '9c000000-0000-0000-0000-000000000003'),
+  'The Active Member''s event is member-hosted');
+select test_helpers.act_as('92000000-0000-0000-0000-000000000001');
+select test_helpers.expect(
+  exists (select 1 from public.next_door_events() where title = 'Student Org Mixer'),
+  'Students see an Active Member''s shared event in Next Door');
+select test_helpers.act_as('92000000-0000-0000-0000-000000000004');
+select test_helpers.expect(
+  not exists (select 1 from public.next_door_events() where title = 'Student Org Mixer')
+  and not private.can_view_shared_nearby_event('9c000000-0000-0000-0000-000000000003')
+  and (select count(*) from public.next_door_events()) = 3,
+  'Alumni don''t see Active Member events in Next Door (school events only)');
+select test_helpers.expect_error($q$insert into public.event_likes (user_id, event_id) values (auth.uid(), '9c000000-0000-0000-0000-000000000003')$q$,
+  'Alumni cannot like an Active Member event', '%row-level security%');
+select test_helpers.reset_actor();
+delete from public.events where id = '9c000000-0000-0000-0000-000000000003';
+delete from public.universities where slug = 'auto-u';
 select test_helpers.act_as_anon();
 select test_helpers.expect_error($q$select * from public.next_door_universities()$q$, 'Signed-out visitors have no Next Door');
 
