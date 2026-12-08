@@ -55,3 +55,25 @@ DEV only (vewkyqyamwawyxflxiln). Never PROD (lqtbkuqvoiiljmnoixei).
 - DEV cleaned: 0 users, posts, events, organizations, reports, storage objects; reference data
   kept (1 university, 37 interests). Storage images removed through the Storage API.
 - Waiting for Jalen's Phase 7 approval. 2900, 3000, 3100 are DEV only.
+
+## Redesign: Next Door = nearby universities, Friend Finder = Discover (2026-12-08)
+
+From Jalen's prototype video (t33u).
+
+- Commits a84904d (migrations `3200` Next Door nearby universities, `3300` Friend Finder
+  Discover, DB tests), 30b8d2c (app screens, old Next Door post UI removed, Jest), 0835545 (DEV
+  e2e updated, 55/55).
+- `3200` and `3300` are on DEV only. The stored SQL on DEV matches the repo files byte for byte
+  (md5 dd447801… / beac526d…). Nothing on PROD.
+
+## Finish pass for the redesign (2026-12-08, late afternoon)
+
+- Uncommitted `card.tsx` change kept: `lineHeight: 62` on the initials fallback so the letters
+  aren't clipped. Small visual change; the release APK on the emulator (built 16:18 ET, after the
+  edit at 16:17 ET) already shows it cleanly.
+- Typecheck, lint, format clean. Jest 224/224 (27 suites). DB suites all pass locally (661
+  checks; social 102, next_door 34).
+- DEV e2e `scripts/e2e-dev-phase7.mjs`: first run 54/55. The one failure ("the event count comes
+  from the database") was leftover screenshot demo listings on Wilberforce, not a code bug.
+- Friend Finder empty-state screenshot: `/workspace/screenshots-getactive/phase7/v2/07-friend-finder-empty.png`.
+- `docs/SOCIAL.md` and the PR #8 description updated for the redesign.

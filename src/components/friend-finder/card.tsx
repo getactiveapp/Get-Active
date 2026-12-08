@@ -67,7 +67,9 @@ export function CandidatePhoto({ path, name }: { path: string | null; name: stri
           justifyContent: 'center',
         }}
       >
-        <Text style={{ color: palette.neutral[0], fontSize: 52, fontWeight: '800' }}>
+        <Text
+          style={{ color: palette.neutral[0], fontSize: 52, lineHeight: 62, fontWeight: '800' }}
+        >
           {initials(name)}
         </Text>
       </View>
