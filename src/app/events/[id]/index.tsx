@@ -21,6 +21,7 @@ import {
 } from '@/components/ui';
 import { formatDistance, getGeofence, getMyAttendance } from '@/features/attendance';
 import { authErrorMessage } from '@/features/auth';
+import { myOrganizations } from '@/features/organizations';
 import {
   EVENT_LIMITS,
   cancelEvent,
@@ -52,7 +53,7 @@ import { useQuery } from '@/lib/use-query';
 import { useTheme } from '@/theme';
 
 async function load(id: string, userId: string) {
-  const [event, registered, catalog, reminderTimes, featured, fence, attendance] =
+  const [event, registered, catalog, reminderTimes, featured, fence, attendance, managed] =
     await Promise.all([
       getEvent(id),
       isRegistered(id, userId),
@@ -61,6 +62,7 @@ async function load(id: string, userId: string) {
       isEventFeatured(id),
       getGeofence(id),
       getMyAttendance(id, userId),
+      myOrganizations(),
     ]);
   return {
     event,
@@ -68,6 +70,7 @@ async function load(id: string, userId: string) {
     featured,
     fence,
     attendance,
+    managedOrgIds: (managed ?? []).map((o) => o.id),
     reminderTimes,
     tags: event ? catalog.filter((i) => event.tags.includes(i.key)) : [],
   };
@@ -113,7 +116,8 @@ export default function EventDetailsScreen() {
       <ErrorState message={data.message} retry={{ label: 'Try again', onPress: data.reload }} />
     );
   }
-  const { event, registered, featured, fence, attendance, reminderTimes, tags } = data.data;
+  const { event, registered, featured, fence, attendance, reminderTimes, tags, managedOrgIds } =
+    data.data;
   if (!event || !userId) {
     return (
       <EmptyState
@@ -129,7 +133,12 @@ export default function EventDetailsScreen() {
   const left = spotsLeft(event);
   const canManage =
     (event.created_by === userId && permissions.has('events.manage_own')) ||
-    permissions.has('events.manage_any');
+    permissions.has('events.manage_any') ||
+    // Officers moderate every event hosted by their organization (migration 2800).
+    Boolean(event.organization_id && managedOrgIds.includes(event.organization_id));
+  const orgOfficer = Boolean(
+    event.organization_id && managedOrgIds.includes(event.organization_id),
+  );
   const canRegister = permissions.has('events.register');
   // Only University Admins hold roles.manage; the database enforces featuring itself.
   const canFeature = permissions.has('roles.manage');
@@ -137,6 +146,7 @@ export default function EventDetailsScreen() {
   const canCheckIn = permissions.has('attendance.check_in');
   const canViewAttendance =
     (event.created_by === userId && permissions.has('attendance.view_own_events')) ||
+    (orgOfficer && permissions.has('attendance.view_own_events')) ||
     permissions.has('attendance.view_university');
 
   async function run(label: string, action: () => Promise<unknown>, after?: () => void) {
@@ -202,7 +212,15 @@ export default function EventDetailsScreen() {
               Hosted by
             </Text>
             <Text variant="bodyStrong">{ev.host_name || 'Get Active member'}</Text>
-            {ev.created_by ? (
+            {ev.organization_id ? (
+              <Button
+                label="View organization"
+                variant="ghost"
+                size="md"
+                fullWidth={false}
+                onPress={() => router.push(`/organizations/${ev.organization_id ?? ''}`)}
+              />
+            ) : ev.created_by ? (
               <Button
                 label="View host"
                 variant="ghost"

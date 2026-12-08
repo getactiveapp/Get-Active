@@ -69,6 +69,10 @@ function RootNavigator() {
             options={{ headerShown: true, title: 'Active Member applications' }}
           />
           <Stack.Screen
+            name="review-organization-contacts"
+            options={{ headerShown: true, title: 'Organization contact details' }}
+          />
+          <Stack.Screen
             name="notifications"
             options={{ headerShown: true, title: 'Notifications' }}
           />
@@ -110,6 +114,39 @@ function RootNavigator() {
             options={{ headerShown: true, title: 'Attendance history' }}
           />
           <Stack.Screen name="events/mine" options={{ headerShown: true, title: 'Your events' }} />
+          <Stack.Screen
+            name="organizations/index"
+            options={{ headerShown: true, title: 'Organizations' }}
+          />
+          <Stack.Screen
+            name="organizations/new"
+            options={{ headerShown: true, title: 'New organization' }}
+          />
+          <Stack.Screen
+            name="organizations/[id]/index"
+            options={{ headerShown: true, title: 'Organization' }}
+          />
+          <Stack.Screen
+            name="organizations/[id]/edit"
+            options={{ headerShown: true, title: 'Edit organization' }}
+          />
+          <Stack.Screen
+            name="organizations/[id]/officers"
+            options={{ headerShown: true, title: 'Officers' }}
+          />
+          <Stack.Screen
+            name="organizations/[id]/analytics"
+            options={{ headerShown: true, title: 'Organization analytics' }}
+          />
+          <Stack.Screen name="posts/new" options={{ headerShown: true, title: 'New post' }} />
+          <Stack.Screen
+            name="posts/[id]/edit"
+            options={{ headerShown: true, title: 'Edit post' }}
+          />
+          <Stack.Screen
+            name="analytics"
+            options={{ headerShown: true, title: 'Event analytics' }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={access === 'account'}>
           <Stack.Screen name="account-status" />

@@ -119,7 +119,7 @@ function setup(opts: {
                   e.status === 'published' &&
                   (!tags || (e.tags as string[]).some((t) => tags.includes(t))),
               )
-            : name === 'recommended_events'
+            : name === 'recommended_events' || name === 'my_organizations'
               ? []
               : null,
       error: null,

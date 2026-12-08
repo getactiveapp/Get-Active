@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { EventImage } from '@/components/event-image';
+import { OrgLogo } from '@/components/org-logo';
 import {
   Button,
   Card,
@@ -100,7 +101,13 @@ export default function SearchScreen() {
             <Card
               key={`${r.kind}:${r.id}`}
               onPress={() =>
-                router.push(r.kind === 'event' ? `/events/${r.id}` : `/members/${r.id}`)
+                router.push(
+                  r.kind === 'event'
+                    ? `/events/${r.id}`
+                    : r.kind === 'organization'
+                      ? `/organizations/${r.id}`
+                      : `/members/${r.id}`,
+                )
               }
               accessibilityLabel={`${r.title}, ${r.subtitle}`}
             >
@@ -113,6 +120,8 @@ export default function SearchScreen() {
                     width={44}
                     height={44}
                   />
+                ) : r.kind === 'organization' ? (
+                  <OrgLogo path={r.avatar_path} name={r.title} size={44} />
                 ) : (
                   <Avatar path={r.avatar_path} name={r.title} size={44} />
                 )}

@@ -1,10 +1,24 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
-import { Badge, Card, EmptyState, ErrorState, LoadingState, Screen, Text } from '@/components/ui';
+import { OrganizationCard } from '@/components/organization-card';
+import { PostCard } from '@/components/post-card';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  Screen,
+  Text,
+} from '@/components/ui';
+import { useCampus } from '@/features/events';
 import { loadInterestCatalog, loadMemberInterests } from '@/features/interests';
-import { ACCOUNT_TYPE_LABELS } from '@/features/rbac';
+import { listMemberOrganizations } from '@/features/organizations';
+import { canDeletePost, listPosts } from '@/features/posts';
+import { ACCOUNT_TYPE_LABELS, usePermissions } from '@/features/rbac';
 import { supabase } from '@/lib/supabase';
 import { useQuery } from '@/lib/use-query';
 import { useTheme } from '@/theme';
@@ -21,17 +35,30 @@ async function loadMember(id: string) {
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
-  const [catalog, keys] = await Promise.all([loadInterestCatalog(), loadMemberInterests(id)]);
-  return { member: data, interests: catalog.filter((i) => keys.includes(i.key)) };
+  const [catalog, keys, organizations, posts] = await Promise.all([
+    loadInterestCatalog(),
+    loadMemberInterests(id),
+    listMemberOrganizations(id),
+    listPosts({ authorId: id, personalOnly: true }),
+  ]);
+  return {
+    member: data,
+    interests: catalog.filter((i) => keys.includes(i.key)),
+    organizations,
+    posts,
+  };
 }
 
 export default function MemberScreen() {
   const { spacing } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const campus = useCampus();
+  const { permissions } = usePermissions();
   const result = useQuery(
     id ? `member:${id}` : null,
     () => loadMember(id ?? ''),
     'We couldn’t load this profile.',
+    { keepPrevious: true },
   );
 
   if (result.status === 'idle' || result.status === 'loading') return <LoadingState />;
@@ -49,9 +76,11 @@ export default function MemberScreen() {
       />
     );
   }
-  const { member: m, interests } = result.data;
+  const { member: m, interests, organizations, posts } = result.data;
+  const viewerId = campus.profile?.id ?? '';
+  const isMe = viewerId === m.id;
   return (
-    <Screen edges={['left', 'right']}>
+    <Screen edges={['left', 'right']} refreshing={false} onRefresh={result.reload}>
       <Stack.Screen options={{ title: m.display_name }} />
       <View style={{ alignItems: 'center', gap: spacing.sm }}>
         <Avatar path={m.avatar_path} name={m.display_name} size={96} />
@@ -78,6 +107,36 @@ export default function MemberScreen() {
               <Badge key={i.key} label={i.label} tone="neutral" />
             ))}
           </View>
+        </View>
+      ) : null}
+      {organizations.length ? (
+        <View style={{ gap: spacing.sm }}>
+          <Text variant="subheading">Organizations</Text>
+          {organizations.map((o) => (
+            <OrganizationCard key={o.id} org={o} />
+          ))}
+        </View>
+      ) : null}
+      {posts.length || (isMe && permissions.has('posts.create')) ? (
+        <View style={{ gap: spacing.sm }}>
+          <Text variant="subheading">Posts</Text>
+          {isMe && permissions.has('posts.create') ? (
+            <Button label="New post" variant="outline" onPress={() => router.push('/posts/new')} />
+          ) : null}
+          {posts.map((p) => (
+            <PostCard
+              key={p.id}
+              post={p}
+              timeZone={campus.timeZone}
+              canEdit={p.author_id === viewerId}
+              canDelete={canDeletePost(p, {
+                userId: viewerId,
+                managedOrgIds: [],
+                canModerate: permissions.has('posts.moderate'),
+              })}
+              onDeleted={result.reload}
+            />
+          ))}
         </View>
       ) : null}
     </Screen>

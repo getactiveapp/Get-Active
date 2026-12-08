@@ -166,6 +166,13 @@ export default function EventsScreen() {
           Events
         </Text>
         <Button
+          label="Organizations"
+          variant="ghost"
+          size="md"
+          fullWidth={false}
+          onPress={() => router.push('/organizations')}
+        />
+        <Button
           label="Your events"
           variant="ghost"
           size="md"

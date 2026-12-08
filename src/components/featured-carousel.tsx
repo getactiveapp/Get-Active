@@ -97,6 +97,7 @@ function Slide({
           <Ionicons name="location-outline" size={14} color={palette.neutral[0]} />
           <Text variant="caption" style={[white, { flex: 1 }]} numberOfLines={1}>
             {event.location_name}
+            {event.organization_id && event.host_name ? ` · ${event.host_name}` : ''}
             {popularity ? ` · ${popularity}` : ''}
           </Text>
         </View>
@@ -110,10 +111,13 @@ export function FeaturedCarousel({
   events,
   source,
   timeZone,
+  featuredIds,
 }: {
   events: Event[];
   source: FeaturedSource;
   timeZone: string;
+  /** Admin-featured events; only these get the "Featured" badge. */
+  featuredIds?: string[];
 }) {
   const { colors, spacing } = useTheme();
   const { width: screen } = useWindowDimensions();
@@ -134,7 +138,12 @@ export function FeaturedCarousel({
         data={events}
         keyExtractor={(e) => e.id}
         renderItem={({ item }) => (
-          <Slide event={item} width={width} timeZone={timeZone} featured={source === 'featured'} />
+          <Slide
+            event={item}
+            width={width}
+            timeZone={timeZone}
+            featured={featuredIds ? featuredIds.includes(item.id) : source === 'featured'}
+          />
         )}
         ItemSeparatorComponent={() => <View style={{ width: spacing.sm }} />}
         showsHorizontalScrollIndicator={false}

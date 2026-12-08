@@ -122,3 +122,10 @@ Everything here runs against the real backend; nothing is mocked in the app.
 ## Location is required (Phase 5 decision)
 
 A published event must have an **address** (at least 5 characters) and a **description** (at least 10), so people always know where to go. The database enforces it for any client (`events_require_location` trigger, migration `20261207002300`); the form requires both and the event page shows the location twice: the location row with **Open in Maps**, and **Where:** under About. Drafts can stay incomplete. There is no map picker (it would need a maps/geocoding service); the address is text.
+
+## Organizations host events (Phase 6)
+
+Organization managers pick **Hosted by** when creating an event. The organizer name is the
+organization's name (kept in sync on rename), and the event lists on the organization's page.
+The organization can't be changed after
+creation, and suspended organizations can't host. See [ORGANIZATIONS.md](ORGANIZATIONS.md).

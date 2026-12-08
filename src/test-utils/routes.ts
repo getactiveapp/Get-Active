@@ -35,6 +35,15 @@ import EventAttendance from '@/app/events/[id]/attendance';
 import AttendanceHistory from '@/app/attendance';
 import ManualCheckIn from '@/app/events/[id]/manual-check-in';
 import ReviewManualCheckIns from '@/app/review-manual-check-ins';
+import Organizations from '@/app/organizations/index';
+import NewOrganization from '@/app/organizations/new';
+import OrganizationProfile from '@/app/organizations/[id]/index';
+import EditOrganization from '@/app/organizations/[id]/edit';
+import OrganizationOfficers from '@/app/organizations/[id]/officers';
+import OrganizationAnalytics from '@/app/organizations/[id]/analytics';
+import MyAnalytics from '@/app/analytics';
+import NewPost from '@/app/posts/new';
+import EditPost from '@/app/posts/[id]/edit';
 
 // Without EXPO_PUBLIC_SUPABASE_* the app must start, show a clear setup message,
 // and keep the signed-in area behind the auth guard.
@@ -75,4 +84,13 @@ export const routes = {
   attendance: AttendanceHistory,
   'events/[id]/manual-check-in': ManualCheckIn,
   'review-manual-check-ins': ReviewManualCheckIns,
+  'organizations/index': Organizations,
+  'organizations/new': NewOrganization,
+  'organizations/[id]/index': OrganizationProfile,
+  'organizations/[id]/edit': EditOrganization,
+  'organizations/[id]/officers': OrganizationOfficers,
+  'organizations/[id]/analytics': OrganizationAnalytics,
+  analytics: MyAnalytics,
+  'posts/new': NewPost,
+  'posts/[id]/edit': EditPost,
 };

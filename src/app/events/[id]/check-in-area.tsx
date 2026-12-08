@@ -27,14 +27,19 @@ import {
 } from '@/features/attendance';
 import { authErrorMessage } from '@/features/auth';
 import { getEvent, useCampus } from '@/features/events';
+import { myOrganizations } from '@/features/organizations';
 import { usePermissions } from '@/features/rbac';
 import { logger } from '@/lib/logger';
 import { useQuery } from '@/lib/use-query';
 import { useTheme } from '@/theme';
 
 async function load(id: string) {
-  const [event, fence] = await Promise.all([getEvent(id), getGeofence(id)]);
-  return { event, fence };
+  const [event, fence, managed] = await Promise.all([
+    getEvent(id),
+    getGeofence(id),
+    myOrganizations(),
+  ]);
+  return { event, fence, managedOrgIds: (managed ?? []).map((o) => o.id) };
 }
 
 function pinUrl(lat: number, lon: number, os: string) {
@@ -72,12 +77,13 @@ export default function CheckInAreaScreen() {
       <ErrorState message={data.message} retry={{ label: 'Try again', onPress: data.reload }} />
     );
   }
-  const { event, fence } = data.data;
+  const { event, fence, managedOrgIds } = data.data;
   const userId = campus.profile?.id;
   const canManage =
     !!event &&
     ((event.created_by === userId && permissions.has('events.manage_own')) ||
-      permissions.has('events.manage_any'));
+      permissions.has('events.manage_any') ||
+      Boolean(event.organization_id && managedOrgIds.includes(event.organization_id)));
   if (!event || !canManage) {
     return (
       <EmptyState

@@ -37,6 +37,7 @@ export const NOTIFICATION_CATEGORIES: readonly CategoryInfo[] = [
     label: 'Posts',
     description: 'New posts from organizations, Faculty/Staff and Active Alum.',
   },
+
   {
     category: 'shared_posts',
     label: 'Shared posts',

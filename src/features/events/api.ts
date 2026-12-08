@@ -128,7 +128,7 @@ export type EventFields = Pick<
 
 export async function createEvent(
   fields: EventFields,
-  owner: { userId: string; universityId: string },
+  owner: { userId: string; universityId: string; organizationId?: string | null },
   publish: boolean,
 ): Promise<Event> {
   const { data, error } = await client()
@@ -137,6 +137,8 @@ export async function createEvent(
       ...fields,
       created_by: owner.userId,
       university_id: owner.universityId,
+      // Hosting organization (managers only; checked by the database, fixed after creation).
+      organization_id: owner.organizationId ?? null,
       status: publish ? 'published' : 'draft',
     })
     .select('*')

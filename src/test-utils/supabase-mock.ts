@@ -38,6 +38,8 @@ function matches(row: Row, filters: [string, string, unknown][]): boolean {
     if (op === 'in') return Array.isArray(value) && value.includes(v);
     if (op === 'lt') return typeof v === 'string' && typeof value === 'string' && v < value;
     if (op === 'gt') return typeof v === 'string' && typeof value === 'string' && v > value;
+    // Only `.not(col, 'is', null)` is used by the app.
+    if (op === 'not') return Array.isArray(value) && value[0] === 'is' ? v !== value[1] : true;
     return true;
   });
 }
@@ -84,6 +86,7 @@ export function createSupabaseMock(db: () => MockDb) {
       in: (c: string, v: unknown) => (filters.push(['in', c, v]), chain),
       lt: (c: string, v: unknown) => (filters.push(['lt', c, v]), chain),
       gt: (c: string, v: unknown) => (filters.push(['gt', c, v]), chain),
+      not: (c: string, o: string, v: unknown) => (filters.push(['not', c, [o, v]]), chain),
       order: () => chain,
       limit: (n: number) => ((limit = n), chain),
       maybeSingle: () => {

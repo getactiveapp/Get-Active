@@ -1,24 +1,43 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, View } from 'react-native';
+
+import { Chip } from '@/components/chip';
 
 import { EventForm, type EventFormSubmit } from '@/components/event-form';
-import { EmptyState, ErrorState, LoadingState, Screen } from '@/components/ui';
+import { EmptyState, ErrorState, LoadingState, Screen, Text } from '@/components/ui';
 import { authErrorMessage } from '@/features/auth';
 import { emptyEventForm, expectedHostKind, saveEvent, useCampus } from '@/features/events';
 import { loadInterestCatalog } from '@/features/interests';
+import { myOrganizations } from '@/features/organizations';
 import { usePermissions } from '@/features/rbac';
 import { logger } from '@/lib/logger';
 import { useQuery } from '@/lib/use-query';
+import { useTheme } from '@/theme';
 
 export default function NewEventScreen() {
   const campus = useCampus();
   const permissions = usePermissions();
+  const { spacing } = useTheme();
+  const params = useLocalSearchParams<{ organizationId?: string }>();
   const interests = useQuery('interest-catalog', loadInterestCatalog, 'We couldn’t load tags.');
+  const orgs = useQuery(
+    'my-organizations',
+    myOrganizations,
+    'We couldn’t load your organizations.',
+  );
+  // undefined = not chosen yet (defaults below), null = host as yourself.
+  const [hostOrg, setHostOrg] = useState<string | null | undefined>(params.organizationId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (campus.loading || interests.status === 'loading' || interests.status === 'idle') {
+  if (
+    campus.loading ||
+    interests.status === 'loading' ||
+    interests.status === 'idle' ||
+    orgs.status === 'loading' ||
+    orgs.status === 'idle'
+  ) {
     return <LoadingState />;
   }
   if (interests.status === 'error') {
@@ -39,7 +58,18 @@ export default function NewEventScreen() {
       />
     );
   }
-  const owner = { userId: profile.id, universityId: profile.university_id };
+  // Organizations that can host (active). If loading them failed, hosting as yourself still works.
+  const hostOrgs = orgs.status === 'ready' ? orgs.data.filter((o) => o.status === 'active') : [];
+  // Active Members' events default to their organization, so the organizer label is the org.
+  const defaultOrg =
+    profile.account_type === 'active_member' && hostOrgs.length ? (hostOrgs[0]?.id ?? null) : null;
+  const chosen = hostOrg === undefined ? defaultOrg : hostOrg;
+  const selectedOrg = hostOrgs.find((o) => o.id === chosen) ?? null;
+  const owner = {
+    userId: profile.id,
+    universityId: profile.university_id,
+    organizationId: selectedOrg?.id ?? null,
+  };
 
   async function submit(s: EventFormSubmit) {
     setSaving(true);
@@ -63,6 +93,37 @@ export default function NewEventScreen() {
 
   return (
     <Screen edges={['left', 'right']} keyboardAware>
+      {hostOrgs.length ? (
+        <View style={{ gap: spacing.xs }}>
+          <Text variant="label">Hosted by</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+            <Chip
+              role="radio"
+              label={profile.display_name || 'Yourself'}
+              selected={selectedOrg === null}
+              onPress={() => setHostOrg(null)}
+            />
+            {hostOrgs.map((o) => (
+              <Chip
+                key={o.id}
+                role="radio"
+                label={o.name}
+                selected={selectedOrg?.id === o.id}
+                onPress={() => setHostOrg(o.id)}
+              />
+            ))}
+          </View>
+          <Text variant="caption" color="textMuted">
+            {selectedOrg
+              ? `Shows ${selectedOrg.name} as the organizer, lists the event on its page. This can’t be changed later.`
+              : 'Shows you as the organizer.'}
+          </Text>
+        </View>
+      ) : orgs.status === 'error' ? (
+        <Text variant="caption" color="textMuted">
+          {orgs.message} You can still host as yourself.
+        </Text>
+      ) : null}
       <EventForm
         initial={emptyEventForm()}
         interests={interests.data}

@@ -30,12 +30,12 @@ Config (src/config)                 ← validated env, app variant
 `Stack` whose `Stack.Protected` groups follow `resolveAccess()`
 (`src/features/auth/access.ts`):
 
-| Access     | When                                 | Screens                                                                                                                                                                                                                                                             |
-| ---------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auth`     | signed out                           | `(auth)`: `welcome`, `sign-up`, `sign-in`, `verify-email`, `forgot-password`, `auth-callback`                                                                                                                                                                       |
-| `recovery` | signed in from a password-reset link | `update-password` only                                                                                                                                                                                                                                              |
-| `account`  | signed in, profile not verified      | `account-status`, `update-password`                                                                                                                                                                                                                                 |
-| `app`      | verified member (or dev preview)     | `(tabs)`, `hype-man`, `edit-profile`, `active-member`, `review-accounts`, `review-applications`, `notifications`, `notification-settings`, `interests`, `search`, `members/[id]`, `events/[id]`, `events/[id]/edit`, `events/new`, `events/mine`, `update-password` |
+| Access     | When                                 | Screens                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ---------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth`     | signed out                           | `(auth)`: `welcome`, `sign-up`, `sign-in`, `verify-email`, `forgot-password`, `auth-callback`                                                                                                                                                                                                                                                                                                                                                |
+| `recovery` | signed in from a password-reset link | `update-password` only                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `account`  | signed in, profile not verified      | `account-status`, `update-password`                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `app`      | verified member (or dev preview)     | `(tabs)`, `hype-man`, `edit-profile`, `active-member`, `review-accounts`, `review-applications`, `notifications`, `notification-settings`, `interests`, `search`, `members/[id]`, `events/[id]`, `events/[id]/edit`, `events/new`, `events/mine`, Phase 5 attendance screens, `organizations`, `organizations/new`, `organizations/[id]` (+ `edit`, `officers`, `analytics`), `analytics`, `posts/new`, `posts/[id]/edit`, `update-password` |
 
 The native splash screen stays visible while the saved session and profile load, so
 users never see a flash of the wrong screen. See [AUTH_AND_ACCOUNTS.md](AUTH_AND_ACCOUNTS.md). Unknown routes go to `+not-found`.
@@ -153,7 +153,7 @@ Default permissions follow the spec:
 cross-university access, self-approval, audit log tampering, grant abuse and more
 (spec §56 "Security").
 
-## 6. Data model (Phases 1-4)
+## 6. Data model (Phases 1-6)
 
 ```
 auth.users 1─1 profiles ─┬─ universities ─┬─ university_email_rules
@@ -165,7 +165,11 @@ auth.users 1─1 profiles ─┬─ universities ─┬─ university_email_rule
                          ├─ notification_preferences, event_reminder_preferences
                          ├─ storage: avatars/<university_id>/<user_id>/…
                          ├─ events (university_id) ─ event_registrations ─ event_reminder_deliveries (private)
-                         └─ storage: event-images/<university_id>/<event_id>/…
+                         ├─ storage: event-images/<university_id>/<event_id>/…
+                         ├─ organizations (university_id, owner_id) ─┬─ organization_members (owner/officers)
+                         │                                          ├─ events.organization_id
+                         │                                          └─ storage: organization-logos/<university_id>/<org_id>/…
+                         └─ posts (author_id, organization_id?, event_id?) ─ storage: post-images/<university_id>/<post_id>/…
 permissions ─ role_permissions
 audit_log
 ```
@@ -207,3 +211,7 @@ migration that creates it, plus tests in `supabase/tests`.
 | 2026-12-07 | Event audience stored as `events.host_kind`, set at creation             | Alumni see school events (Admin, Faculty, Staff, Active Alum); one column keeps RLS cheap |
 | 2026-12-07 | Reminder ledger `private.event_reminder_deliveries`, cron every minute   | Claim-before-send makes reminders idempotent; 15-minute reminders stay on time            |
 | 2026-12-07 | Ticket links only, no in-app payments                                    | Jalen: hosts link to Posh, Eventbrite, etc.; https-only, checked in the database          |
+| 2026-12-08 | Approval creates the Active Member's organization (trigger)              | The application already holds name, category and description; no second form              |
+| 2026-12-08 | Organization audience from `kind` (admin-created = school)               | Reuses the alumni rule (`event_host_kind`) for organizations, their events and posts      |
+| 2026-12-08 | Officers only via `add_organization_officer`                             | Owner controls who manages                                                                |
+| 2026-12-08 | Creator analytics as aggregate-only RPCs                                 | Managers see counts, not attendee names; dashboards stay in Phase 10                      |
