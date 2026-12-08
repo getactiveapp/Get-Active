@@ -72,12 +72,11 @@ export interface ProviderAdapter {
 }
 
 export class ProviderError extends Error {
-  constructor(
-    message: string,
-    readonly code: string,
-  ) {
+  readonly code: string;
+  constructor(message: string, code: string) {
     super(message);
     this.name = 'ProviderError';
+    this.code = code;
   }
 }
 

@@ -1,0 +1,8 @@
+-- Setup / teardown for scripts/e2e-dev-phase8.mjs on DEV ONLY.
+-- == setup == run the setup block of scripts/e2e-dev-phase4.sql (confirmed e2e users).
+-- == teardown == (the script deletes its own events and organization first)
+-- delete from public.audit_log
+--   where actor_id::text like 'e2e00000-%' or target_id like 'e2e00000-%'
+--      or metadata ->> 'user_id' like 'e2e00000-%' or metadata ->> 'created_by' like 'e2e00000-%';
+-- delete from auth.users where id::text like 'e2e00000-%';  -- cascades to profiles, events,
+--   registrations, organizations, HYPE MAN chats, messages and the HYPE MAN request log.
