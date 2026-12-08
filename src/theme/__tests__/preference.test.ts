@@ -1,23 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
-const mockStore = new Map<string, string>();
-jest.mock('expo-secure-store', () => ({
-  AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 1,
-  getItemAsync: (k: string) => Promise.resolve(mockStore.get(k) ?? null),
-  setItemAsync: (k: string, v: string) => Promise.resolve(void mockStore.set(k, v)),
-  deleteItemAsync: (k: string) => Promise.resolve(void mockStore.delete(k)),
-}));
-
-beforeEach, describe, expect, it, jest } from '@jest/globals';
-
-const mockStore = new Map<string, string>();
-jest.mock('expo-secure-store', () => ({
-  AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 1,
-  getItemAsync: (k: string) => Promise.resolve(mockStore.get(k) ?? null),
-  setItemAsync: (k: string, v: string) => Promise.resolve(void mockStore.set(k, v)),
-  deleteItemAsync: (k: string) => Promise.resolve(void mockStore.delete(k)),
-}));
-
 import {
   DEFAULT_THEME_PREFERENCE,
   loadThemePreference,
@@ -26,6 +8,14 @@ import {
   resolveColorScheme,
   saveThemePreference,
 } from '../preference';
+
+const mockStore = new Map<string, string>();
+jest.mock('expo-secure-store', () => ({
+  AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 1,
+  getItemAsync: (k: string) => Promise.resolve(mockStore.get(k) ?? null),
+  setItemAsync: (k: string, v: string) => Promise.resolve(void mockStore.set(k, v)),
+  deleteItemAsync: (k: string) => Promise.resolve(void mockStore.delete(k)),
+}));
 
 beforeEach(() => mockStore.clear());
 
