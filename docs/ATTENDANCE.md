@@ -41,7 +41,7 @@ the only Phase 5 prerequisite applied to PROD).
   button. They can turn it off any time; signing out stops it.
 - The app registers one OS geofence per event the member is going to (soonest first, 20 at
   most because iOS allows 20 per app) using `expo-location` `startGeofencingAsync` and
-  `expo-task-manager`. No continuous tracking, no foreground service, and iOS's
+  `expo-task-manager`. Events where the member has a _pending_ manual request are still watched, so a good GPS arrival can upgrade that request to verified; events with a verified or removed record aren't. No continuous tracking, no foreground service, and iOS's
   "location updates" background mode is not used.
 - When the phone reports that the member **entered** the area, the app wakes, takes one
   fresh fix, and calls the same `public.check_in` with `p_source = 'background'`. The

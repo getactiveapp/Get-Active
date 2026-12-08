@@ -217,7 +217,8 @@ export interface AutoCheckInTarget {
 
 /**
  * Events the signed-in member is going to that have a check-in area, haven't ended,
- * start within a week, and have no attendance record yet. These are the only places
+ * start within a week, and have no verified or removed attendance record yet (a pending
+ * manual request still counts, so a good GPS arrival can upgrade it). These are the only places
  * the phone is asked to watch for.
  */
 export async function listAutoCheckInTargets(
@@ -244,7 +245,12 @@ export async function listAutoCheckInTargets(
   const ids = upcoming.map((e) => e.id);
   const [{ data: fences, error: fenceErr }, { data: done, error: doneErr }] = await Promise.all([
     c.from('event_geofences').select('event_id, latitude, longitude, radius_m').in('event_id', ids),
-    c.from('event_attendance').select('event_id').eq('user_id', userId).in('event_id', ids),
+    c
+      .from('event_attendance')
+      .select('event_id')
+      .eq('user_id', userId)
+      .neq('status', 'pending')
+      .in('event_id', ids),
   ]);
   if (fenceErr) throw fenceErr;
   if (doneErr) throw doneErr;
