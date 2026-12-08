@@ -211,6 +211,13 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'event_attendance_reviewed_by_fkey';
+            columns: ['reviewed_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'event_attendance_revoked_by_fkey';
             columns: ['revoked_by'];
             isOneToOne: false;
@@ -277,31 +284,6 @@ export type Database = {
           },
         ];
       };
-      event_manual_check_ins: {
-        Row: {
-          attendance_id: string;
-          created_at: string;
-          student_email: string;
-          university_id: string;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          attendance_id: string;
-          created_at?: string;
-          student_email: string;
-          university_id: string;
-          user_id: string;
-        };
-        Update: {
-          attendance_id?: string;
-          created_at?: string;
-          student_email?: string;
-          university_id?: string;
-          user_id?: string;
-        };
-        Relationships: [];
-      };
       event_geofences: {
         Row: {
           created_at: string;
@@ -355,6 +337,53 @@ export type Database = {
           {
             foreignKeyName: 'event_geofences_updated_by_fkey';
             columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      event_manual_check_ins: {
+        Row: {
+          attendance_id: string;
+          created_at: string;
+          student_email: string;
+          university_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attendance_id: string;
+          created_at?: string;
+          student_email: string;
+          university_id: string;
+          user_id: string;
+        };
+        Update: {
+          attendance_id?: string;
+          created_at?: string;
+          student_email?: string;
+          university_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'event_manual_check_ins_attendance_id_fkey';
+            columns: ['attendance_id'];
+            isOneToOne: true;
+            referencedRelation: 'event_attendance';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'event_manual_check_ins_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'event_manual_check_ins_user_id_fkey';
+            columns: ['user_id'];
             isOneToOne: false;
             referencedRelation: 'profiles';
             referencedColumns: ['id'];
@@ -449,6 +478,7 @@ export type Database = {
           image_path: string | null;
           location_address: string | null;
           location_name: string;
+          organization_id: string | null;
           published_at: string | null;
           registration_required: boolean;
           rescheduled_at: string | null;
@@ -477,6 +507,7 @@ export type Database = {
           image_path?: string | null;
           location_address?: string | null;
           location_name: string;
+          organization_id?: string | null;
           published_at?: string | null;
           registration_required?: boolean;
           rescheduled_at?: string | null;
@@ -504,6 +535,7 @@ export type Database = {
           image_path?: string | null;
           location_address?: string | null;
           location_name?: string;
+          organization_id?: string | null;
           published_at?: string | null;
           registration_required?: boolean;
           rescheduled_at?: string | null;
@@ -521,6 +553,13 @@ export type Database = {
             columns: ['created_by'];
             isOneToOne: false;
             referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'events_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
             referencedColumns: ['id'];
           },
           {
@@ -636,6 +675,166 @@ export type Database = {
           },
         ];
       };
+      organization_followers: {
+        Row: {
+          created_at: string;
+          organization_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          organization_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          organization_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'organization_followers_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'organization_followers_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      organization_members: {
+        Row: {
+          added_by: string | null;
+          created_at: string;
+          organization_id: string;
+          role: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          added_by?: string | null;
+          created_at?: string;
+          organization_id: string;
+          role: string;
+          user_id: string;
+        };
+        Update: {
+          added_by?: string | null;
+          created_at?: string;
+          organization_id?: string;
+          role?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'organization_members_added_by_fkey';
+            columns: ['added_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'organization_members_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'organization_members_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      organizations: {
+        Row: {
+          category: string;
+          contact_email: string | null;
+          contact_phone: string | null;
+          created_at: string;
+          description: string;
+          follower_count: number;
+          id: string;
+          instagram_handle: string | null;
+          kind: Database['public']['Enums']['event_host_kind'];
+          logo_path: string | null;
+          name: string;
+          owner_id: string;
+          status: string;
+          suspended_at: string | null;
+          suspended_reason: string | null;
+          university_id: string;
+          updated_at: string;
+          website_url: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          category: string;
+          contact_email?: string | null;
+          contact_phone?: string | null;
+          created_at?: string;
+          description?: string;
+          follower_count?: number;
+          id?: string;
+          instagram_handle?: string | null;
+          kind?: Database['public']['Enums']['event_host_kind'];
+          logo_path?: string | null;
+          name: string;
+          owner_id: string;
+          status?: string;
+          suspended_at?: string | null;
+          suspended_reason?: string | null;
+          university_id: string;
+          updated_at?: string;
+          website_url?: string | null;
+        };
+        Update: {
+          category?: string;
+          contact_email?: string | null;
+          contact_phone?: string | null;
+          created_at?: string;
+          description?: string;
+          follower_count?: number;
+          id?: string;
+          instagram_handle?: string | null;
+          kind?: Database['public']['Enums']['event_host_kind'];
+          logo_path?: string | null;
+          name?: string;
+          owner_id?: string;
+          status?: string;
+          suspended_at?: string | null;
+          suspended_reason?: string | null;
+          university_id?: string;
+          updated_at?: string;
+          website_url?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'organizations_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'organizations_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       permissions: {
         Row: {
           description: string;
@@ -654,6 +853,78 @@ export type Database = {
           key?: string;
         };
         Relationships: [];
+      };
+      posts: {
+        Row: {
+          audience: Database['public']['Enums']['event_host_kind'];
+          author_id: string;
+          body: string;
+          created_at: string;
+          edited_at: string | null;
+          event_id: string | null;
+          id: string;
+          image_path: string | null;
+          organization_id: string | null;
+          university_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          audience?: Database['public']['Enums']['event_host_kind'];
+          author_id: string;
+          body: string;
+          created_at?: string;
+          edited_at?: string | null;
+          event_id?: string | null;
+          id?: string;
+          image_path?: string | null;
+          organization_id?: string | null;
+          university_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          audience?: Database['public']['Enums']['event_host_kind'];
+          author_id?: string;
+          body?: string;
+          created_at?: string;
+          edited_at?: string | null;
+          event_id?: string | null;
+          id?: string;
+          image_path?: string | null;
+          organization_id?: string | null;
+          university_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'posts_author_id_fkey';
+            columns: ['author_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'posts_event_id_fkey';
+            columns: ['event_id'];
+            isOneToOne: false;
+            referencedRelation: 'events';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'posts_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'posts_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       profile_interests: {
         Row: {
@@ -990,6 +1261,22 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      add_organization_officer: {
+        Args: { p_organization_id: string; p_username: string };
+        Returns: {
+          added_by: string | null;
+          created_at: string;
+          organization_id: string;
+          role: string;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'organization_members';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       check_in: {
         Args: {
           p_accuracy_m: number;
@@ -1000,10 +1287,10 @@ export type Database = {
           p_source?: string;
         };
         Returns: {
-          checked_in_at: string | null;
-          distance_m: number | null;
+          checked_in_at: string;
+          distance_m: number;
           outcome: string;
-          radius_m: number | null;
+          radius_m: number;
         }[];
       };
       check_signup_email: {
@@ -1013,42 +1300,6 @@ export type Database = {
           p_university_id: string;
         };
         Returns: boolean;
-      };
-      manual_check_in: {
-        Args: {
-          p_class_year: number;
-          p_event_id: string;
-          p_full_name: string;
-          p_reason: string;
-          p_student_email: string;
-        };
-        Returns: { attendance_id: string | null; outcome: string }[];
-      };
-      review_manual_attendance: {
-        Args: { p_approve: boolean; p_attendance_id: string; p_note?: string };
-        Returns: undefined;
-      };
-      list_pending_manual_attendance: {
-        Args: Record<PropertyKey, never>;
-        Returns: {
-          account_email: string | null;
-          account_type: Database['public']['Enums']['account_type'];
-          attendance_id: string;
-          class_year: number | null;
-          display_name: string;
-          event_id: string;
-          event_starts_at: string;
-          event_title: string;
-          full_name: string | null;
-          reason: string | null;
-          requested_at: string;
-          student_email: string | null;
-          user_id: string;
-        }[];
-      };
-      revoke_attendance: {
-        Args: { p_attendance_id: string; p_reason: string };
-        Returns: undefined;
       };
       delete_my_account: {
         Args: Record<PropertyKey, never>;
@@ -1083,14 +1334,89 @@ export type Database = {
           user_id: string;
         }[];
       };
+      list_pending_manual_attendance: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          account_email: string;
+          account_type: Database['public']['Enums']['account_type'];
+          attendance_id: string;
+          class_year: number;
+          display_name: string;
+          event_id: string;
+          event_starts_at: string;
+          event_title: string;
+          full_name: string;
+          reason: string;
+          requested_at: string;
+          student_email: string;
+          user_id: string;
+        }[];
+      };
+      manual_check_in: {
+        Args: {
+          p_class_year: number;
+          p_event_id: string;
+          p_full_name: string;
+          p_reason: string;
+          p_student_email: string;
+        };
+        Returns: {
+          attendance_id: string;
+          outcome: string;
+        }[];
+      };
       mark_all_notifications_read: {
         Args: Record<PropertyKey, never>;
         Returns: number;
+      };
+      my_event_analytics: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_organizations: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          category: string;
+          contact_email: string | null;
+          contact_phone: string | null;
+          created_at: string;
+          description: string;
+          follower_count: number;
+          id: string;
+          instagram_handle: string | null;
+          kind: Database['public']['Enums']['event_host_kind'];
+          logo_path: string | null;
+          name: string;
+          owner_id: string;
+          status: string;
+          suspended_at: string | null;
+          suspended_reason: string | null;
+          university_id: string;
+          updated_at: string;
+          website_url: string | null;
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'organizations';
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       my_permissions: {
         Args: Record<PropertyKey, never>;
         Returns: {
           permission: string;
+        }[];
+      };
+      organization_analytics: {
+        Args: { p_organization_id: string };
+        Returns: Json;
+      };
+      organization_officers: {
+        Args: { p_organization_id: string };
+        Returns: {
+          avatar_path: string;
+          display_name: string;
+          role: string;
+          user_id: string;
+          username: string;
         }[];
       };
       recommended_events: {
@@ -1111,6 +1437,7 @@ export type Database = {
           image_path: string | null;
           location_address: string | null;
           location_name: string;
+          organization_id: string | null;
           published_at: string | null;
           registration_required: boolean;
           rescheduled_at: string | null;
@@ -1179,6 +1506,14 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      review_manual_attendance: {
+        Args: { p_approve: boolean; p_attendance_id: string; p_note?: string };
+        Returns: undefined;
+      };
+      revoke_attendance: {
+        Args: { p_attendance_id: string; p_reason: string };
+        Returns: undefined;
+      };
       search_campus: {
         Args: { p_limit?: number; p_offset?: number; p_query: string };
         Returns: {
@@ -1216,6 +1551,7 @@ export type Database = {
           image_path: string | null;
           location_address: string | null;
           location_name: string;
+          organization_id: string | null;
           published_at: string | null;
           registration_required: boolean;
           rescheduled_at: string | null;
@@ -1234,9 +1570,43 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      search_organizations: {
+        Args: {
+          p_category?: string;
+          p_following?: boolean;
+          p_limit?: number;
+          p_offset?: number;
+          p_query?: string;
+        };
+        Returns: {
+          category: string;
+          contact_email: string | null;
+          contact_phone: string | null;
+          created_at: string;
+          description: string;
+          follower_count: number;
+          id: string;
+          instagram_handle: string | null;
+          kind: Database['public']['Enums']['event_host_kind'];
+          logo_path: string | null;
+          name: string;
+          owner_id: string;
+          status: string;
+          suspended_at: string | null;
+          suspended_reason: string | null;
+          university_id: string;
+          updated_at: string;
+          website_url: string | null;
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'organizations';
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
     };
     Enums: {
-      attendance_status: 'verified' | 'revoked' | 'pending';
       account_type: 'student' | 'faculty' | 'staff' | 'active_member' | 'alumni' | 'active_alum';
       app_role:
         | 'student'
@@ -1247,6 +1617,7 @@ export type Database = {
         | 'active_alum'
         | 'university_admin';
       application_status: 'pending' | 'approved' | 'rejected' | 'withdrawn';
+      attendance_status: 'verified' | 'revoked' | 'pending';
       event_host_kind: 'university' | 'member';
       event_status: 'draft' | 'published' | 'cancelled';
       notification_category:
@@ -1254,6 +1625,7 @@ export type Database = {
         | 'event_reminders'
         | 'attendance'
         | 'posts'
+        | 'organizations'
         | 'event_changes'
         | 'university_announcements'
         | 'shared_posts'
@@ -1380,7 +1752,6 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      attendance_status: ['verified', 'revoked', 'pending'],
       account_type: ['student', 'faculty', 'staff', 'active_member', 'alumni', 'active_alum'],
       app_role: [
         'student',
@@ -1392,6 +1763,7 @@ export const Constants = {
         'university_admin',
       ],
       application_status: ['pending', 'approved', 'rejected', 'withdrawn'],
+      attendance_status: ['verified', 'revoked', 'pending'],
       event_host_kind: ['university', 'member'],
       event_status: ['draft', 'published', 'cancelled'],
       notification_category: [
@@ -1399,6 +1771,7 @@ export const Constants = {
         'event_reminders',
         'attendance',
         'posts',
+        'organizations',
         'event_changes',
         'university_announcements',
         'shared_posts',
@@ -1433,3 +1806,9 @@ export type EventAttendance = Tables<'event_attendance'>;
 export type EventGeofence = Tables<'event_geofences'>;
 export type EventManualCheckIn = Tables<'event_manual_check_ins'>;
 export type AttendanceStatus = Database['public']['Enums']['attendance_status'];
+export type Organization = Tables<'organizations'>;
+export type OrganizationMember = Tables<'organization_members'>;
+export type OrganizationFollower = Tables<'organization_followers'>;
+export type OrganizationOfficer =
+  Database['public']['Functions']['organization_officers']['Returns'][number];
+export type Post = Tables<'posts'>;
