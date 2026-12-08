@@ -139,6 +139,25 @@ function RootNavigator() {
             options={{ headerShown: true, title: 'Organization analytics' }}
           />
           <Stack.Screen name="posts/new" options={{ headerShown: true, title: 'New post' }} />
+          <Stack.Screen name="posts/[id]/index" options={{ headerShown: true, title: 'Post' }} />
+          <Stack.Screen
+            name="posts/[id]/share"
+            options={{ headerShown: true, title: 'Share with connections' }}
+          />
+          <Stack.Screen name="report" options={{ headerShown: true, title: 'Report' }} />
+          <Stack.Screen
+            name="friend-finder/index"
+            options={{ headerShown: true, title: 'Friend Finder' }}
+          />
+          <Stack.Screen
+            name="friend-finder/settings"
+            options={{ headerShown: true, title: 'Friend Finder privacy' }}
+          />
+          <Stack.Screen
+            name="blocked-members"
+            options={{ headerShown: true, title: 'Blocked members' }}
+          />
+          <Stack.Screen name="review-reports" options={{ headerShown: true, title: 'Reports' }} />
           <Stack.Screen
             name="posts/[id]/edit"
             options={{ headerShown: true, title: 'Edit post' }}

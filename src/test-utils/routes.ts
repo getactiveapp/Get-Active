@@ -44,6 +44,13 @@ import OrganizationAnalytics from '@/app/organizations/[id]/analytics';
 import MyAnalytics from '@/app/analytics';
 import NewPost from '@/app/posts/new';
 import EditPost from '@/app/posts/[id]/edit';
+import PostDetails from '@/app/posts/[id]/index';
+import SharePost from '@/app/posts/[id]/share';
+import Report from '@/app/report';
+import Connections from '@/app/friend-finder/index';
+import FriendFinderSettings from '@/app/friend-finder/settings';
+import BlockedMembers from '@/app/blocked-members';
+import ReviewReports from '@/app/review-reports';
 
 // Without EXPO_PUBLIC_SUPABASE_* the app must start, show a clear setup message,
 // and keep the signed-in area behind the auth guard.
@@ -93,4 +100,11 @@ export const routes = {
   analytics: MyAnalytics,
   'posts/new': NewPost,
   'posts/[id]/edit': EditPost,
+  'posts/[id]/index': PostDetails,
+  'posts/[id]/share': SharePost,
+  report: Report,
+  'friend-finder/index': Connections,
+  'friend-finder/settings': FriendFinderSettings,
+  'blocked-members': BlockedMembers,
+  'review-reports': ReviewReports,
 };

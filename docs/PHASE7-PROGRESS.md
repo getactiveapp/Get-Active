@@ -18,10 +18,18 @@ DEV only (vewkyqyamwawyxflxiln). Never PROD (lqtbkuqvoiiljmnoixei).
 ## Done
 
 - Migrations 2900, 3000 written; all DB suites pass locally (social_test.sql 93 assertions).
+- Applied to DEV (versions recorded as 20261207002900 / 20261207003000); report policies merged
+  into one (advisor). Types regenerated (organization_contacts.university_id kept optional in
+  Insert like Phase 6, the trigger sets it).
+- App: Social tab (Feed scopes, Next Door, Friend Finder panel), PostCard like/share/hide/report/
+  block, post detail, share-with-connections, report, Friend Finder requests + privacy, blocked
+  members, Review reports (admin), Next Door option in New post, Home "Campus activity" shows the
+  top of the feed, search shows posts, notification category + routes, Profile entries.
+- Jest 210/210 (26 suites), typecheck, lint, format clean.
 
 ## Next
 
-- Apply 2900/3000 to DEV, regenerate types, build the app screens.
+- DEV e2e `scripts/e2e-dev-phase7.mjs`, screenshots, docs/SOCIAL.md, PR, CI, DEV cleanup.
 
 ## Open decisions (defaults picked)
 

@@ -18,6 +18,7 @@ import { authErrorMessage } from '@/features/auth';
 import { eventPhase, listHostedEvents, useCampus } from '@/features/events';
 import { listOrganizationEvents, myOrganizations } from '@/features/organizations';
 import { POST_MAX_LENGTH, createPost, uploadPostImage, validatePostBody } from '@/features/posts';
+import { NEXT_DOOR_TOPICS, type NextDoorTopic } from '@/features/social';
 import { PhotoPermissionError, pickPhoto } from '@/features/profile';
 import { usePermissions } from '@/features/rbac';
 import { logger } from '@/lib/logger';
@@ -36,7 +37,7 @@ const linkable = (events: Event[]) =>
 /** Spec §16, §26: only Active Members, Faculty, Staff, Active Alum (and admins) post. */
 export default function NewPostScreen() {
   const { spacing } = useTheme();
-  const params = useLocalSearchParams<{ organizationId?: string }>();
+  const params = useLocalSearchParams<{ organizationId?: string; nextDoor?: string }>();
   const campus = useCampus();
   const { permissions, status } = usePermissions();
   const userId = campus.profile?.id ?? null;
@@ -50,6 +51,9 @@ export default function NewPostScreen() {
     orgId ? `org-events:${orgId}` : null,
     () => listOrganizationEvents(orgId ?? ''),
     'We couldn’t load the organization’s events.',
+  );
+  const [topic, setTopic] = useState<NextDoorTopic | null>(
+    params.nextDoor === '1' ? 'discussion' : null,
   );
   const [body, setBody] = useState('');
   const [eventId, setEventId] = useState<string | null>(null);
@@ -103,7 +107,7 @@ export default function NewPostScreen() {
     setError(null);
     try {
       const post = await createPost(
-        { body, organizationId: selectedOrg?.id ?? null, eventId },
+        { body, organizationId: selectedOrg?.id ?? null, eventId, nextDoorTopic: topic },
         { userId: profile?.id ?? '', universityId },
       );
       if (imageUri) {
@@ -114,7 +118,8 @@ export default function NewPostScreen() {
           Alert.alert('Posted', 'The photo didn’t upload. You can add it from Edit.');
         }
       }
-      if (selectedOrg) router.replace(`/organizations/${selectedOrg.id}`);
+      if (router.canGoBack()) router.back();
+      else if (selectedOrg) router.replace(`/organizations/${selectedOrg.id}`);
       else router.replace(`/members/${profile?.id ?? ''}`);
     } catch (e) {
       logger.warn('Creating post failed', e);
@@ -151,6 +156,38 @@ export default function NewPostScreen() {
               />
             ))}
           </View>
+        </View>
+      ) : null}
+      {permissions.has('community.next_door') ? (
+        <View style={{ gap: spacing.xs }}>
+          <Text variant="label">Post to</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+            <Chip
+              role="radio"
+              label="Campus feed"
+              selected={topic === null}
+              onPress={() => setTopic(null)}
+            />
+            <Chip
+              role="radio"
+              label="Next Door"
+              selected={topic !== null}
+              onPress={() => setTopic(topic ?? 'discussion')}
+            />
+          </View>
+          {topic ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+              {NEXT_DOOR_TOPICS.map((t) => (
+                <Chip
+                  key={t.value}
+                  role="radio"
+                  label={t.label}
+                  selected={topic === t.value}
+                  onPress={() => setTopic(t.value)}
+                />
+              ))}
+            </View>
+          ) : null}
         </View>
       ) : null}
       <Input
@@ -205,11 +242,13 @@ export default function NewPostScreen() {
         </View>
       ) : null}
       <Text variant="caption" color="textMuted">
-        {selectedOrg
-          ? selectedOrg.kind === 'university'
-            ? 'Everyone at your university can see this post, including alumni.'
-            : 'Students, Faculty and Staff at your university can see this post (not alumni).'
-          : 'Shown on your profile to members at your university. The campus feed arrives in Phase 7.'}
+        {topic
+          ? 'Next Door posts are seen by Students, Faculty and Staff at your university (not alumni).'
+          : selectedOrg
+            ? selectedOrg.kind === 'university'
+              ? 'Everyone at your university can see this post in the campus feed, including alumni.'
+              : 'Students, Faculty and Staff at your university can see this post (not alumni).'
+            : 'Shown in the campus feed and on your profile to members at your university.'}
       </Text>
       {error ? <Notice tone="error" message={error} /> : null}
       <Button label="Post" loading={saving} onPress={() => void submit()} />

@@ -38,6 +38,7 @@ import {
 } from '@/features/organizations';
 import { POSTS_PAGE_SIZE, canDeletePost, listPosts, type PostWithContext } from '@/features/posts';
 import { usePermissions } from '@/features/rbac';
+import { usePostViewer } from '@/features/social';
 import { logger } from '@/lib/logger';
 import { useQuery } from '@/lib/use-query';
 import { useTheme } from '@/theme';
@@ -93,6 +94,7 @@ export default function OrganizationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const campus = useCampus();
   const { permissions } = usePermissions();
+  const { viewer } = usePostViewer();
   const userId = campus.profile?.id ?? null;
   const result = useQuery(
     id && userId ? `organization:${id}:${userId}` : null,
@@ -450,6 +452,7 @@ export default function OrganizationScreen() {
               key={p.id}
               post={p}
               timeZone={tz}
+              viewer={viewer}
               canEdit={p.author_id === userId}
               canDelete={canDeletePost(p, {
                 userId: userId ?? '',

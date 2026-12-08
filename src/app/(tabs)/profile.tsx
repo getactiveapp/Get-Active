@@ -113,6 +113,18 @@ function ProfileDetails() {
       ) : null}
       <Text variant="subheading">Settings</Text>
       <Button label="Interests" variant="outline" onPress={() => router.push('/interests')} />
+      {perms.has('community.friend_finder') ? (
+        <Button
+          label="Friend Finder privacy"
+          variant="outline"
+          onPress={() => router.push('/friend-finder/settings')}
+        />
+      ) : null}
+      <Button
+        label="Blocked members"
+        variant="outline"
+        onPress={() => router.push('/blocked-members')}
+      />
       <Button
         label="Notification settings"
         variant="outline"
@@ -146,6 +158,13 @@ function ProfileDetails() {
           label="Review Active Member applications"
           variant="outline"
           onPress={() => router.push('/review-applications')}
+        />
+      ) : null}
+      {perms.has('posts.moderate') || perms.has('moderation.manage') ? (
+        <Button
+          label="Review reports"
+          variant="outline"
+          onPress={() => router.push('/review-reports')}
         />
       ) : null}
       {perms.has('roles.manage') ? (

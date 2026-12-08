@@ -140,6 +140,94 @@ export type Database = {
           },
         ];
       };
+      content_reports: {
+        Row: {
+          created_at: string;
+          details: string;
+          id: string;
+          post_excerpt: string | null;
+          post_id: string | null;
+          reason: Database['public']['Enums']['report_reason'];
+          reported_user_id: string | null;
+          reporter_id: string | null;
+          resolution_note: string | null;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          status: Database['public']['Enums']['report_status'];
+          target_kind: string;
+          university_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          details?: string;
+          id?: string;
+          post_excerpt?: string | null;
+          post_id?: string | null;
+          reason: Database['public']['Enums']['report_reason'];
+          reported_user_id?: string | null;
+          reporter_id?: string | null;
+          resolution_note?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          status?: Database['public']['Enums']['report_status'];
+          target_kind: string;
+          university_id: string;
+        };
+        Update: {
+          created_at?: string;
+          details?: string;
+          id?: string;
+          post_excerpt?: string | null;
+          post_id?: string | null;
+          reason?: Database['public']['Enums']['report_reason'];
+          reported_user_id?: string | null;
+          reporter_id?: string | null;
+          resolution_note?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          status?: Database['public']['Enums']['report_status'];
+          target_kind?: string;
+          university_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'content_reports_post_id_fkey';
+            columns: ['post_id'];
+            isOneToOne: false;
+            referencedRelation: 'posts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'content_reports_reported_user_id_fkey';
+            columns: ['reported_user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'content_reports_reporter_id_fkey';
+            columns: ['reporter_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'content_reports_reviewed_by_fkey';
+            columns: ['reviewed_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'content_reports_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       event_attendance: {
         Row: {
           accuracy_m: number | null;
@@ -571,6 +659,108 @@ export type Database = {
           },
         ];
       };
+      friend_connections: {
+        Row: {
+          addressee_id: string;
+          created_at: string;
+          id: string;
+          requester_id: string;
+          responded_at: string | null;
+          status: Database['public']['Enums']['connection_status'];
+          university_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          addressee_id: string;
+          created_at?: string;
+          id?: string;
+          requester_id: string;
+          responded_at?: string | null;
+          status?: Database['public']['Enums']['connection_status'];
+          university_id: string;
+        };
+        Update: {
+          addressee_id?: string;
+          created_at?: string;
+          id?: string;
+          requester_id?: string;
+          responded_at?: string | null;
+          status?: Database['public']['Enums']['connection_status'];
+          university_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'friend_connections_addressee_id_fkey';
+            columns: ['addressee_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'friend_connections_requester_id_fkey';
+            columns: ['requester_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'friend_connections_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      friend_finder_settings: {
+        Row: {
+          created_at: string;
+          discoverable: boolean;
+          intro: string;
+          show_class_year: boolean;
+          show_shared_events: boolean;
+          university_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          discoverable?: boolean;
+          intro?: string;
+          show_class_year?: boolean;
+          show_shared_events?: boolean;
+          university_id: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          discoverable?: boolean;
+          intro?: string;
+          show_class_year?: boolean;
+          show_shared_events?: boolean;
+          university_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'friend_finder_settings_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'friend_finder_settings_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       interests: {
         Row: {
           category: string;
@@ -675,42 +865,6 @@ export type Database = {
           },
         ];
       };
-      organization_limit_overrides: {
-        Row: {
-          max_officers: number | null;
-          max_organizations: number | null;
-          note: string | null;
-          university_id: string;
-          updated_at: string;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          max_officers?: number | null;
-          max_organizations?: number | null;
-          note?: string | null;
-          university_id?: string;
-          updated_at?: string;
-          user_id?: string;
-        };
-        Update: {
-          max_officers?: number | null;
-          max_organizations?: number | null;
-          note?: string | null;
-          university_id?: string;
-          updated_at?: string;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'organization_limit_overrides_user_id_fkey';
-            columns: ['user_id'];
-            isOneToOne: false;
-            referencedRelation: 'profiles';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
       organization_contacts: {
         Row: {
           contact_email: string | null;
@@ -761,6 +915,70 @@ export type Database = {
             columns: ['organization_id'];
             isOneToOne: true;
             referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'organization_contacts_reviewed_by_fkey';
+            columns: ['reviewed_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'organization_contacts_submitted_by_fkey';
+            columns: ['submitted_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'organization_contacts_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      organization_limit_overrides: {
+        Row: {
+          max_officers: number | null;
+          max_organizations: number | null;
+          note: string | null;
+          university_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          max_officers?: number | null;
+          max_organizations?: number | null;
+          note?: string | null;
+          university_id: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          max_officers?: number | null;
+          max_organizations?: number | null;
+          note?: string | null;
+          university_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'organization_limit_overrides_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'organization_limit_overrides_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
         ];
@@ -895,6 +1113,134 @@ export type Database = {
         };
         Relationships: [];
       };
+      post_hides: {
+        Row: {
+          created_at: string;
+          post_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          post_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          post_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'post_hides_post_id_fkey';
+            columns: ['post_id'];
+            isOneToOne: false;
+            referencedRelation: 'posts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'post_hides_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      post_likes: {
+        Row: {
+          created_at: string;
+          post_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          post_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          post_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'post_likes_post_id_fkey';
+            columns: ['post_id'];
+            isOneToOne: false;
+            referencedRelation: 'posts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'post_likes_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      post_shares: {
+        Row: {
+          channel: Database['public']['Enums']['post_share_channel'];
+          created_at: string;
+          id: string;
+          post_id: string;
+          recipient_id: string | null;
+          sharer_id: string;
+          university_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel: Database['public']['Enums']['post_share_channel'];
+          created_at?: string;
+          id?: string;
+          post_id: string;
+          recipient_id?: string | null;
+          sharer_id: string;
+          university_id: string;
+        };
+        Update: {
+          channel?: Database['public']['Enums']['post_share_channel'];
+          created_at?: string;
+          id?: string;
+          post_id?: string;
+          recipient_id?: string | null;
+          sharer_id?: string;
+          university_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'post_shares_post_id_fkey';
+            columns: ['post_id'];
+            isOneToOne: false;
+            referencedRelation: 'posts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'post_shares_recipient_id_fkey';
+            columns: ['recipient_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'post_shares_sharer_id_fkey';
+            columns: ['sharer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'post_shares_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       posts: {
         Row: {
           audience: Database['public']['Enums']['event_host_kind'];
@@ -905,7 +1251,11 @@ export type Database = {
           event_id: string | null;
           id: string;
           image_path: string | null;
+          like_count: number;
+          next_door_topic: Database['public']['Enums']['next_door_topic'] | null;
           organization_id: string | null;
+          share_count: number;
+          under_review_at: string | null;
           university_id: string;
           updated_at: string;
         };
@@ -919,7 +1269,11 @@ export type Database = {
           event_id?: string | null;
           id?: string;
           image_path?: string | null;
+          like_count?: number;
+          next_door_topic?: Database['public']['Enums']['next_door_topic'] | null;
           organization_id?: string | null;
+          share_count?: number;
+          under_review_at?: string | null;
           university_id: string;
           updated_at?: string;
         };
@@ -932,7 +1286,11 @@ export type Database = {
           event_id?: string | null;
           id?: string;
           image_path?: string | null;
+          like_count?: number;
+          next_door_topic?: Database['public']['Enums']['next_door_topic'] | null;
           organization_id?: string | null;
+          share_count?: number;
+          under_review_at?: string | null;
           university_id?: string;
           updated_at?: string;
         };
@@ -1235,7 +1593,7 @@ export type Database = {
         Insert: {
           max_officers_per_organization?: number;
           max_organizations_per_active_member?: number;
-          university_id?: string;
+          university_id: string;
           updated_at?: string;
         };
         Update: {
@@ -1249,6 +1607,50 @@ export type Database = {
             foreignKeyName: 'university_organization_limits_university_id_fkey';
             columns: ['university_id'];
             isOneToOne: true;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      user_blocks: {
+        Row: {
+          blocked_id: string;
+          blocker_id: string;
+          created_at: string;
+          university_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          blocked_id: string;
+          blocker_id: string;
+          created_at?: string;
+          university_id: string;
+        };
+        Update: {
+          blocked_id?: string;
+          blocker_id?: string;
+          created_at?: string;
+          university_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'user_blocks_blocked_id_fkey';
+            columns: ['blocked_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'user_blocks_blocker_id_fkey';
+            columns: ['blocker_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'user_blocks_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
             referencedRelation: 'universities';
             referencedColumns: ['id'];
           },
@@ -1348,6 +1750,13 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      campus_feed: {
+        Args: { p_limit?: number; p_offset?: number; p_scope?: string };
+        Returns: {
+          post_id: string;
+          reason: string;
+        }[];
+      };
       check_in: {
         Args: {
           p_accuracy_m: number;
@@ -1375,6 +1784,37 @@ export type Database = {
       delete_my_account: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
+      };
+      friend_finder_matches: {
+        Args: { p_interest?: string; p_limit?: number; p_offset?: number };
+        Returns: {
+          account_type: Database['public']['Enums']['account_type'];
+          avatar_path: string;
+          class_year: number;
+          connection_status: string;
+          display_name: string;
+          intro: string;
+          same_class_year: boolean;
+          shared_events: string[];
+          shared_interests: string[];
+          user_id: string;
+        }[];
+      };
+      list_open_reports: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          details: string[];
+          first_reported_at: string;
+          post_excerpt: string;
+          post_id: string;
+          post_under_review: boolean;
+          reasons: Database['public']['Enums']['report_reason'][];
+          report_count: number;
+          report_ids: string[];
+          reported_user_id: string;
+          reported_user_name: string;
+          target_kind: string;
+        }[];
       };
       list_pending_active_member_applications: {
         Args: Record<PropertyKey, never>;
@@ -1405,17 +1845,6 @@ export type Database = {
           user_id: string;
         }[];
       };
-      list_pending_organization_contacts: {
-        Args: Record<PropertyKey, never>;
-        Returns: {
-          contact_email: string;
-          instagram_handle: string;
-          organization_id: string;
-          organization_name: string;
-          submitted_at: string;
-          website_url: string;
-        }[];
-      };
       list_pending_manual_attendance: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1434,6 +1863,17 @@ export type Database = {
           user_id: string;
         }[];
       };
+      list_pending_organization_contacts: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          contact_email: string;
+          instagram_handle: string;
+          organization_id: string;
+          organization_name: string;
+          submitted_at: string;
+          website_url: string;
+        }[];
+      };
       manual_check_in: {
         Args: {
           p_class_year: number;
@@ -1450,6 +1890,28 @@ export type Database = {
       mark_all_notifications_read: {
         Args: Record<PropertyKey, never>;
         Returns: number;
+      };
+      my_blocked_members: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          avatar_path: string;
+          blocked_at: string;
+          display_name: string;
+          user_id: string;
+        }[];
+      };
+      my_connections: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          account_type: Database['public']['Enums']['account_type'];
+          avatar_path: string;
+          connection_id: string;
+          created_at: string;
+          direction: string;
+          display_name: string;
+          status: Database['public']['Enums']['connection_status'];
+          user_id: string;
+        }[];
       };
       my_event_analytics: { Args: Record<PropertyKey, never>; Returns: Json };
       my_organization_limits: {
@@ -1489,6 +1951,7 @@ export type Database = {
           permission: string;
         }[];
       };
+      my_post_likes: { Args: { p_post_ids: string[] }; Returns: string[] };
       organization_analytics: {
         Args: { p_organization_id: string };
         Returns: Json;
@@ -1545,15 +2008,33 @@ export type Database = {
           isSetofReturn: true;
         };
       };
-      review_organization_contact: {
-        Args: { p_approve: boolean; p_organization_id: string; p_reason?: string };
-        Returns: Database['public']['Tables']['organization_contacts']['Row'];
+      report_content: {
+        Args: {
+          p_details?: string;
+          p_post_id?: string;
+          p_reason: Database['public']['Enums']['report_reason'];
+          p_user_id?: string;
+        };
+        Returns: string;
+      };
+      request_connection: {
+        Args: { p_user_id: string };
+        Returns: Database['public']['Enums']['connection_status'];
+      };
+      resolve_report: {
+        Args: { p_action: string; p_note?: string; p_report_id: string };
+        Returns: number;
+      };
+      respond_connection: {
+        Args: { p_accept: boolean; p_connection_id: string };
+        Returns: Database['public']['Enums']['connection_status'];
       };
       review_active_member_application: {
         Args: { p_application_id: string; p_approve: boolean; p_notes?: string };
         Returns: {
           applicant_id: string;
           applicant_role_title: string;
+          contact_email: string | null;
           created_at: string;
           description: string;
           id: string;
@@ -1601,6 +2082,33 @@ export type Database = {
       review_manual_attendance: {
         Args: { p_approve: boolean; p_attendance_id: string; p_note?: string };
         Returns: undefined;
+      };
+      review_organization_contact: {
+        Args: {
+          p_approve: boolean;
+          p_organization_id: string;
+          p_reason?: string;
+        };
+        Returns: {
+          contact_email: string | null;
+          instagram_handle: string | null;
+          organization_id: string;
+          review_reason: string | null;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          status: string;
+          submitted_at: string;
+          submitted_by: string | null;
+          university_id: string;
+          updated_at: string;
+          website_url: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'organization_contacts';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       revoke_attendance: {
         Args: { p_attendance_id: string; p_reason: string };
@@ -1691,6 +2199,10 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      share_post: {
+        Args: { p_post_id: string; p_recipient_ids?: string[] };
+        Returns: number;
+      };
     };
     Enums: {
       account_type: 'student' | 'faculty' | 'staff' | 'active_member' | 'alumni' | 'active_alum';
@@ -1704,8 +2216,11 @@ export type Database = {
         | 'university_admin';
       application_status: 'pending' | 'approved' | 'rejected' | 'withdrawn';
       attendance_status: 'verified' | 'revoked' | 'pending';
+      connection_status: 'pending' | 'accepted' | 'declined';
       event_host_kind: 'university' | 'member';
       event_status: 'draft' | 'published' | 'cancelled';
+      next_door_topic:
+        'discussion' | 'recommendation' | 'happening' | 'community_info' | 'campus_activity';
       notification_category:
         | 'account'
         | 'event_reminders'
@@ -1715,7 +2230,20 @@ export type Database = {
         | 'event_changes'
         | 'university_announcements'
         | 'shared_posts'
-        | 'hype_man';
+        | 'hype_man'
+        | 'friend_finder';
+      post_share_channel: 'in_app' | 'external';
+      report_reason:
+        | 'spam'
+        | 'harassment'
+        | 'hate'
+        | 'violence'
+        | 'sexual_content'
+        | 'self_harm'
+        | 'misinformation'
+        | 'impersonation'
+        | 'other';
+      report_status: 'open' | 'actioned' | 'dismissed';
       verification_status: 'unverified' | 'pending' | 'verified' | 'rejected';
     };
     CompositeTypes: {
@@ -1850,8 +2378,16 @@ export const Constants = {
       ],
       application_status: ['pending', 'approved', 'rejected', 'withdrawn'],
       attendance_status: ['verified', 'revoked', 'pending'],
+      connection_status: ['pending', 'accepted', 'declined'],
       event_host_kind: ['university', 'member'],
       event_status: ['draft', 'published', 'cancelled'],
+      next_door_topic: [
+        'discussion',
+        'recommendation',
+        'happening',
+        'community_info',
+        'campus_activity',
+      ],
       notification_category: [
         'account',
         'event_reminders',
@@ -1862,7 +2398,21 @@ export const Constants = {
         'university_announcements',
         'shared_posts',
         'hype_man',
+        'friend_finder',
       ],
+      post_share_channel: ['in_app', 'external'],
+      report_reason: [
+        'spam',
+        'harassment',
+        'hate',
+        'violence',
+        'sexual_content',
+        'self_harm',
+        'misinformation',
+        'impersonation',
+        'other',
+      ],
+      report_status: ['open', 'actioned', 'dismissed'],
       verification_status: ['unverified', 'pending', 'verified', 'rejected'],
     },
   },

@@ -17,6 +17,11 @@ describe('notification links', () => {
       '/organizations/11111111-2222-4333-8444-555555555555',
     );
     expect(notificationHref({ route: '/organizations/new' })).toBeNull();
+    expect(notificationHref({ route: '/friend-finder' })).toBe('/friend-finder');
+    expect(notificationHref({ route: '/posts/11111111-2222-4333-8444-555555555555' })).toBe(
+      '/posts/11111111-2222-4333-8444-555555555555',
+    );
+    expect(notificationHref({ route: '/posts/new' })).toBeNull();
   });
 });
 
@@ -28,6 +33,7 @@ describe('notification preferences', () => {
         'attendance',
         'event_changes',
         'event_reminders',
+        'friend_finder',
         'hype_man',
         'posts',
         'shared_posts',

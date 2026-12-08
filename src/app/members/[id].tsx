@@ -1,5 +1,6 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
+import { useState } from 'react';
+import { Alert, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { OrganizationCard } from '@/components/organization-card';
@@ -11,14 +12,17 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
+  Notice,
   Screen,
   Text,
 } from '@/components/ui';
-import { useCampus } from '@/features/events';
+import { authErrorMessage } from '@/features/auth';
 import { loadInterestCatalog, loadMemberInterests } from '@/features/interests';
 import { listMemberOrganizations } from '@/features/organizations';
 import { canDeletePost, listPosts } from '@/features/posts';
-import { ACCOUNT_TYPE_LABELS, usePermissions } from '@/features/rbac';
+import { ACCOUNT_TYPE_LABELS } from '@/features/rbac';
+import { blockMember, usePostViewer } from '@/features/social';
+import { logger } from '@/lib/logger';
 import { supabase } from '@/lib/supabase';
 import { useQuery } from '@/lib/use-query';
 import { useTheme } from '@/theme';
@@ -52,8 +56,8 @@ async function loadMember(id: string) {
 export default function MemberScreen() {
   const { spacing } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const campus = useCampus();
-  const { permissions } = usePermissions();
+  const { viewer, campus, permissions } = usePostViewer();
+  const [actionError, setActionError] = useState<string | null>(null);
   const result = useQuery(
     id ? `member:${id}` : null,
     () => loadMember(id ?? ''),
@@ -79,6 +83,30 @@ export default function MemberScreen() {
   const { member: m, interests, organizations, posts } = result.data;
   const viewerId = campus.profile?.id ?? '';
   const isMe = viewerId === m.id;
+
+  function confirmBlock() {
+    if (!viewer) return;
+    Alert.alert(
+      `Block ${m.display_name}?`,
+      'You won’t see each other’s posts, and they can’t connect with you or share posts with you. They won’t be told.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Block',
+          style: 'destructive',
+          onPress: () => {
+            setActionError(null);
+            blockMember(m.id, viewer)
+              .then(() => router.back())
+              .catch((e: unknown) => {
+                logger.warn('Blocking member failed', e);
+                setActionError(authErrorMessage(e));
+              });
+          },
+        },
+      ],
+    );
+  }
   return (
     <Screen edges={['left', 'right']} refreshing={false} onRefresh={result.reload}>
       <Stack.Screen options={{ title: m.display_name }} />
@@ -128,6 +156,7 @@ export default function MemberScreen() {
               key={p.id}
               post={p}
               timeZone={campus.timeZone}
+              viewer={viewer}
               canEdit={p.author_id === viewerId}
               canDelete={canDeletePost(p, {
                 userId: viewerId,
@@ -139,6 +168,29 @@ export default function MemberScreen() {
           ))}
         </View>
       ) : null}
+      {!isMe && viewer ? (
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          {viewer.canReport ? (
+            <Button
+              label="Report"
+              variant="ghost"
+              size="md"
+              fullWidth={false}
+              onPress={() =>
+                router.push({ pathname: '/report', params: { userId: m.id, name: m.display_name } })
+              }
+            />
+          ) : null}
+          <Button
+            label="Block"
+            variant="ghost"
+            size="md"
+            fullWidth={false}
+            onPress={confirmBlock}
+          />
+        </View>
+      ) : null}
+      {actionError ? <Notice tone="error" message={actionError} /> : null}
     </Screen>
   );
 }

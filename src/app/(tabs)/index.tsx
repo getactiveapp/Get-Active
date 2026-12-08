@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { EventCard } from '@/components/event-card';
@@ -6,6 +7,7 @@ import { EventImage } from '@/components/event-image';
 import { FeaturedCarousel } from '@/components/featured-carousel';
 import { HypeManBubble } from '@/components/hype-man-bubble';
 import { IconButton } from '@/components/icon-button';
+import { PostCard } from '@/components/post-card';
 import {
   Badge,
   Button,
@@ -14,30 +16,78 @@ import {
   ErrorState,
   LoadingState,
   Logo,
+  Notice,
   Screen,
   Text,
 } from '@/components/ui';
-import { phaseLabel } from '@/constants/roadmap';
 import { useSession } from '@/features/auth';
 import { formatEventWhen } from '@/features/events';
 import { greeting, HOME_UPCOMING, useHomeData } from '@/features/home';
 import { useNotifications } from '@/features/notifications';
 import { useMyProfile } from '@/features/profile';
+import { canDeletePost } from '@/features/posts';
 import { usePermissions } from '@/features/rbac';
+import { loadFeed, usePostViewer } from '@/features/social';
+import { useQuery } from '@/lib/use-query';
 import { useTheme } from '@/theme';
 import type { Event } from '@/types/database';
 
-function CampusActivity() {
+const HOME_POSTS = 3;
+
+/** Spec §18: campus and organization activity, the top of the campus feed (not a following feed). */
+function CampusActivity({ preview = false }: { preview?: boolean }) {
   const { colors, spacing } = useTheme();
+  const { viewer, campus, permissions } = usePostViewer();
+  const feed = useQuery(
+    viewer && !preview ? `home-feed:${viewer.userId}` : null,
+    () => loadFeed('for_you'),
+    'We couldn’t load campus activity.',
+    { keepPrevious: true },
+  );
+  const [hidden, setHidden] = useState<string[]>([]);
+  const posts =
+    feed.status === 'ready'
+      ? feed.data.filter((p) => !hidden.includes(p.id)).slice(0, HOME_POSTS)
+      : [];
   return (
     <View style={{ gap: spacing.sm }}>
       <Badge label="Campus activity" tone="green" />
-      <EmptyState
-        icon="megaphone-outline"
-        iconColor={colors.accent.green}
-        title="Nothing posted yet"
-        message={`Posts, announcements and organization activity appear here with ${phaseLabel(7)}.`}
-      />
+      {feed.status === 'loading' ? (
+        <LoadingState />
+      ) : feed.status === 'error' ? (
+        <Notice tone="error" message={feed.message} />
+      ) : posts.length && viewer ? (
+        <>
+          {posts.map((p) => (
+            <PostCard
+              key={p.id}
+              post={p}
+              reason={p.reason}
+              timeZone={campus.timeZone}
+              viewer={viewer}
+              canEdit={p.author_id === viewer.userId}
+              canDelete={canDeletePost(p, {
+                userId: viewer.userId,
+                managedOrgIds: [],
+                canModerate: permissions.has('posts.moderate'),
+              })}
+              onDeleted={() => setHidden((h) => [...h, p.id])}
+            />
+          ))}
+          <Button
+            label="See more in Social"
+            variant="outline"
+            onPress={() => router.push('/social')}
+          />
+        </>
+      ) : (
+        <EmptyState
+          icon="megaphone-outline"
+          iconColor={colors.accent.green}
+          title="Nothing posted yet"
+          message="Posts and announcements from your school and campus organizations show up here."
+        />
+      )}
     </View>
   );
 }
@@ -127,7 +177,7 @@ export default function HomeScreen() {
           title="Sign in to see events"
           message="Featured, upcoming and recommended events come from your university."
         />
-        <CampusActivity />
+        <CampusActivity preview />
       </Screen>
     );
   }

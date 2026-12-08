@@ -958,12 +958,9 @@ create trigger posts_close_reports
   before delete on public.posts
   for each row execute function private.close_reports_on_post_delete();
 
-create policy "Reporters see their own reports"
+create policy "Reporters see their reports; moderators see their university's"
   on public.content_reports for select to authenticated
-  using (reporter_id = (select auth.uid()));
-create policy "Moderators see reports at their university"
-  on public.content_reports for select to authenticated
-  using ((select private.can_moderate_reports(university_id)));
+  using (reporter_id = (select auth.uid()) or (select private.can_moderate_reports(university_id)));
 
 -- Report a post (p_post_id) or a member (p_user_id). 3+ open reports from
 -- different members put a post under review.
