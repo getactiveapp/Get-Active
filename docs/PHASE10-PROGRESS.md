@@ -119,7 +119,7 @@ App: feature module `src/features/admin`, Dashboard tab, admin screens, attendan
 - CI failed at `npx expo-doctor` because Expo SDK 58 now expects react-native 0.88.2 (repo had
   0.88.1): runs 48324247923 (phase-9), 48322207078 / 48324218638 / 48324674164 (phase-10).
 - Fixed on `phase-9-the-yard` in `65f47a4` (react-native 0.88.2 + lockfile), then merged into
-  `phase-10-admin` with a merge commit (`857e0d4`). No check disabled, skipped or excluded.
+  `phase-10-admin` (merge commit `857e0d4`; the follow-up `git pull --rebase` replayed it as `d9eef5a` + `c1dfac9`, same content, no force-push). No check disabled, skipped or excluded.
 - Local on phase-10 after the merge: expo-doctor 20/20, `npm run verify` green (37 suites,
   352 tests), iOS + Android `expo export` OK, `PGHOST=/tmp PGPORT=54329 PGUSER=postgres
 supabase/tests/run-local.sh` → all database checks passed.
