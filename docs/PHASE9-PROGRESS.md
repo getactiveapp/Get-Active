@@ -139,12 +139,12 @@ Authorized by Jalen's approval card t46s383 ("Yes, I approve Phase 9"), Dec 9 20
   exact repo file contents. All succeeded. The MCP records the run time as the version, so the
   PROD versions differ from the file names (same as Phases 5–8). The history table was not edited.
 
-| Repo file                              | PROD version   | md5 of stored SQL = repo file      |
-| -------------------------------------- | -------------- | ---------------------------------- |
-| 20261207003600_yard_notification_category | 20261209135047 | c522b2ae8964ec9a3f0d54a56aca369b |
-| 20261207003700_the_yard                | 20261209135052 | fd806f078ed7bcd9dea5cc879fd174c8   |
-| 20261207003800_yard_auction_win_withdraw | 20261209135056 | e987a3c3b68e6f8cf53384fb08b17f00 |
-| 20261207003900_yard_pins_reopen_screening | 20261209135059 | e3a404d006d8349e59a5298df2a78c68 |
+| Repo file                                   | PROD version   | md5 of stored SQL = repo file    |
+| ------------------------------------------- | -------------- | -------------------------------- |
+| 20261207003600_yard_notification_category   | 20261209135047 | c522b2ae8964ec9a3f0d54a56aca369b |
+| 20261207003700_the_yard                     | 20261209135052 | fd806f078ed7bcd9dea5cc879fd174c8 |
+| 20261207003800_yard_auction_win_withdraw    | 20261209135056 | e987a3c3b68e6f8cf53384fb08b17f00 |
+| 20261207003900_yard_pins_reopen_screening   | 20261209135059 | e3a404d006d8349e59a5298df2a78c68 |
 | 20261207004000_yard_offer_notification_copy | 20261209135102 | 69a58aed276dc28de996f947218d99b3 |
 
 - Edge Function `yard-submit` deployed to PROD as **version 1** (`verify_jwt` on). DEV v3 was
