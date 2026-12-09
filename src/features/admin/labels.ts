@@ -192,3 +192,11 @@ export function canSeeDashboard(
     has('moderation.manage')
   );
 }
+
+/** Verification state badges in the member directory and details. */
+export const STATUS_BADGE = {
+  verified: { label: 'Verified', tone: 'green' },
+  pending: { label: 'Waiting', tone: 'yellow' },
+  unverified: { label: 'Not verified', tone: 'neutral' },
+  rejected: { label: 'Declined', tone: 'orange' },
+} as const;
