@@ -129,3 +129,50 @@ Spec: §21 (geofencing: Yard campus boundaries), §31 (marketplace manipulation)
   notifications, 0 audit rows, 0 storage objects. 5 DEMO photos were deleted through the Storage
   API (the reserved textbook photo as the demo admin). The campus Yard boundary is 1,500 m.
   Reference data: 1 university, 37 interests, 30 permissions, 36 Yard categories, 342 screen terms.
+
+## PROD (lqtbkuqvoiiljmnoixei), applied 2026-12-09 ~8:50–8:52 AM ET
+
+Authorized by Jalen's approval card t46s383 ("Yes, I approve Phase 9"), Dec 9 2026, 8:49 AM ET.
+
+- Before: PROD migration history ended at `20261209032505` (hype_man, Phase 8).
+- Applied the 5 Phase 9 migrations in order with the Supabase MCP `apply_migration`, each with the
+  exact repo file contents. All succeeded. The MCP records the run time as the version, so the
+  PROD versions differ from the file names (same as Phases 5–8). The history table was not edited.
+
+| Repo file                              | PROD version   | md5 of stored SQL = repo file      |
+| -------------------------------------- | -------------- | ---------------------------------- |
+| 20261207003600_yard_notification_category | 20261209135047 | c522b2ae8964ec9a3f0d54a56aca369b |
+| 20261207003700_the_yard                | 20261209135052 | fd806f078ed7bcd9dea5cc879fd174c8   |
+| 20261207003800_yard_auction_win_withdraw | 20261209135056 | e987a3c3b68e6f8cf53384fb08b17f00 |
+| 20261207003900_yard_pins_reopen_screening | 20261209135059 | e3a404d006d8349e59a5298df2a78c68 |
+| 20261207004000_yard_offer_notification_copy | 20261209135102 | 69a58aed276dc28de996f947218d99b3 |
+
+- Edge Function `yard-submit` deployed to PROD as **version 1** (`verify_jwt` on). DEV v3 was
+  deployed as the two source files `index.ts` + `lib/moderation.ts` (not an esbuild bundle; only 2
+  files, under the MCP's 4-file limit), so PROD got the same two repo files. PROD `ezbr_sha256`
+  `ca820ad07c…` = DEV v3 `ezbr_sha256`.
+- PROD Edge Function secrets, checked by name only: `HYPE_MAN_PROVIDER`, `HYPE_MAN_MODEL`,
+  `HYPE_MAN_API_KEY` are present (plus the built-in `SUPABASE_*`). No `YARD_MODERATION_*` pair, so
+  the classifier uses the HYPE MAN key and model, as on DEV.
+- pg_cron: `get-active-yard-auctions` (`* * * * *`, `select private.yard_close_auctions()`, active)
+  exists on PROD; its first runs (8:51 and 8:52 AM ET) succeeded.
+- Reference data, PROD = DEV: 36 Yard categories, 342 screen terms; permissions `yard.view`,
+  `yard.list`, `yard.moderate` (30 permissions total); 15 Yard role permissions (30 / 124 total):
+  `yard.view` + `yard.list` for student, active_member, faculty, staff, alumni, active_alum and
+  university_admin; `yard.moderate` for university_admin only. Campus Yard boundary 1,500 m.
+- Storage: private bucket `yard-photos` (5 MB, jpeg/png/webp) exists, 3 Yard storage policies.
+- No `anon` execute on any Yard function.
+- Schema fingerprints PROD vs DEV (columns, constraints, indexes, policies, RLS, functions,
+  triggers, anon/authenticated grants, enums, cron jobs) are identical.
+- Security advisors: 56 warnings, all `authenticated_security_definer_function_executable`
+  (was 34). The 22 new ones are the Yard RPCs (`yard_browse`, `yard_listing`, `yard_make_offer`,
+  `yard_place_bid`, `yard_respond_offer`, `yard_arrive`, `yard_moderate_listing`, …), the same
+  intended pattern as earlier member/admin entry points; each checks auth/permission itself.
+  DEV shows the same 56.
+- Performance advisors: 3 INFO unindexed foreign keys and 9 WARN multiple permissive policies,
+  all on pre-Yard tables (organizations, profiles, universities, …); 117 INFO unused indexes
+  (expected on an empty database). Nothing Yard-specific.
+- Smoke test on PROD: `yard-submit` with no Authorization header → 401
+  `UNAUTHORIZED_NO_AUTH_HEADER`; bogus bearer → 401 `UNAUTHORIZED_INVALID_JWT_FORMAT`.
+- PROD after: 0 auth users, 0 profiles, 0 Yard listings, 0 storage objects, 1 university.
+  No test data was created on PROD.
