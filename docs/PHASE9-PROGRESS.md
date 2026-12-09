@@ -35,3 +35,20 @@ Spec: §21 (geofencing: Yard campus boundaries), §31 (marketplace manipulation)
 - `supabase/tests/yard_test.sql` (156 checks; all suites 896 locally), added to run-local.sh.
 - `src/types/database.ts` regenerated from DEV (kept the hand-made optional
   `organization_contacts.university_id` insert field) plus Yard aliases.
+- Migration `20261207003800_yard_auction_win_withdraw.sql` (an auction winner who withdraws ends
+  the auction) applied to DEV, history version `20261207003800`.
+- Edge Function `yard-submit` deployed on DEV (v2, `verify_jwt` on). The deployed bundle matches
+  the repo (`index.ts` + `lib/moderation.ts`, including the classifier prompt fix). Secrets it
+  reads, by name only: `YARD_MODERATION_API_KEY` + `YARD_MODERATION_MODEL` (optional own pair),
+  otherwise `HYPE_MAN_PROVIDER` (must be `openai`), `HYPE_MAN_API_KEY`, `HYPE_MAN_MODEL`, plus
+  the built-in `SUPABASE_URL`, `SUPABASE_ANON_KEY` / `SUPABASE_PUBLISHABLE_KEY` and
+  `SUPABASE_SERVICE_ROLE_KEY`. On DEV only the HYPE MAN trio is set. With no usable key the
+  function records `not_configured` and the listing is held for a University Admin (unit-tested
+  in `yard-moderation.test.ts`).
+- Edge function tests, app (browse, listing detail, create/edit, offers, bids, meetups, safe
+  spots, review queue), search and notifications, DEV e2e (`scripts/e2e-dev-phase9.mjs`, 75
+  checks incl. OpenAI-backed submit, alumni rule, geofenced meetups, auctions + pg_cron, reports,
+  restrictions, search).
+- `docs/THE-YARD.md` written (feature reference and product decisions).
+- Local checks on the final code: typecheck, lint, prettier, Jest 335 tests (35 suites), DB 896
+  checks.
