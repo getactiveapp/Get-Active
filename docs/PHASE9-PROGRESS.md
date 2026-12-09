@@ -201,3 +201,14 @@ service so it can be credible to the buyer"
   `03-create-listing-service-photos-hint-light.png` (services hint). One temporary verified demo
   student was created on DEV to sign in and deleted afterwards; DEV is back to 0 users, 0 listings,
   0 storage objects. The emulator was shut down.
+
+## CI fix: expo-doctor react-native patch (2026-12-09 ~10:40 AM ET)
+
+- Cause: Expo SDK 58's dependency check started expecting react-native 0.88.2; the repo had
+  0.88.1. CI job "Typecheck, lint, test, export" failed at `npx expo-doctor` on 9bc38a1
+  (run 48324247923) and on phase-10-admin.
+- Fix: `npx expo install --fix` result (react-native 0.88.2 in package.json + lockfile,
+  nothing else in package.json changed) committed to `phase-9-the-yard`. No check was disabled,
+  skipped or excluded.
+- Local: `npx expo-doctor` 20/20, `npm run verify` green (37 suites, 352 tests), iOS and Android
+  `expo export` succeed.
