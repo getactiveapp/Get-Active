@@ -1938,6 +1938,7 @@ export type Database = {
           state: string | null;
           timezone: string;
           updated_at: string;
+          yard_boundary_m: number;
         };
         ComputedFields: never;
         Insert: {
@@ -1953,6 +1954,7 @@ export type Database = {
           state?: string | null;
           timezone?: string;
           updated_at?: string;
+          yard_boundary_m?: number;
         };
         Update: {
           city?: string | null;
@@ -1967,6 +1969,7 @@ export type Database = {
           state?: string | null;
           timezone?: string;
           updated_at?: string;
+          yard_boundary_m?: number;
         };
         Relationships: [];
       };
@@ -2216,6 +2219,619 @@ export type Database = {
           },
         ];
       };
+      yard_bids: {
+        Row: {
+          amount_cents: number;
+          bidder_id: string;
+          created_at: string;
+          id: string;
+          listing_id: string;
+          university_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          bidder_id: string;
+          created_at?: string;
+          id?: string;
+          listing_id: string;
+          university_id: string;
+        };
+        Update: {
+          amount_cents?: number;
+          bidder_id?: string;
+          created_at?: string;
+          id?: string;
+          listing_id?: string;
+          university_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'yard_bids_bidder_id_fkey';
+            columns: ['bidder_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'yard_bids_listing_id_fkey';
+            columns: ['listing_id'];
+            isOneToOne: false;
+            referencedRelation: 'yard_listings';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'yard_bids_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      yard_categories: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          is_active: boolean;
+          kind: Database['public']['Enums']['yard_listing_kind'];
+          name: string;
+          slug: string;
+          sort_order: number;
+          university_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_active?: boolean;
+          kind: Database['public']['Enums']['yard_listing_kind'];
+          name: string;
+          slug: string;
+          sort_order?: number;
+          university_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_active?: boolean;
+          kind?: Database['public']['Enums']['yard_listing_kind'];
+          name?: string;
+          slug?: string;
+          sort_order?: number;
+          university_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'yard_categories_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'yard_categories_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      yard_listings: {
+        Row: {
+          appeal_note: string | null;
+          appealed_at: string | null;
+          auction_ends_at: string | null;
+          auction_reopen_count: number;
+          bid_count: number;
+          bid_increment_cents: number;
+          category_id: string;
+          closed_at: string | null;
+          condition: Database['public']['Enums']['yard_item_condition'] | null;
+          created_at: string;
+          current_bid_cents: number | null;
+          description: string;
+          exchange_type: Database['public']['Enums']['yard_exchange_type'];
+          id: string;
+          kind: Database['public']['Enums']['yard_listing_kind'];
+          meetup_spot_id: string | null;
+          moderation_note: string | null;
+          opening_bid_cents: number | null;
+          original_ends_at: string | null;
+          photo_paths: string[];
+          price_cents: number | null;
+          published_at: string | null;
+          rejection_reason: string | null;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          screening: NonNullable<Json>;
+          seller_id: string;
+          seller_kind: string;
+          service_terms: string | null;
+          status: Database['public']['Enums']['yard_listing_status'];
+          submitted_at: string | null;
+          title: string;
+          trade_preference: string | null;
+          under_review_at: string | null;
+          university_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          appeal_note?: string | null;
+          appealed_at?: string | null;
+          auction_ends_at?: string | null;
+          auction_reopen_count?: number;
+          bid_count?: number;
+          bid_increment_cents?: number;
+          category_id: string;
+          closed_at?: string | null;
+          condition?: Database['public']['Enums']['yard_item_condition'] | null;
+          created_at?: string;
+          current_bid_cents?: number | null;
+          description: string;
+          exchange_type: Database['public']['Enums']['yard_exchange_type'];
+          id?: string;
+          kind: Database['public']['Enums']['yard_listing_kind'];
+          meetup_spot_id?: string | null;
+          moderation_note?: string | null;
+          opening_bid_cents?: number | null;
+          original_ends_at?: string | null;
+          photo_paths?: string[];
+          price_cents?: number | null;
+          published_at?: string | null;
+          rejection_reason?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          screening?: NonNullable<Json>;
+          seller_id: string;
+          seller_kind?: string;
+          service_terms?: string | null;
+          status?: Database['public']['Enums']['yard_listing_status'];
+          submitted_at?: string | null;
+          title: string;
+          trade_preference?: string | null;
+          under_review_at?: string | null;
+          university_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          appeal_note?: string | null;
+          appealed_at?: string | null;
+          auction_ends_at?: string | null;
+          auction_reopen_count?: number;
+          bid_count?: number;
+          bid_increment_cents?: number;
+          category_id?: string;
+          closed_at?: string | null;
+          condition?: Database['public']['Enums']['yard_item_condition'] | null;
+          created_at?: string;
+          current_bid_cents?: number | null;
+          description?: string;
+          exchange_type?: Database['public']['Enums']['yard_exchange_type'];
+          id?: string;
+          kind?: Database['public']['Enums']['yard_listing_kind'];
+          meetup_spot_id?: string | null;
+          moderation_note?: string | null;
+          opening_bid_cents?: number | null;
+          original_ends_at?: string | null;
+          photo_paths?: string[];
+          price_cents?: number | null;
+          published_at?: string | null;
+          rejection_reason?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          screening?: NonNullable<Json>;
+          seller_id?: string;
+          seller_kind?: string;
+          service_terms?: string | null;
+          status?: Database['public']['Enums']['yard_listing_status'];
+          submitted_at?: string | null;
+          title?: string;
+          trade_preference?: string | null;
+          under_review_at?: string | null;
+          university_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'yard_listings_category_id_fkey';
+            columns: ['category_id'];
+            isOneToOne: false;
+            referencedRelation: 'yard_categories';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'yard_listings_meetup_spot_id_fkey';
+            columns: ['meetup_spot_id'];
+            isOneToOne: false;
+            referencedRelation: 'yard_meetup_spots';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'yard_listings_reviewed_by_fkey';
+            columns: ['reviewed_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'yard_listings_seller_id_fkey';
+            columns: ['seller_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'yard_listings_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      yard_meetup_spots: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          details: string;
+          id: string;
+          is_active: boolean;
+          latitude: number;
+          longitude: number;
+          name: string;
+          radius_m: number;
+          university_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          details?: string;
+          id?: string;
+          is_active?: boolean;
+          latitude: number;
+          longitude: number;
+          name: string;
+          radius_m?: number;
+          university_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          details?: string;
+          id?: string;
+          is_active?: boolean;
+          latitude?: number;
+          longitude?: number;
+          name?: string;
+          radius_m?: number;
+          university_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'yard_meetup_spots_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'yard_meetup_spots_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      yard_offers: {
+        Row: {
+          amount_cents: number | null;
+          buyer_arrived_at: string | null;
+          buyer_id: string;
+          closed_at: string | null;
+          created_at: string;
+          id: string;
+          kind: Database['public']['Enums']['yard_offer_kind'];
+          listing_id: string;
+          meetup_at: string | null;
+          meetup_latitude: number | null;
+          meetup_longitude: number | null;
+          meetup_place: string | null;
+          meetup_radius_m: number | null;
+          meetup_spot_id: string | null;
+          offer_text: string | null;
+          responded_at: string | null;
+          seller_arrived_at: string | null;
+          status: Database['public']['Enums']['yard_offer_status'];
+          university_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents?: number | null;
+          buyer_arrived_at?: string | null;
+          buyer_id: string;
+          closed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          kind: Database['public']['Enums']['yard_offer_kind'];
+          listing_id: string;
+          meetup_at?: string | null;
+          meetup_latitude?: number | null;
+          meetup_longitude?: number | null;
+          meetup_place?: string | null;
+          meetup_radius_m?: number | null;
+          meetup_spot_id?: string | null;
+          offer_text?: string | null;
+          responded_at?: string | null;
+          seller_arrived_at?: string | null;
+          status?: Database['public']['Enums']['yard_offer_status'];
+          university_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount_cents?: number | null;
+          buyer_arrived_at?: string | null;
+          buyer_id?: string;
+          closed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          kind?: Database['public']['Enums']['yard_offer_kind'];
+          listing_id?: string;
+          meetup_at?: string | null;
+          meetup_latitude?: number | null;
+          meetup_longitude?: number | null;
+          meetup_place?: string | null;
+          meetup_radius_m?: number | null;
+          meetup_spot_id?: string | null;
+          offer_text?: string | null;
+          responded_at?: string | null;
+          seller_arrived_at?: string | null;
+          status?: Database['public']['Enums']['yard_offer_status'];
+          university_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'yard_offers_buyer_id_fkey';
+            columns: ['buyer_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'yard_offers_listing_id_fkey';
+            columns: ['listing_id'];
+            isOneToOne: false;
+            referencedRelation: 'yard_listings';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'yard_offers_meetup_spot_id_fkey';
+            columns: ['meetup_spot_id'];
+            isOneToOne: false;
+            referencedRelation: 'yard_meetup_spots';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'yard_offers_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      yard_reports: {
+        Row: {
+          created_at: string;
+          details: string;
+          id: string;
+          listing_excerpt: string | null;
+          listing_id: string | null;
+          reason: Database['public']['Enums']['yard_report_reason'];
+          reporter_id: string | null;
+          resolution_note: string | null;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          seller_id: string | null;
+          status: Database['public']['Enums']['report_status'];
+          university_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          details?: string;
+          id?: string;
+          listing_excerpt?: string | null;
+          listing_id?: string | null;
+          reason: Database['public']['Enums']['yard_report_reason'];
+          reporter_id?: string | null;
+          resolution_note?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          seller_id?: string | null;
+          status?: Database['public']['Enums']['report_status'];
+          university_id: string;
+        };
+        Update: {
+          created_at?: string;
+          details?: string;
+          id?: string;
+          listing_excerpt?: string | null;
+          listing_id?: string | null;
+          reason?: Database['public']['Enums']['yard_report_reason'];
+          reporter_id?: string | null;
+          resolution_note?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          seller_id?: string | null;
+          status?: Database['public']['Enums']['report_status'];
+          university_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'yard_reports_listing_id_fkey';
+            columns: ['listing_id'];
+            isOneToOne: false;
+            referencedRelation: 'yard_listings';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'yard_reports_reporter_id_fkey';
+            columns: ['reporter_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'yard_reports_reviewed_by_fkey';
+            columns: ['reviewed_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'yard_reports_seller_id_fkey';
+            columns: ['seller_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'yard_reports_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      yard_restrictions: {
+        Row: {
+          automatic: boolean;
+          created_at: string;
+          created_by: string | null;
+          ends_at: string | null;
+          id: string;
+          lift_note: string | null;
+          lifted_at: string | null;
+          lifted_by: string | null;
+          reason: string;
+          university_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          automatic?: boolean;
+          created_at?: string;
+          created_by?: string | null;
+          ends_at?: string | null;
+          id?: string;
+          lift_note?: string | null;
+          lifted_at?: string | null;
+          lifted_by?: string | null;
+          reason: string;
+          university_id: string;
+          user_id: string;
+        };
+        Update: {
+          automatic?: boolean;
+          created_at?: string;
+          created_by?: string | null;
+          ends_at?: string | null;
+          id?: string;
+          lift_note?: string | null;
+          lifted_at?: string | null;
+          lifted_by?: string | null;
+          reason?: string;
+          university_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'yard_restrictions_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'yard_restrictions_lifted_by_fkey';
+            columns: ['lifted_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'yard_restrictions_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'yard_restrictions_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      yard_strikes: {
+        Row: {
+          created_at: string;
+          id: string;
+          kind: string;
+          listing_id: string | null;
+          university_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          kind: string;
+          listing_id?: string | null;
+          university_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          listing_id?: string | null;
+          university_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'yard_strikes_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'yard_strikes_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -2304,8 +2920,125 @@ export type Database = {
         }[];
       };
       hype_man_begin_turn: {
-        Args: { p_conversation_id: string | null; p_message: string };
+        Args: { p_conversation_id: string; p_message: string };
         Returns: Json;
+      };
+      hype_man_event: {
+        Args: { p_event_id: string };
+        Returns: {
+          cancellation_reason: string;
+          capacity: number;
+          category: string;
+          description: string;
+          ends_at: string;
+          going_count: number;
+          has_check_in_area: boolean;
+          host_name: string;
+          i_am_going: boolean;
+          id: string;
+          is_school_event: boolean;
+          location_address: string;
+          location_name: string;
+          organization_name: string;
+          registration_required: boolean;
+          spots_left: number;
+          starts_at: string;
+          status: string;
+          tags: string[];
+          ticket_url: string;
+          time_zone: string;
+          title: string;
+        }[];
+      };
+      hype_man_events: {
+        Args: {
+          p_category?: string;
+          p_limit?: number;
+          p_query?: string;
+          p_window?: string;
+        };
+        Returns: {
+          capacity: number;
+          category: string;
+          ends_at: string;
+          going_count: number;
+          happening_now: boolean;
+          host_name: string;
+          id: string;
+          is_school_event: boolean;
+          location_address: string;
+          location_name: string;
+          organization_name: string;
+          registration_required: boolean;
+          starts_at: string;
+          status: string;
+          time_zone: string;
+          title: string;
+        }[];
+      };
+      hype_man_finish_turn: {
+        Args: {
+          p_answer?: Json;
+          p_content?: string;
+          p_error_code?: string;
+          p_input_tokens?: number;
+          p_model?: string;
+          p_output_tokens?: number;
+          p_provider?: string;
+          p_request_id: string;
+          p_status: string;
+          p_tool_calls?: number;
+        };
+        Returns: Json;
+      };
+      hype_man_my_plans: { Args: Record<PropertyKey, never>; Returns: Json };
+      hype_man_organizations: {
+        Args: { p_limit?: number; p_query?: string };
+        Returns: {
+          category: string;
+          description: string;
+          id: string;
+          is_school: boolean;
+          name: string;
+          next_event_at: string;
+          next_event_title: string;
+          posts_last_30d: number;
+          time_zone: string;
+          upcoming_events: number;
+        }[];
+      };
+      hype_man_popular_events: {
+        Args: { p_days?: number; p_limit?: number };
+        Returns: {
+          capacity: number;
+          ends_at: string;
+          going_count: number;
+          going_last_48h: number;
+          host_name: string;
+          id: string;
+          is_school_event: boolean;
+          like_count: number;
+          location_name: string;
+          percent_full: number;
+          score: number;
+          starts_at: string;
+          time_zone: string;
+          title: string;
+        }[];
+      };
+      hype_man_viewer: { Args: Record<PropertyKey, never>; Returns: Json };
+      hype_man_weather_point: {
+        Args: { p_id?: string; p_kind?: string };
+        Returns: {
+          ends_at: string;
+          latitude: number;
+          longitude: number;
+          place: string;
+          source: string;
+          starts_at: string;
+          time_zone: string;
+          title: string;
+        }[];
       };
       invite_to_event: {
         Args: { p_event_id: string; p_recipient_ids: string[] };
@@ -2753,6 +3486,223 @@ export type Database = {
         Args: { p_post_id: string; p_recipient_ids?: string[] };
         Returns: number;
       };
+      yard_active_restrictions: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          automatic: boolean;
+          created_at: string;
+          ends_at: string;
+          id: string;
+          member_name: string;
+          reason: string;
+          user_id: string;
+        }[];
+      };
+      yard_appeal_listing: {
+        Args: { p_listing_id: string; p_note: string };
+        Returns: Database['public']['Enums']['yard_listing_status'];
+      };
+      yard_arrive: {
+        Args: {
+          p_accuracy_m: number;
+          p_latitude: number;
+          p_longitude: number;
+          p_mocked?: boolean;
+          p_offer_id: string;
+        };
+        Returns: {
+          distance_m: number;
+          outcome: string;
+          radius_m: number;
+        }[];
+      };
+      yard_browse: {
+        Args: {
+          p_category_id?: string;
+          p_exchange_type?: Database['public']['Enums']['yard_exchange_type'];
+          p_kind?: Database['public']['Enums']['yard_listing_kind'];
+          p_limit?: number;
+          p_offset?: number;
+          p_query?: string;
+          p_sort?: string;
+        };
+        Returns: {
+          auction_ends_at: string;
+          bid_count: number;
+          category_id: string;
+          category_name: string;
+          condition: Database['public']['Enums']['yard_item_condition'];
+          current_bid_cents: number;
+          exchange_type: Database['public']['Enums']['yard_exchange_type'];
+          id: string;
+          kind: Database['public']['Enums']['yard_listing_kind'];
+          meetup_spot_name: string;
+          opening_bid_cents: number;
+          photo_path: string;
+          price_cents: number;
+          published_at: string;
+          seller_account_type: Database['public']['Enums']['account_type'];
+          seller_id: string;
+          seller_name: string;
+          title: string;
+          trade_preference: string;
+        }[];
+      };
+      yard_cancel_offer: {
+        Args: { p_offer_id: string };
+        Returns: Database['public']['Enums']['yard_offer_status'];
+      };
+      yard_complete_offer: {
+        Args: { p_offer_id: string };
+        Returns: Database['public']['Enums']['yard_offer_status'];
+      };
+      yard_finish_screening: {
+        Args: { p_ai: Json; p_listing_id: string };
+        Returns: Json;
+      };
+      yard_lift_restriction: {
+        Args: { p_note?: string; p_restriction_id: string };
+        Returns: undefined;
+      };
+      yard_limits: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          auction_max_days: number;
+          auction_min_hours: number;
+          auto_restriction_days: number;
+          bids_per_hour: number;
+          gps_accuracy_m: number;
+          listings_per_day: number;
+          max_photos: number;
+          max_price_cents: number;
+          offers_per_day: number;
+          report_hide_threshold: number;
+          reports_per_day: number;
+          snipe_max_extension_minutes: number;
+          snipe_window_minutes: number;
+          strikes_for_restriction: number;
+          submits_per_day: number;
+        }[];
+      };
+      yard_listing: { Args: { p_listing_id: string }; Returns: Json };
+      yard_listing_bids: {
+        Args: { p_listing_id: string };
+        Returns: {
+          amount_cents: number;
+          bidder_label: string;
+          created_at: string;
+          is_leading: boolean;
+          is_mine: boolean;
+        }[];
+      };
+      yard_listing_offers: {
+        Args: { p_listing_id: string };
+        Returns: {
+          amount_cents: number;
+          buyer_account_type: Database['public']['Enums']['account_type'];
+          buyer_arrived_at: string;
+          buyer_id: string;
+          buyer_name: string;
+          created_at: string;
+          id: string;
+          kind: Database['public']['Enums']['yard_offer_kind'];
+          meetup_at: string;
+          meetup_spot_id: string;
+          meetup_spot_name: string;
+          offer_text: string;
+          seller_arrived_at: string;
+          status: Database['public']['Enums']['yard_offer_status'];
+        }[];
+      };
+      yard_make_offer: {
+        Args: { p_listing_id: string; p_offer_text?: string };
+        Returns: string;
+      };
+      yard_moderate_listing: {
+        Args: { p_action: string; p_listing_id: string; p_note?: string };
+        Returns: string[];
+      };
+      yard_my_activity: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          amount_cents: number;
+          auction_ends_at: string;
+          exchange_type: Database['public']['Enums']['yard_exchange_type'];
+          is_leading: boolean;
+          kind: string;
+          listing_id: string;
+          listing_status: Database['public']['Enums']['yard_listing_status'];
+          listing_title: string;
+          meetup_at: string;
+          offer_id: string;
+          offer_kind: Database['public']['Enums']['yard_offer_kind'];
+          offer_status: Database['public']['Enums']['yard_offer_status'];
+          photo_path: string;
+          updated_at: string;
+        }[];
+      };
+      yard_offer: { Args: { p_offer_id: string }; Returns: Json };
+      yard_place_bid: {
+        Args: { p_amount_cents: number; p_listing_id: string };
+        Returns: Json;
+      };
+      yard_report_listing: {
+        Args: {
+          p_details?: string;
+          p_listing_id: string;
+          p_reason: Database['public']['Enums']['yard_report_reason'];
+        };
+        Returns: string;
+      };
+      yard_respond_offer: {
+        Args: {
+          p_accept: boolean;
+          p_meetup_at?: string;
+          p_meetup_latitude?: number;
+          p_meetup_longitude?: number;
+          p_meetup_place?: string;
+          p_meetup_radius_m?: number;
+          p_meetup_spot_id?: string;
+          p_offer_id: string;
+        };
+        Returns: Database['public']['Enums']['yard_offer_status'];
+      };
+      yard_restrict_member: {
+        Args: { p_days: number; p_reason: string; p_user_id: string };
+        Returns: string;
+      };
+      yard_review_queue: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          appeal_note: string;
+          category_name: string;
+          description: string;
+          exchange_type: Database['public']['Enums']['yard_exchange_type'];
+          first_flagged_at: string;
+          kind: Database['public']['Enums']['yard_listing_kind'];
+          listing_id: string;
+          photo_paths: string[];
+          queue_reason: string;
+          rejection_reason: string;
+          report_count: number;
+          report_details: string[];
+          report_reasons: Database['public']['Enums']['yard_report_reason'][];
+          screening: Json;
+          seller_id: string;
+          seller_name: string;
+          seller_restricted: boolean;
+          seller_strikes: number;
+          status: Database['public']['Enums']['yard_listing_status'];
+          title: string;
+          under_review: boolean;
+        }[];
+      };
+      yard_set_campus_boundary: { Args: { p_meters: number }; Returns: number };
+      yard_submit_listing: { Args: { p_listing_id: string }; Returns: Json };
+      yard_withdraw_listing: {
+        Args: { p_listing_id: string };
+        Returns: Database['public']['Enums']['yard_listing_status'];
+      };
     };
     Enums: {
       account_type: 'student' | 'faculty' | 'staff' | 'active_member' | 'alumni' | 'active_alum';
@@ -2779,7 +3729,8 @@ export type Database = {
         | 'university_announcements'
         | 'shared_posts'
         | 'hype_man'
-        | 'friend_finder';
+        | 'friend_finder'
+        | 'yard';
       post_share_channel: 'in_app' | 'external';
       report_reason:
         | 'spam'
@@ -2793,6 +3744,34 @@ export type Database = {
         | 'other';
       report_status: 'open' | 'actioned' | 'dismissed';
       verification_status: 'unverified' | 'pending' | 'verified' | 'rejected';
+      yard_exchange_type: 'sell' | 'trade' | 'service_exchange' | 'free' | 'auction';
+      yard_item_condition: 'new' | 'like_new' | 'good' | 'fair' | 'for_parts';
+      yard_listing_kind: 'item' | 'service';
+      yard_listing_status:
+        | 'draft'
+        | 'screening'
+        | 'pending_review'
+        | 'active'
+        | 'reserved'
+        | 'completed'
+        | 'ended'
+        | 'withdrawn'
+        | 'rejected'
+        | 'removed';
+      yard_offer_kind: 'request' | 'trade' | 'claim' | 'auction_win';
+      yard_offer_status:
+        'pending' | 'accepted' | 'declined' | 'withdrawn' | 'cancelled' | 'completed';
+      yard_report_reason:
+        | 'prohibited_item'
+        | 'drugs'
+        | 'weapons'
+        | 'stolen_property'
+        | 'fraud_scam'
+        | 'counterfeit'
+        | 'prohibited_exchange'
+        | 'misleading'
+        | 'harassment'
+        | 'other';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -2940,6 +3919,7 @@ export const Constants = {
         'shared_posts',
         'hype_man',
         'friend_finder',
+        'yard',
       ],
       post_share_channel: ['in_app', 'external'],
       report_reason: [
@@ -2955,6 +3935,35 @@ export const Constants = {
       ],
       report_status: ['open', 'actioned', 'dismissed'],
       verification_status: ['unverified', 'pending', 'verified', 'rejected'],
+      yard_exchange_type: ['sell', 'trade', 'service_exchange', 'free', 'auction'],
+      yard_item_condition: ['new', 'like_new', 'good', 'fair', 'for_parts'],
+      yard_listing_kind: ['item', 'service'],
+      yard_listing_status: [
+        'draft',
+        'screening',
+        'pending_review',
+        'active',
+        'reserved',
+        'completed',
+        'ended',
+        'withdrawn',
+        'rejected',
+        'removed',
+      ],
+      yard_offer_kind: ['request', 'trade', 'claim', 'auction_win'],
+      yard_offer_status: ['pending', 'accepted', 'declined', 'withdrawn', 'cancelled', 'completed'],
+      yard_report_reason: [
+        'prohibited_item',
+        'drugs',
+        'weapons',
+        'stolen_property',
+        'fraud_scam',
+        'counterfeit',
+        'prohibited_exchange',
+        'misleading',
+        'harassment',
+        'other',
+      ],
     },
   },
 } as const;
@@ -2989,3 +3998,23 @@ export type OrganizationContact = Tables<'organization_contacts'>;
 export type OrganizationOfficer =
   Database['public']['Functions']['organization_officers']['Returns'][number];
 export type Post = Tables<'posts'>;
+export type YardListing = Tables<'yard_listings'>;
+export type YardListingKind = Database['public']['Enums']['yard_listing_kind'];
+export type YardExchangeType = Database['public']['Enums']['yard_exchange_type'];
+export type YardListingStatus = Database['public']['Enums']['yard_listing_status'];
+export type YardItemCondition = Database['public']['Enums']['yard_item_condition'];
+export type YardOfferKind = Database['public']['Enums']['yard_offer_kind'];
+export type YardOfferStatus = Database['public']['Enums']['yard_offer_status'];
+export type YardReportReason = Database['public']['Enums']['yard_report_reason'];
+export type YardCategory = Tables<'yard_categories'>;
+export type YardMeetupSpot = Tables<'yard_meetup_spots'>;
+export type YardRestriction = Tables<'yard_restrictions'>;
+export type YardBrowseRow = Database['public']['Functions']['yard_browse']['Returns'][number];
+export type YardListingOfferRow =
+  Database['public']['Functions']['yard_listing_offers']['Returns'][number];
+export type YardBidRow = Database['public']['Functions']['yard_listing_bids']['Returns'][number];
+export type YardActivityRow =
+  Database['public']['Functions']['yard_my_activity']['Returns'][number];
+export type YardQueueRow = Database['public']['Functions']['yard_review_queue']['Returns'][number];
+export type YardRestrictionRow =
+  Database['public']['Functions']['yard_active_restrictions']['Returns'][number];

@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 
 import { Button, Notice } from '@/components/ui';
 import { authErrorMessage, deleteMyAccount } from '@/features/auth';
+import { removeMyYardPhotos } from '@/features/yard';
 import { logger } from '@/lib/logger';
 
 /**
@@ -17,6 +18,8 @@ export function DeleteAccountButton() {
     setBusy(true);
     setError(null);
     try {
+      // Yard listing photos live in Storage; remove them while the listings still exist.
+      await removeMyYardPhotos();
       await deleteMyAccount();
     } catch (e) {
       logger.error('Account deletion failed', e);

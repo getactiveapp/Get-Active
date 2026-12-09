@@ -32,7 +32,7 @@ function useDebounced(value: string, ms: number): string {
   return debounced;
 }
 
-/** Spec §33. Events, Active Members and organizations today; posts and The Yard join as they launch. */
+/** Spec §33: events, Active Members, organizations, posts and The Yard listings. */
 export default function SearchScreen() {
   const { spacing, colors } = useTheme();
   const [text, setText] = useState('');
@@ -75,7 +75,7 @@ export default function SearchScreen() {
         label="Search your campus"
         value={text}
         onChangeText={setText}
-        placeholder="Events, Active Members, organizations"
+        placeholder="Events, members, organizations, posts, The Yard"
         autoFocus
         autoCapitalize="none"
         autoCorrect={false}
@@ -83,8 +83,8 @@ export default function SearchScreen() {
       />
       {query.length < SEARCH_MIN_LENGTH ? (
         <Text color="textMuted">
-          Search upcoming events, Active Members and their organizations at your university. Posts
-          and The Yard become searchable as they launch.
+          Search upcoming events, Active Members, organizations, posts and The Yard listings at your
+          university.
         </Text>
       ) : first.status === 'loading' || first.status === 'idle' ? (
         <LoadingState message="Searching…" />
@@ -109,7 +109,9 @@ export default function SearchScreen() {
                       ? `/organizations/${r.id}`
                       : r.kind === 'post'
                         ? `/posts/${r.id}`
-                        : `/members/${r.id}`,
+                        : r.kind === 'yard_listing'
+                          ? `/yard/${r.id}`
+                          : `/members/${r.id}`,
                 )
               }
               accessibilityLabel={`${r.title}, ${r.subtitle}`}
@@ -125,7 +127,7 @@ export default function SearchScreen() {
                   />
                 ) : r.kind === 'organization' ? (
                   <OrgLogo path={r.avatar_path} name={r.title} size={44} />
-                ) : r.kind === 'post' ? (
+                ) : r.kind === 'post' || r.kind === 'yard_listing' ? (
                   <View
                     style={{
                       width: 44,
@@ -136,7 +138,13 @@ export default function SearchScreen() {
                       backgroundColor: colors.surfaceAlt,
                     }}
                   >
-                    <Ionicons name="chatbubble-ellipses-outline" size={22} color={colors.primary} />
+                    <Ionicons
+                      name={
+                        r.kind === 'post' ? 'chatbubble-ellipses-outline' : 'storefront-outline'
+                      }
+                      size={22}
+                      color={colors.primary}
+                    />
                   </View>
                 ) : (
                   <Avatar path={r.avatar_path} name={r.title} size={44} />

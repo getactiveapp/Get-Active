@@ -1,0 +1,19 @@
+-- Setup / teardown for scripts/e2e-dev-phase9.mjs on DEV ONLY.
+-- == setup == run the setup block of scripts/e2e-dev-phase4.sql (confirmed e2e users), then:
+-- update public.profiles set verification_status = 'verified', verified_at = now()
+--  where id in ('e2e00000-0000-4000-8000-00000000000a', 'e2e00000-0000-4000-8000-00000000000b');
+--
+-- == between part 1 and part 2 == (the script prints the listing id)
+-- update public.yard_listings set auction_ends_at = now() + interval '1 minute',
+--        original_ends_at = now() + interval '1 minute' where id = '<auction id>';
+--   (part 2 bids in the last 2 minutes, then moves nothing: pg_cron closes the auction)
+--
+-- == teardown == (the script deletes its listings and their photos through the API first)
+-- delete from public.yard_meetup_spots where created_by::text like 'e2e00000-%' or created_by is null;
+-- update public.universities set yard_boundary_m = 1500 where slug = 'central-state';
+-- delete from public.audit_log
+--   where action like 'yard.%' or actor_id::text like 'e2e00000-%' or target_id like 'e2e00000-%'
+--      or metadata ->> 'user_id' like 'e2e00000-%';
+-- delete from auth.users where id::text like 'e2e00000-%';  -- cascades to profiles, listings,
+--   offers, bids, reports, strikes, restrictions, notifications and arrival attempts.
+-- select count(*) from storage.objects where bucket_id = 'yard-photos';  -- must be 0

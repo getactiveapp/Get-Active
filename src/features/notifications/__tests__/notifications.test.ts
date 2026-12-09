@@ -9,6 +9,15 @@ describe('notification links', () => {
     expect(notificationHref({ route: '/profile' })).toBe('/profile');
     expect(notificationHref({ route: '/active-member' })).toBe('/active-member');
     expect(notificationHref({ route: 'https://evil.example' })).toBeNull();
+    expect(notificationHref({ route: '/yard/mine' })).toBe('/yard/mine');
+    expect(notificationHref({ route: '/yard/11111111-2222-4333-8444-555555555555' })).toBe(
+      '/yard/11111111-2222-4333-8444-555555555555',
+    );
+    expect(notificationHref({ route: '/yard/offers/11111111-2222-4333-8444-555555555555' })).toBe(
+      '/yard/offers/11111111-2222-4333-8444-555555555555',
+    );
+    expect(notificationHref({ route: '/yard/review' })).toBeNull();
+    expect(notificationHref({ route: '/yard/offers/x' })).toBeNull();
     expect(notificationHref({ route: '/review-accounts/../x' })).toBeNull();
     expect(notificationHref({})).toBeNull();
     expect(notificationHref(null)).toBeNull();
@@ -38,6 +47,7 @@ describe('notification preferences', () => {
         'posts',
         'shared_posts',
         'university_announcements',
+        'yard',
       ].sort(),
     );
     expect(isCategoryEnabled('account', [{ category: 'account', in_app_enabled: false }])).toBe(
