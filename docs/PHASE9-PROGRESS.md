@@ -52,3 +52,23 @@ Spec: §21 (geofencing: Yard campus boundaries), §31 (marketplace manipulation)
 - `docs/THE-YARD.md` written (feature reference and product decisions).
 - Local checks on the final code: typecheck, lint, prettier, Jest 335 tests (35 suites), DB 896
   checks.
+
+## Finishing steps (2026-12-09, ~12:15–12:40 AM ET)
+
+- Reused the previous worker's emulator (AVD `ga24p9`, console port 5566, adb server 5046) and
+  the installed release APK (identical to the `50b83b7` build; the only later commit is docs).
+  Emulator shut down afterwards.
+- Screenshots added in `/workspace/screenshots-getactive/phase9/`:
+  `11-listing-detail-for-sale-light`, `12-create-listing-form-light`,
+  `13-admin-review-queue-light`, `14-yard-home-dark`, `15-listing-detail-dark`.
+- DEV cleaned: the 6 DEMO screenshot users (and leftover e2e audit rows), 9 DEMO listings with
+  their offers, bids, reports and strikes, 3 DEMO meetup spots, notifications and the audit log
+  were removed. The 6 DEMO photos in `yard-photos` were deleted through the Storage API (5 as the
+  sellers, 1 reserved-listing photo as the demo admin). The campus Yard boundary, which the e2e
+  run had changed to 2,000 m, is back to the 1,500 m default.
+  Reference data kept: 1 university, 37 interests, 30 permissions / 124 role permissions
+  (including `yard.view`, `yard.list`, `yard.moderate`), 3 email rules, 1 org-limit row,
+  Wilberforce nearby university, 36 Yard categories, 133 Yard screen terms.
+- Local checks on `bec620a`: verify (typecheck, lint, prettier, Jest 335/335) and DB suites
+  (898 checks: yard 158) pass. CI on `bec620a` is green.
+- Draft PR #10 description completed. Nothing on PROD; nothing merged.
