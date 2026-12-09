@@ -570,6 +570,26 @@ select test_helpers.reset_actor();
 select private.yard_close_auctions(now() + interval '4 hours');
 select test_helpers.expect(test_helpers.lstatus('b9000000-0000-0000-0000-000000000009') = 'ended', 'No bids → ended');
 
+-- A winner who backs out of a pending win releases the listing: the auction ends
+select test_helpers.act_as('a9000000-0000-0000-0000-000000000001');
+insert into public.yard_listings (id, university_id, seller_id, kind, category_id, exchange_type, title, description,
+                                  opening_bid_cents, auction_ends_at)
+values ('b9000000-0000-0000-0000-000000000090', current_setting('test.csu')::uuid, auth.uid(), 'service',
+        current_setting('test.cat_haircut')::uuid, 'auction', 'Braids auction', 'One braiding session this week.',
+        500, now() + interval '3 hours');
+select public.yard_submit_listing('b9000000-0000-0000-0000-000000000090');
+select test_helpers.finish('b9000000-0000-0000-0000-000000000090');
+select test_helpers.act_as('a9000000-0000-0000-0000-000000000007');
+select public.yard_place_bid('b9000000-0000-0000-0000-000000000090', 500);
+select test_helpers.reset_actor();
+select private.yard_close_auctions(now() + interval '4 hours');
+select test_helpers.act_as('a9000000-0000-0000-0000-000000000007');
+select test_helpers.expect(public.yard_cancel_offer((select id from public.yard_offers
+  where listing_id = 'b9000000-0000-0000-0000-000000000090' and kind = 'auction_win')) = 'withdrawn', 'The winner can back out');
+select test_helpers.reset_actor();
+select test_helpers.expect(test_helpers.lstatus('b9000000-0000-0000-0000-000000000090') = 'ended',
+  'A withdrawn win ends the auction instead of leaving it reserved');
+
 -- ---------------------------------------------------------------------------
 -- Reports (§40): 3 different members hide a listing until a moderator decides
 -- ---------------------------------------------------------------------------

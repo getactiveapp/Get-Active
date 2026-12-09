@@ -156,6 +156,23 @@ function RootNavigator() {
             options={{ headerShown: true, title: 'Share with connections' }}
           />
           <Stack.Screen name="report" options={{ headerShown: true, title: 'Report' }} />
+          <Stack.Screen name="yard/new" options={{ headerShown: true, title: 'New listing' }} />
+          <Stack.Screen name="yard/mine" options={{ headerShown: true, title: 'My Yard' }} />
+          <Stack.Screen
+            name="yard/spots"
+            options={{ headerShown: true, title: 'Safe meetup spots' }}
+          />
+          <Stack.Screen name="yard/review" options={{ headerShown: true, title: 'Yard review' }} />
+          <Stack.Screen name="yard/[id]/index" options={{ headerShown: true, title: 'Listing' }} />
+          <Stack.Screen
+            name="yard/[id]/edit"
+            options={{ headerShown: true, title: 'Edit listing' }}
+          />
+          <Stack.Screen
+            name="yard/[id]/report"
+            options={{ headerShown: true, title: 'Report listing' }}
+          />
+          <Stack.Screen name="yard/offers/[id]" options={{ headerShown: true, title: 'Meetup' }} />
           <Stack.Screen
             name="friend-finder/index"
             options={{ headerShown: true, title: 'Matches' }}

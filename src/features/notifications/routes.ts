@@ -11,12 +11,15 @@ const ALLOWED_ROUTES = [
   '/notification-settings',
   '/attendance',
   '/friend-finder',
+  '/yard/mine',
 ] as const;
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const EVENT_ROUTE = new RegExp(`^/events/${UUID}$`);
 const ORGANIZATION_ROUTE = new RegExp(`^/organizations/${UUID}$`);
 const POST_ROUTE = new RegExp(`^/posts/${UUID}$`);
+const YARD_LISTING_ROUTE = new RegExp(`^/yard/${UUID}$`);
+const YARD_OFFER_ROUTE = new RegExp(`^/yard/offers/${UUID}$`);
 
 export function notificationHref(data: Json): Href | null {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
@@ -29,5 +32,7 @@ export function notificationHref(data: Json): Href | null {
   if (ORGANIZATION_ROUTE.test(route)) return route as Href;
   // Shared posts open the post.
   if (POST_ROUTE.test(route)) return route as Href;
+  // The Yard: a listing, or an offer / meetup.
+  if (YARD_LISTING_ROUTE.test(route) || YARD_OFFER_ROUTE.test(route)) return route as Href;
   return null;
 }
