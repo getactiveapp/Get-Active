@@ -79,7 +79,13 @@ Jest for the feature/screens, `scripts/e2e-dev-phase10.mjs`, docs `docs/ADMIN.md
 
 ## Decisions (defaults to confirm with Jalen)
 
-(filled in as built)
+These match what is built on DEV. Reply with any you want changed.
+
+1. **University analytics:** Faculty see the university-wide analytics by default. Staff see them only if an admin gives them access. The numbers are totals only and never show names, emails or locations.
+2. **Attendance names:** Faculty and Staff see who checked in only for events they host. University Admins can see the names for any event. The admin "All events" list shows counts only.
+3. **Roles and settings:** only University Admins can appoint or remove admins, give or take away extra access, switch someone between Faculty and Staff, remove verification, and change campus settings, email rules and organization limits. Admins can't give extra access to themselves, and every change needs a reason and is recorded in the audit log.
+4. **At least one admin:** a school always keeps at least one University Admin. An admin can step down only if another admin remains.
+5. **Active members and activity data:** "active members" in analytics counts people who opened the app. Only the day is saved (no time or location), and it is deleted after 400 days.
 
 ## Done
 
@@ -88,12 +94,13 @@ Jest for the feature/screens, `scripts/e2e-dev-phase10.mjs`, docs `docs/ADMIN.md
 - Applied to DEV with the MCP (2026-12-09 ~9:26 AM ET). The MCP stamps the run time as the
   version; the history table was not edited:
 
-  | Repo file                                   | DEV version    |
-  | ------------------------------------------- | -------------- |
-  | 20261207004100_admin_activity_and_analytics | 20261209142634 |
-  | 20261207004200_admin_members_and_roles      | 20261209142640 |
-  | 20261207004300_admin_university_settings    | 20261209142641 |
-  | 20261207004400_admin_events_attendance      | 20261209142644 |
+  | Repo file                                            | DEV version    |
+  | ---------------------------------------------------- | -------------- |
+  | 20261207004100_admin_activity_and_analytics          | 20261209142634 |
+  | 20261207004200_admin_members_and_roles               | 20261209142640 |
+  | 20261207004300_admin_university_settings             | 20261209142641 |
+  | 20261207004400_admin_events_attendance               | 20261209142644 |
+  | 20261207004500_permission_grant_validation_on_change | 20261209160449 |
 
   pg_cron `get-active-activity-retention` (`17 7 * * *`) scheduled on DEV. Security advisors:
   only the expected `authenticated_security_definer_function_executable` notices for the 14 new
@@ -140,4 +147,23 @@ supabase/tests/run-local.sh` → all database checks passed.
 
 ## Next (updated)
 
-E2E script on DEV, `docs/ADMIN.md`, emulator screenshots, DEV cleanup, Decisions, PR text.
+E2E script on DEV, `docs/ADMIN.md`, emulator screenshots, DEV cleanup, Decisions, PR text. (All done in the wrap-up below; awaiting Jalen review.)
+
+## Wrap-up (2026-12-09, ~11:45 AM ET)
+
+- Screenshots added: `/workspace/screenshots-getactive/phase10/10-moderation-hub-light.png`,
+  `11-dashboard-admin-dark.png` (existing release build on emulator `ga25gms`, port 5570; no
+  rebuild). Stray `cur1.png`, `cur2.png`, `tmp.png` deleted. Emulator shut down.
+- DEV cleaned back to reference data. Before → after: users 12 → 0 (all DEMO `de300000-*`
+  screenshot users; no E2E `e2e00000-*` users were left), profiles 12 → 0, events 6 → 0,
+  attendance 16 → 0, registrations 36 → 0, notifications 14 → 0, audit log 24 → 0, activity days
+  405 → 0, university admins 2 → 0, permission grants 2 → 0, listings 0 → 0, reports 0 → 0,
+  storage objects 0 → 0 (nothing to delete through the Storage API).
+- Campus settings: the Yard boundary was already 1,500 m; the 3 email rules (Student
+  `centralstate.edu` + `.csu`, Faculty, Staff `centralstate.edu`) were unchanged. The organization
+  limit "max officers per organization" had been changed from 5 to 6 by the DEMO admin, so it is
+  back to 5.
+- Reference data kept: 1 university, 37 interests, 30 permissions / 124 role permissions, 3 email
+  rules, 1 org-limit row, 1 nearby university, 36 Yard categories, 342 screen terms. pg_cron jobs:
+  event reminders, check-in open, yard auctions, activity retention.
+- PROD untouched. Nothing merged.
