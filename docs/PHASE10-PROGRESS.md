@@ -107,3 +107,28 @@ Jest for the feature/screens, `scripts/e2e-dev-phase10.mjs`, docs `docs/ADMIN.md
 ## Next
 
 App: feature module `src/features/admin`, Dashboard tab, admin screens, attendance reinstate.
+
+- Commit `fbfe591`: feature module `src/features/admin` (API wrappers for the 14 RPCs, response
+  parsing, labels, `use-record-activity` foreground hook). Not yet wired into any screen.
+- No uncommitted Phase 10 work was left behind: both worktrees (`/workspace/Get-Active` on
+  `phase-9-the-yard`, `/workspace/Get-Active-p10` on `phase-10-admin`) were clean apart from the
+  react-native bump below, and `git stash list` was empty.
+
+## CI fix: expo-doctor react-native patch (2026-12-09 ~10:40 AM ET)
+
+- CI failed at `npx expo-doctor` because Expo SDK 58 now expects react-native 0.88.2 (repo had
+  0.88.1): runs 48324247923 (phase-9), 48322207078 / 48324218638 / 48324674164 (phase-10).
+- Fixed on `phase-9-the-yard` in `65f47a4` (react-native 0.88.2 + lockfile), then merged into
+  `phase-10-admin` with a merge commit (`857e0d4`). No check disabled, skipped or excluded.
+- Local on phase-10 after the merge: expo-doctor 20/20, `npm run verify` green (37 suites,
+  352 tests), iOS + Android `expo export` OK, `PGHOST=/tmp PGPORT=54329 PGUSER=postgres
+supabase/tests/run-local.sh` → all database checks passed.
+
+## Next (updated)
+
+App still to build: Dashboard tab (role-aware sections), `admin/analytics`,
+`admin/moderation` hub, `admin/members` + `admin/members/[id]`, `admin/university`,
+`admin/email-rules`, `admin/events`, `admin/audit`, attendance screen Reinstate + correction
+history, hook up `use-record-activity` on app foreground. Then Jest for screens,
+`scripts/e2e-dev-phase10.mjs`, docs `docs/ADMIN.md`, emulator screenshots, and questions for
+Jalen on the defaults (the "Decisions" section is still empty). DEV only until approved.
