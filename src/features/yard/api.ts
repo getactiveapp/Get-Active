@@ -179,6 +179,7 @@ export interface ListingDetail {
   published_at: string | null;
   created_at: string;
   under_review: boolean;
+  auction_reopen_count: number;
   meetup_spot: SpotSummary | null;
   seller: {
     id: string;
@@ -193,6 +194,8 @@ export interface ListingDetail {
     restricted: boolean;
     can_take_part: boolean;
     is_leading_bidder: boolean;
+    /** Backed out of this auction as the winner: can't bid on it again. */
+    barred: boolean;
     my_offer: {
       id: string;
       kind: YardOfferKind;
@@ -446,13 +449,21 @@ export async function placeBid(
 export async function respondToOffer(
   offerId: string,
   accept: boolean,
-  meetup?: { spotId: string | null; at: Date },
+  meetup?: {
+    spotId: string | null;
+    at: Date;
+    pin?: { latitude: number; longitude: number; place: string; radiusM: number } | null;
+  },
 ): Promise<YardOfferStatus> {
   const { data, error } = await client().rpc('yard_respond_offer', {
     p_offer_id: offerId,
     p_accept: accept,
     p_meetup_spot_id: meetup?.spotId ?? undefined,
     p_meetup_at: meetup ? meetup.at.toISOString() : undefined,
+    p_meetup_latitude: meetup?.pin?.latitude,
+    p_meetup_longitude: meetup?.pin?.longitude,
+    p_meetup_place: meetup?.pin?.place,
+    p_meetup_radius_m: meetup?.pin?.radiusM,
   });
   if (error) throw error;
   return data;
@@ -510,7 +521,7 @@ export interface ArrivalResult {
   radius_m: number | null;
 }
 
-/** Geofence check at the safe meetup spot. Only the arrival time is stored. */
+/** Check-in at the meetup place. The database requires the member to be on campus and at the pin. Only the arrival time is stored. */
 export async function arriveAtSpot(
   offerId: string,
   fix: { latitude: number; longitude: number; accuracy: number | null; mocked: boolean },

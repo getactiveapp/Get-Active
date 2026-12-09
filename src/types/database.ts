@@ -2326,6 +2326,7 @@ export type Database = {
           appeal_note: string | null;
           appealed_at: string | null;
           auction_ends_at: string | null;
+          auction_reopen_count: number;
           bid_count: number;
           bid_increment_cents: number;
           category_id: string;
@@ -2364,6 +2365,7 @@ export type Database = {
           appeal_note?: string | null;
           appealed_at?: string | null;
           auction_ends_at?: string | null;
+          auction_reopen_count?: number;
           bid_count?: number;
           bid_increment_cents?: number;
           category_id: string;
@@ -2401,6 +2403,7 @@ export type Database = {
           appeal_note?: string | null;
           appealed_at?: string | null;
           auction_ends_at?: string | null;
+          auction_reopen_count?: number;
           bid_count?: number;
           bid_increment_cents?: number;
           category_id?: string;
@@ -2541,6 +2544,10 @@ export type Database = {
           kind: Database['public']['Enums']['yard_offer_kind'];
           listing_id: string;
           meetup_at: string | null;
+          meetup_latitude: number | null;
+          meetup_longitude: number | null;
+          meetup_place: string | null;
+          meetup_radius_m: number | null;
           meetup_spot_id: string | null;
           offer_text: string | null;
           responded_at: string | null;
@@ -2560,6 +2567,10 @@ export type Database = {
           kind: Database['public']['Enums']['yard_offer_kind'];
           listing_id: string;
           meetup_at?: string | null;
+          meetup_latitude?: number | null;
+          meetup_longitude?: number | null;
+          meetup_place?: string | null;
+          meetup_radius_m?: number | null;
           meetup_spot_id?: string | null;
           offer_text?: string | null;
           responded_at?: string | null;
@@ -2578,6 +2589,10 @@ export type Database = {
           kind?: Database['public']['Enums']['yard_offer_kind'];
           listing_id?: string;
           meetup_at?: string | null;
+          meetup_latitude?: number | null;
+          meetup_longitude?: number | null;
+          meetup_place?: string | null;
+          meetup_radius_m?: number | null;
           meetup_spot_id?: string | null;
           offer_text?: string | null;
           responded_at?: string | null;
@@ -3643,6 +3658,10 @@ export type Database = {
         Args: {
           p_accept: boolean;
           p_meetup_at?: string;
+          p_meetup_latitude?: number;
+          p_meetup_longitude?: number;
+          p_meetup_place?: string;
+          p_meetup_radius_m?: number;
           p_meetup_spot_id?: string;
           p_offer_id: string;
         };

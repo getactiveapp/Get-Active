@@ -160,7 +160,7 @@ function RootNavigator() {
           <Stack.Screen name="yard/mine" options={{ headerShown: true, title: 'My Yard' }} />
           <Stack.Screen
             name="yard/spots"
-            options={{ headerShown: true, title: 'Safe meetup spots' }}
+            options={{ headerShown: true, title: 'Campus meetup spots' }}
           />
           <Stack.Screen name="yard/review" options={{ headerShown: true, title: 'Yard review' }} />
           <Stack.Screen name="yard/[id]/index" options={{ headerShown: true, title: 'Listing' }} />

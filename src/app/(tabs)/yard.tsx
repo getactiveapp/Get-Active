@@ -135,7 +135,7 @@ export default function YardScreen() {
           {canView ? (
             <IconButton
               icon="location-outline"
-              label="Safe meetup spots"
+              label="Campus meetup spots"
               onPress={() => router.push('/yard/spots')}
             />
           ) : null}
@@ -160,8 +160,9 @@ export default function YardScreen() {
       ) : (
         <>
           <Notice
+            tone="brand"
             title="Meet in person. No payments in the app."
-            message="Prices are listed prices. Pay and swap face to face at a safe campus meetup spot. Get Active doesn’t process payments or hold money."
+            message="Prices are listed prices. Pay and swap face to face at a meetup spot on campus. Every meetup happens on campus. Get Active doesn’t process payments or hold money."
           />
           {canList ? <Button label="New listing" onPress={() => router.push('/yard/new')} /> : null}
           <Input

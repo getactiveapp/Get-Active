@@ -4,7 +4,7 @@ import { useTheme } from '@/theme';
 
 import { Text } from './text';
 
-export type NoticeTone = 'error' | 'success' | 'info';
+export type NoticeTone = 'error' | 'success' | 'info' | 'brand';
 
 export interface NoticeProps {
   tone?: NoticeTone;
@@ -15,8 +15,15 @@ export interface NoticeProps {
 /** Inline banner for form results. Errors are announced to screen readers. */
 export function Notice({ tone = 'info', title, message }: NoticeProps) {
   const { colors, radius, spacing } = useTheme();
+  // 'brand' is the red/black/white identity (The Yard uses it instead of the blue info tone).
   const accent =
-    tone === 'error' ? colors.danger : tone === 'success' ? colors.success : colors.info;
+    tone === 'error'
+      ? colors.danger
+      : tone === 'success'
+        ? colors.success
+        : tone === 'brand'
+          ? colors.brand
+          : colors.info;
   return (
     <View
       accessibilityRole={tone === 'error' ? 'alert' : undefined}

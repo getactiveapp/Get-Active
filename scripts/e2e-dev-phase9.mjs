@@ -133,7 +133,7 @@ if (PART === '1') {
   );
   check(cats.length === 36, 'Members see the 36 shared categories', String(cats.length));
 
-  // --- Safe meetup spots and the campus boundary (§21)
+  // --- Suggested meetup spots (optional quick picks) and the campus boundary (§21)
   const at = offset(CSU, 120, 80);
   const { data: spot, error: spotErr } = await dean.client
     .from('yard_meetup_spots')
@@ -146,7 +146,11 @@ if (PART === '1') {
     })
     .select('*')
     .single();
-  check(!spotErr && spot, 'A University Admin adds a safe meetup spot on campus', spotErr?.message);
+  check(
+    !spotErr && spot,
+    'A University Admin adds a suggested meetup spot on campus',
+    spotErr?.message,
+  );
   const far = offset(CSU, 5000, 0);
   const { error: farErr } = await dean.client
     .from('yard_meetup_spots')
@@ -381,12 +385,42 @@ if (PART === '1') {
     p_accept: true,
     p_meetup_at: meetAt,
   });
-  check(noSpot, 'Accepting needs a safe spot when the campus has spots');
+  check(
+    noSpot && /Drop a pin/.test(noSpot.message),
+    'Accepting needs a meetup pin or a suggested spot',
+    noSpot?.message,
+  );
+  const { error: farPin } = await ana.client.rpc('yard_respond_offer', {
+    p_offer_id: offerId,
+    p_accept: true,
+    p_meetup_at: meetAt,
+    p_meetup_latitude: far.latitude,
+    p_meetup_longitude: far.longitude,
+    p_meetup_place: 'E2E Off campus cafe',
+  });
+  check(
+    farPin && /must be on campus/.test(farPin.message),
+    'The seller’s pin outside the campus boundary is refused',
+    farPin?.message,
+  );
+  const { error: badPlace } = await ana.client.rpc('yard_respond_offer', {
+    p_offer_id: offerId,
+    p_accept: true,
+    p_meetup_at: meetAt,
+    p_meetup_latitude: at.latitude,
+    p_meetup_longitude: at.longitude,
+    p_meetup_place: 'Weed corner',
+  });
+  check(badPlace, 'A prohibited place name is refused');
+  // The seller drops their own pin (no admin spot involved).
   const { data: acc, error: accErr } = await ana.client.rpc('yard_respond_offer', {
     p_offer_id: offerId,
     p_accept: true,
-    p_meetup_spot_id: spot.id,
     p_meetup_at: meetAt,
+    p_meetup_latitude: at.latitude,
+    p_meetup_longitude: at.longitude,
+    p_meetup_place: 'E2E Student Center entrance',
+    p_meetup_radius_m: 50,
   });
   check(
     !accErr && acc === 'accepted' && (await status(ana, book.id)) === 'reserved',
@@ -410,7 +444,19 @@ if (PART === '1') {
     ).data?.[0];
   check(
     (await arrive(ben, offset(at, 400, 0), 8))?.outcome === 'outside',
-    'Geofence: 400 m away is outside',
+    'Geofence: 400 m away (still on campus) is outside the pin',
+  );
+  const farArrive = await arrive(ben, far, 8);
+  check(
+    farArrive?.outcome === 'off_campus' &&
+      farArrive.distance_m > 4000 &&
+      farArrive.radius_m === 2000,
+    'Check-in off campus is refused with the distance and the boundary',
+    JSON.stringify(farArrive),
+  );
+  check(
+    (await arrive(ana, far, 8))?.outcome === 'off_campus',
+    'The seller can’t check in off campus either',
   );
   check(
     (await arrive(ben, at, 80))?.outcome === 'low_accuracy',
@@ -686,8 +732,51 @@ if (PART === '1') {
     p_meetup_spot_id: state.spot,
     p_meetup_at: new Date(Date.now() + 30 * 60_000).toISOString(),
   });
-  check(wAcc === 'accepted', 'The seller schedules the winner’s meetup');
-  await mo.client.rpc('yard_complete_offer', { p_offer_id: win.offer_id });
+  check(
+    wAcc === 'accepted',
+    'The seller schedules the winner’s meetup (suggested spot quick pick)',
+  );
+  // The winner backs out: the auction goes back up for the other bidders.
+  const { data: cancelled, error: cancelErr } = await ana.client.rpc('yard_cancel_offer', {
+    p_offer_id: win.offer_id,
+  });
+  check(!cancelErr && cancelled === 'cancelled', 'The winner backs out', cancelErr?.message);
+  const { data: h2 } = await mo.client.rpc('yard_listing', { p_listing_id: hoodie });
+  const hours = (new Date(h2.auction_ends_at) - Date.now()) / 3600_000;
+  check(
+    h2.status === 'active' &&
+      h2.bid_count === 0 &&
+      h2.auction_reopen_count === 1 &&
+      hours > 23.5 &&
+      hours < 24.1,
+    'The auction is back up as a fresh 24-hour auction',
+    JSON.stringify({ s: h2.status, b: h2.bid_count, r: h2.auction_reopen_count, hours }),
+  );
+  const { data: benNotes } = await ben.client
+    .from('notifications')
+    .select('title, category, data')
+    .eq('category', 'yard');
+  check(
+    benNotes?.some((n) => /Back on auction/.test(n.title) && n.data?.route === `/yard/${hoodie}`),
+    'An earlier bidder (Ben) is told it is back so he can bid again',
+  );
+  const { data: anaNotes } = await ana.client
+    .from('notifications')
+    .select('title')
+    .eq('category', 'yard');
+  check(
+    !anaNotes?.some((n) => /Back on auction/.test(n.title)),
+    'The winner who backed out isn’t invited back',
+  );
+  const rebid = await bid(ana, 1000);
+  check(
+    rebid.error && /backed out/.test(rebid.error.message),
+    'The winner who backed out can’t bid again',
+    rebid.error?.message,
+  );
+  const { data: h3 } = await ana.client.rpc('yard_listing', { p_listing_id: hoodie });
+  check(h3.viewer.barred === true, 'The listing tells Ana she is barred');
+  check(!(await bid(ben, 1000)).error, 'Ben can bid again on the reopened auction');
 
   // --- Cleanup through the API (photos first)
   for (const [email, id] of [...state.created, ['e2e-mo.csu@centralstate.edu', hoodie]]) {

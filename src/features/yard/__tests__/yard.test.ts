@@ -195,7 +195,18 @@ describe('meetup check-in', () => {
     expect(arrivalMessage({ outcome: 'outside', distance_m: 240, radius_m: 50 }).message).toContain(
       '240 m',
     );
-    for (const outcome of ['low_accuracy', 'mock_location', 'rate_limited', 'not_found']) {
+    const off = arrivalMessage({ outcome: 'off_campus', distance_m: 5200, radius_m: 2000 });
+    expect(off.tone).toBe('error');
+    expect(off.message).toContain('off campus');
+    expect(off.message).toContain('5200 m');
+    expect(off.message).toContain('2000 m');
+    for (const outcome of [
+      'low_accuracy',
+      'mock_location',
+      'rate_limited',
+      'not_found',
+      'no_campus',
+    ]) {
       expect(arrivalMessage({ outcome, distance_m: null, radius_m: null }).tone).toBe('error');
     }
   });

@@ -10,8 +10,8 @@ import { YardPhoto } from './yard-photo';
 
 const EXCHANGE_TONE = {
   sell: 'brand',
-  trade: 'blue',
-  service_exchange: 'blue',
+  trade: 'dark',
+  service_exchange: 'dark',
   free: 'green',
   auction: 'orange',
 } as const;

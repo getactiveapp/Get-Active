@@ -160,7 +160,10 @@ export function YardListingForm({
   return (
     <>
       {live ? (
-        <Notice message="Editing a live listing takes it down until the changes pass the checks again." />
+        <Notice
+          tone="brand"
+          message="Editing a live listing takes it down until the changes pass the checks again."
+        />
       ) : null}
       <View style={{ gap: spacing.xs }}>
         <Text variant="label">What are you listing?</Text>
@@ -368,7 +371,7 @@ export function YardListingForm({
         ) : null}
       </View>
       <View style={{ gap: spacing.xs }}>
-        <Text variant="label">Safe meetup spot (optional)</Text>
+        <Text variant="label">Suggested meetup spot (optional)</Text>
         {spots.length ? (
           <View style={row}>
             <Chip
@@ -389,14 +392,15 @@ export function YardListingForm({
           </View>
         ) : (
           <Text variant="caption" color="textMuted">
-            Your University Admins haven’t added safe meetup spots yet.
+            No suggested spots yet. When you accept an offer you drop a pin anywhere on campus.
           </Text>
         )}
       </View>
       <Text variant="caption" color="textMuted">
-        Listings are checked automatically before they go live (text and photos). Drugs, weapons,
-        alcohol, stolen or counterfeit goods and other prohibited items or exchanges aren’t allowed.
-        Unclear listings go to a University Admin.
+        Listings are checked automatically before they go live (text and photos). Nothing illegal
+        may be sold, promoted, advertised or traded here: drugs, weapons, alcohol, fake IDs, stolen
+        or counterfeit goods, gambling, sexual services or doing someone’s schoolwork, including
+        coded wording or “trade for” offers. Unclear listings go to a University Admin.
       </Text>
       {error ? <Notice tone="error" message={error} /> : null}
       <Button

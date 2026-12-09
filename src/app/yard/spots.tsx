@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Chip } from '@/components/chip';
+import { PinPicker, type CampusArea } from '@/components/yard/pin-picker';
 import {
   Badge,
   Button,
@@ -15,7 +16,6 @@ import {
   Text,
 } from '@/components/ui';
 import {
-  MAX_ACCURACY_M,
   currentFix,
   distanceMeters,
   formatDistance,
@@ -25,6 +25,7 @@ import {
 import { useCampus } from '@/features/events';
 import { usePermissions } from '@/features/rbac';
 import {
+  campusCheck,
   createMeetupSpot,
   listMeetupSpots,
   setCampusBoundary,
@@ -51,9 +52,10 @@ async function locate(): Promise<Fix> {
 }
 
 /**
- * Safe meetup spots (spec §21 geofencing for The Yard). Everyone sees the list and can check how
- * far they are (on the phone only). University Admins add spots where they stand, inside the
- * campus boundary, and set that boundary.
+ * Suggested meetup spots (spec §21 geofencing for The Yard). Everyone sees the list and can check
+ * how far they are (on the phone only). University Admins add suggested spots by dropping a pin
+ * (no need to be there) inside the campus boundary, and set that boundary. Sellers aren't limited
+ * to these: they drop their own pin on campus when they set up a meetup.
  */
 export default function YardSpotsScreen() {
   const { spacing } = useTheme();
@@ -71,6 +73,7 @@ export default function YardSpotsScreen() {
   const [name, setName] = useState('');
   const [details, setDetails] = useState('');
   const [radius, setRadius] = useState<number>(50);
+  const [pin, setPin] = useState<{ latitude: number; longitude: number } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -118,14 +121,18 @@ export default function YardSpotsScreen() {
     }
   }
 
-  const fixUsable = fix && !fix.mocked && fix.accuracy !== null && fix.accuracy <= MAX_ACCURACY_M;
-  const fromCentre = fix && centre ? Math.round(distanceMeters(centre, fix)) : null;
+  const campusArea: CampusArea | null =
+    uni && centre
+      ? { ...centre, name: uni.short_name ?? uni.name, boundaryM: uni.yard_boundary_m }
+      : null;
+  const pinCheck = campusArea && pin ? campusCheck(campusArea, campusArea.boundaryM, pin) : null;
+  const canAdd = !!pin && !!pinCheck?.ok && name.trim().length >= 3;
 
   return (
     <Screen edges={['left', 'right']} keyboardAware refreshing={false} onRefresh={spots.reload}>
       <Text color="textMuted">
-        Meet at one of these busy, well-lit campus spots. Sellers pick one when they accept an
-        offer, and both of you can check in with “I’m at the spot” when you arrive.
+        Suggested campus spots: busy, well-lit places sellers can pick as a quick option. Sellers
+        can also drop their own pin anywhere on campus. Meetups only happen on campus.
       </Text>
       {uni ? (
         <Text variant="caption" color="textMuted">
@@ -150,11 +157,11 @@ export default function YardSpotsScreen() {
       {spots.data.length === 0 ? (
         <EmptyState
           icon="location-outline"
-          title="No safe meetup spots yet"
+          title="No suggested spots yet"
           message={
             canManage
-              ? 'Add the first one below while you stand at it.'
-              : 'Your University Admins haven’t added any yet.'
+              ? 'Add the first one below by dropping a pin. You don’t have to be there.'
+              : 'Your University Admins haven’t added any yet. Sellers can still drop their own pin on campus.'
           }
         />
       ) : (
@@ -171,7 +178,7 @@ export default function YardSpotsScreen() {
                   {d !== null ? (
                     <Badge
                       label={d <= s.radius_m ? 'You’re here' : formatDistance(d)}
-                      tone={d <= s.radius_m ? 'green' : 'blue'}
+                      tone={d <= s.radius_m ? 'green' : 'dark'}
                     />
                   ) : null}
                 </View>
@@ -202,7 +209,11 @@ export default function YardSpotsScreen() {
       )}
       {canManage ? (
         <Card style={{ gap: spacing.sm }}>
-          <Text variant="subheading">Add a spot where you’re standing</Text>
+          <Text variant="subheading">Add a suggested spot</Text>
+          <Text variant="caption" color="textMuted">
+            Drop a pin, search an address or enter coordinates. You don’t need to be there, but the
+            pin has to be inside the campus boundary.
+          </Text>
           <Input
             label="Name"
             value={name}
@@ -229,24 +240,23 @@ export default function YardSpotsScreen() {
               />
             ))}
           </View>
-          {fix ? (
-            <Text variant="caption" color={fixUsable ? 'textMuted' : 'danger'}>
-              {fixUsable
-                ? `Using your location (±${Math.round(fix.accuracy ?? 0)} m${fromCentre !== null ? `, ${formatDistance(fromCentre)} from the campus centre` : ''}).`
-                : `Your location isn’t precise enough (needs ±${MAX_ACCURACY_M} m, no mock location). Update it and try again.`}
-            </Text>
-          ) : (
-            <Text variant="caption" color="textMuted">
-              Tap “How far am I?” above at the spot to use your location. No map picker: spots are
-              set where you stand.
-            </Text>
-          )}
+          <PinPicker
+            campus={campusArea}
+            pin={pin}
+            spots={spots.data.map((s) => ({
+              id: s.id,
+              name: s.name,
+              latitude: s.latitude,
+              longitude: s.longitude,
+            }))}
+            onPin={(p) => setPin(p)}
+          />
           <Button
             label="Add spot"
-            disabled={!fixUsable || name.trim().length < 3}
+            disabled={!canAdd}
             loading={busy === 'add'}
             onPress={() =>
-              fix && uni
+              pin && uni
                 ? void run(
                     'add',
                     async () => {
@@ -254,12 +264,13 @@ export default function YardSpotsScreen() {
                         universityId: uni.id,
                         name,
                         details,
-                        latitude: fix.latitude,
-                        longitude: fix.longitude,
+                        latitude: pin.latitude,
+                        longitude: pin.longitude,
                         radiusM: radius,
                       });
                       setName('');
                       setDetails('');
+                      setPin(null);
                     },
                     'Spot added.',
                   )
@@ -268,7 +279,8 @@ export default function YardSpotsScreen() {
           />
           <Text variant="subheading">Campus boundary</Text>
           <Text variant="caption" color="textMuted">
-            Meetup spots must be within this distance of the campus centre.
+            Every meetup pin, suggested spot and check-in must be within this distance of the campus
+            centre. Nothing happens off campus.
           </Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
             {BOUNDARIES.map((b) => (

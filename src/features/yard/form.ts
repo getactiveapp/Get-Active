@@ -342,14 +342,24 @@ export function arrivalMessage(r: {
     case 'arrived':
       return {
         tone: 'success',
-        message: 'You’re at the spot. The other person can see you’ve arrived.',
+        message: 'You’re at the meetup place on campus. The other person can see you’ve arrived.',
       };
     case 'already_arrived':
-      return { tone: 'info', message: 'You already checked in at the spot.' };
+      return { tone: 'info', message: 'You already checked in at the meetup place.' };
     case 'outside':
       return {
         tone: 'error',
-        message: `You’re ${away ?? 'too far'} from the spot. Get within ${r.radius_m ?? 50} m and try again.`,
+        message: `You’re ${away ?? 'too far'} from the meetup pin. Get within ${r.radius_m ?? 75} m and try again.`,
+      };
+    case 'off_campus':
+      return {
+        tone: 'error',
+        message: `You’re off campus${away ? ` (${away} from the campus centre; the boundary is ${r.radius_m ?? '—'} m)` : ''}. Meetups and check-ins only happen on campus. Head to campus to meet.`,
+      };
+    case 'no_campus':
+      return {
+        tone: 'error',
+        message: 'Your campus location isn’t set, so check-ins can’t be verified yet.',
       };
     case 'low_accuracy':
       return {
@@ -358,13 +368,13 @@ export function arrivalMessage(r: {
           'Your GPS signal isn’t precise enough yet. Step outside or wait a few seconds and try again.',
       };
     case 'mock_location':
-      return { tone: 'error', message: 'Turn off mock location apps to check in at the spot.' };
+      return { tone: 'error', message: 'Turn off mock location apps to check in.' };
     case 'not_open':
       return { tone: 'info', message: 'Check in from 30 minutes before the meetup.' };
     case 'ended':
       return { tone: 'info', message: 'This meetup time has passed.' };
     case 'no_spot':
-      return { tone: 'info', message: 'This meetup has no safe spot to check in at.' };
+      return { tone: 'info', message: 'This meetup has no pin to check in at.' };
     case 'rate_limited':
       return { tone: 'error', message: 'Too many tries. Wait a minute and try again.' };
     default:

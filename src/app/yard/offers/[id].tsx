@@ -148,10 +148,11 @@ export default function YardOfferScreen() {
       {o.offer_text ? <Text color="textMuted">Offer: “{o.offer_text}”</Text> : null}
       {o.status === 'pending' && o.kind === 'auction_win' ? (
         <Notice
+          tone="brand"
           message={
             o.is_seller
-              ? 'You won’t be paid through the app. Accept on the listing to set a safe meetup spot and time.'
-              : 'You won! The seller will set a safe meetup spot and time. Pay the winning bid in person.'
+              ? 'You won’t be paid through the app. Accept on the listing to drop a meetup pin on campus and set a time.'
+              : 'You won! The seller will set a meetup place on campus and a time. Pay the winning bid in person.'
           }
         />
       ) : null}
@@ -169,30 +170,31 @@ export default function YardOfferScreen() {
                 <Text color="textMuted">{o.meetup_spot.details}</Text>
               ) : null}
               <Text variant="caption" color="textMuted">
-                Check in when you’re within {formatDistance(o.meetup_spot.radius_m)} of the spot.
-                Your location is checked once and isn’t stored; only the arrival time is.
+                Meetups happen on campus only. Check in when you’re on campus and within{' '}
+                {formatDistance(o.meetup_spot.radius_m)} of the pin. Your location is checked once
+                and isn’t stored; only the arrival time is.
               </Text>
             </>
           ) : (
             <Text color="textMuted">
-              No safe spot was set. Meet somewhere busy and public on campus.
+              No meetup pin was set. Meet somewhere busy and public on campus.
             </Text>
           )}
           <Text>
             You:{' '}
             {iArrived
-              ? `at the spot (${formatEventTime(new Date(iArrived), tz)})`
+              ? `at the meetup place (${formatEventTime(new Date(iArrived), tz)})`
               : 'not checked in'}
           </Text>
           <Text>
             {o.other.name}:{' '}
             {theyArrived
-              ? `at the spot (${formatEventTime(new Date(theyArrived), tz)})`
+              ? `at the meetup place (${formatEventTime(new Date(theyArrived), tz)})`
               : 'not checked in'}
           </Text>
           {o.meetup_spot && !iArrived ? (
             <Button
-              label="I’m at the spot"
+              label="I’m at the meetup spot"
               loading={busy === 'arrive'}
               disabled={window !== 'open'}
               onPress={() => void arrive()}
@@ -210,7 +212,9 @@ export default function YardOfferScreen() {
           ) : null}
         </Card>
       ) : null}
-      {result ? <Notice tone={result.tone} message={result.message} /> : null}
+      {result ? (
+        <Notice tone={result.tone === 'info' ? 'brand' : result.tone} message={result.message} />
+      ) : null}
       {o.status === 'accepted' && o.is_seller ? (
         <Button
           label="Mark exchange done"
@@ -232,18 +236,25 @@ export default function YardOfferScreen() {
           variant="outline"
           loading={busy === 'cancel'}
           onPress={() =>
-            Alert.alert('Cancel?', 'The other person is told it’s off.', [
-              { text: 'Keep it', style: 'cancel' },
-              {
-                text: 'Cancel it',
-                style: 'destructive',
-                onPress: () => void run('cancel', async () => void (await cancelOffer(o.id))),
-              },
-            ])
+            Alert.alert(
+              'Cancel?',
+              o.kind === 'auction_win' && !o.is_seller
+                ? 'The auction goes back up for the other bidders, and you can’t bid on it again.'
+                : 'The other person is told it’s off.',
+              [
+                { text: 'Keep it', style: 'cancel' },
+                {
+                  text: 'Cancel it',
+                  style: 'destructive',
+                  onPress: () => void run('cancel', async () => void (await cancelOffer(o.id))),
+                },
+              ],
+            )
           }
         />
       ) : null}
       <Notice
+        tone="brand"
         title="No payments in the app"
         message="Pay and hand over the item or service in person. Never send money ahead of time. If something feels wrong, leave and report the listing."
       />

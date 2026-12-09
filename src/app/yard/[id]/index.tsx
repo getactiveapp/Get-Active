@@ -14,7 +14,7 @@ import {
   Screen,
   Text,
 } from '@/components/ui';
-import { MeetupPlanner } from '@/components/yard/meetup-planner';
+import { MeetupPlanner, type CampusArea } from '@/components/yard/meetup-planner';
 import { YardPhoto } from '@/components/yard/yard-photo';
 import { formatEventDay, formatEventTime, useCampus } from '@/features/events';
 import { ACCOUNT_TYPE_LABELS } from '@/features/rbac';
@@ -140,7 +140,7 @@ export default function YardListingScreen() {
           tone={isAuction ? 'orange' : l.exchange_type === 'free' ? 'green' : 'brand'}
         />
         <Badge label={l.category_name} tone="neutral" />
-        {l.condition ? <Badge label={CONDITION_LABELS[l.condition]} tone="blue" /> : null}
+        {l.condition ? <Badge label={CONDITION_LABELS[l.condition]} tone="dark" /> : null}
         {l.status !== 'active' ? <Badge label={STATUS_LABELS[l.status]} tone="yellow" /> : null}
         {l.under_review ? <Badge label="Under review" tone="yellow" /> : null}
       </View>
@@ -156,7 +156,7 @@ export default function YardListingScreen() {
       </Text>
       {l.meetup_spot ? (
         <Card>
-          <Text variant="label">Suggested safe meetup spot</Text>
+          <Text variant="label">Suggested meetup spot (on campus)</Text>
           <Text variant="bodyStrong">{l.meetup_spot.name}</Text>
           {l.meetup_spot.details ? <Text color="textMuted">{l.meetup_spot.details}</Text> : null}
         </Card>
@@ -175,6 +175,7 @@ export default function YardListingScreen() {
         />
       ) : null}
       <Notice
+        tone="brand"
         title="Stay safe"
         message="Meet in a busy public place on campus, ideally a safe meetup spot. Pay and hand over items in person. Never send money ahead of time. Get Active doesn’t process payments."
       />
@@ -215,7 +216,12 @@ function AuctionPanel({
     l.original_ends_at &&
     l.auction_ends_at &&
     new Date(l.auction_ends_at).getTime() > new Date(l.original_ends_at).getTime();
-  const canBid = live && !l.viewer.is_seller && l.viewer.can_take_part && !l.viewer.restricted;
+  const canBid =
+    live &&
+    !l.viewer.is_seller &&
+    l.viewer.can_take_part &&
+    !l.viewer.restricted &&
+    !l.viewer.barred;
 
   const [bidError, setBidError] = useState<string | null>(null);
   function bid() {
@@ -248,6 +254,19 @@ function AuctionPanel({
         {l.auction_ends_at ? ` · ${timeLeft(l.auction_ends_at, now)}` : ''}
         {extended ? ' · extended after a late bid' : ''}
       </Text>
+      {l.auction_reopen_count > 0 && live ? (
+        <Notice
+          tone="brand"
+          title="Back on auction"
+          message="The last winner backed out, so bidding started again. Everyone who bid before can bid again."
+        />
+      ) : null}
+      {l.viewer.barred ? (
+        <Notice
+          tone="error"
+          message="You backed out of this auction, so you can’t bid on it again."
+        />
+      ) : null}
       {l.viewer.is_leading_bidder && live ? (
         <Notice tone="success" message="You’re the highest bidder." />
       ) : null}
@@ -322,7 +341,7 @@ function BuyerPanel({
     );
   }
   if (!l.viewer.can_take_part) {
-    return <Notice message="Your account can browse The Yard but not make offers." />;
+    return <Notice tone="brand" message="Your account can browse The Yard but not make offers." />;
   }
 
   if (open && mine) {
@@ -362,6 +381,7 @@ function BuyerPanel({
   if (l.status !== 'active') {
     return (
       <Notice
+        tone="brand"
         message={
           l.status === 'reserved'
             ? 'Reserved: the seller accepted another offer.'
@@ -431,6 +451,16 @@ function SellerPanel({
   timeZone: string;
 }) {
   const { spacing } = useTheme();
+  const campus = useCampus();
+  const campusArea: CampusArea | null =
+    campus.university?.latitude != null && campus.university.longitude != null
+      ? {
+          latitude: campus.university.latitude,
+          longitude: campus.university.longitude,
+          name: campus.university.short_name ?? campus.university.name,
+          boundaryM: campus.university.yard_boundary_m,
+        }
+      : null;
   const action = useAction(reload);
   const [appeal, setAppeal] = useState('');
   const [appealError, setAppealError] = useState<string | null>(null);
@@ -469,13 +499,20 @@ function SellerPanel({
   return (
     <View style={{ gap: spacing.sm }}>
       {l.status === 'draft' ? (
-        <Notice message="Draft: only you can see it. Submit it to run the checks and go live." />
+        <Notice
+          tone="brand"
+          message="Draft: only you can see it. Submit it to run the checks and go live."
+        />
       ) : null}
       {l.status === 'screening' ? (
-        <Notice message="The automated check didn’t finish. Run it again to publish." />
+        <Notice
+          tone="brand"
+          message="The automated check didn’t finish. Run it again to publish."
+        />
       ) : null}
       {l.status === 'pending_review' ? (
         <Notice
+          tone="brand"
           message={
             l.appealed
               ? 'Your appeal is with a University Admin. We’ll let you know.'
@@ -532,7 +569,7 @@ function SellerPanel({
         </Card>
       ) : null}
       {l.under_review && l.status === 'active' ? (
-        <Notice message="Hidden while a University Admin looks at reports about it." />
+        <Notice tone="brand" message="Hidden while a University Admin looks at reports about it." />
       ) : null}
       {l.status === 'draft' || l.status === 'screening' ? (
         <Button
@@ -627,6 +664,7 @@ function SellerPanel({
                   </Text>
                   {o.status === 'pending' && accepting === o.id ? (
                     <MeetupPlanner
+                      campus={campusArea}
                       spots={spots.status === 'ready' ? spots.data : []}
                       defaultSpotId={l.meetup_spot?.id ?? null}
                       timeZone={timeZone}
