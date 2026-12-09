@@ -112,8 +112,9 @@ get them. Each tip quotes the numbers it is based on:
 | Check-ins     | Manual check-ins waiting for admin review → says how many.                                                                                                                          |
 | Posts         | No posts → suggests a post linking the next event; none in 30 days → post an update; otherwise → reports how many and suggests linking events.                                      |
 
-When Phase 8 adds a real AI service, it can replace this function; the app just displays
-the returned tips.
+Phase 8 added the HYPE MAN assistant (`docs/HYPE-MAN.md`) but left these tips rule-based
+and unchanged. Once an AI provider is live, HYPE MAN could rewrite them from the same
+aggregate numbers; the app just displays the returned tips.
 
 ### Contact approval, limits and officers (`2800`, Jalen 2026-12-08)
 

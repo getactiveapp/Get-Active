@@ -1,0 +1,21 @@
+{
+  "_fixture": "Hand-written in the documented Gemini generateContent response format with function calls and a thought signature (https://ai.google.dev/gemini-api/docs/function-calling, https://ai.google.dev/gemini-api/docs/thought-signatures). Not a live recording.",
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          {
+            "functionCall": { "name": "get_events", "args": { "window": "this_weekend" } },
+            "thoughtSignature": "FIXTURE_SIGNATURE_A"
+          },
+          { "functionCall": { "name": "get_weather", "args": {} } }
+        ]
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": { "promptTokenCount": 700, "candidatesTokenCount": 30, "totalTokenCount": 730 },
+  "modelVersion": "fixture-model"
+}

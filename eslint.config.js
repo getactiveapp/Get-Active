@@ -10,6 +10,11 @@ module.exports = defineConfig([
     ignores: ['dist/*', 'legacy-ios/*', '.expo/*', 'supabase/.temp/*'],
   },
   {
+    // Supabase Edge Functions run on Deno and import npm packages with the `npm:` prefix.
+    files: ['supabase/functions/**/*.ts'],
+    rules: { 'import/no-unresolved': ['error', { ignore: ['^npm:'] }] },
+  },
+  {
     rules: {
       'no-console': ['warn', { allow: ['warn', 'error'] }],
       'import/no-default-export': 'off',

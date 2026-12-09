@@ -11,6 +11,8 @@ export type MockDb = {
   rpc: (name: string, args: unknown) => Promise<{ data: unknown; error: unknown }>;
   writes: { table: string; op: string; values?: unknown; filters: [string, string, unknown][] }[];
   session: unknown;
+  /** Edge Function calls (supabase.functions.invoke). */
+  invoke?: (name: string, body: unknown) => Promise<{ status: number; body: unknown }>;
 };
 
 export function createMockDb(partial: Partial<MockDb> = {}): MockDb {
@@ -129,6 +131,21 @@ export function createSupabaseMock(db: () => MockDb) {
     channel,
     removeChannel: () => Promise.resolve('ok'),
     storage: { from: bucket },
+    functions: {
+      // Like supabase-js: 2xx → { data }, otherwise an error whose `context` is the Response.
+      invoke: async (name: string, opts?: { body?: unknown }) => {
+        const handler = db().invoke;
+        if (!handler) throw new Error(`No mock for function ${name}`);
+        const { status, body } = await handler(name, opts?.body);
+        if (status >= 200 && status < 300) return { data: body, error: null };
+        return {
+          data: null,
+          error: Object.assign(new Error('Edge Function returned a non-2xx status code'), {
+            context: { status, json: () => Promise.resolve(body) },
+          }),
+        };
+      },
+    },
     auth: {
       getSession: () => Promise.resolve({ data: { session: db().session }, error: null }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),

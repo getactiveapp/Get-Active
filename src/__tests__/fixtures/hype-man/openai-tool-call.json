@@ -1,0 +1,31 @@
+{
+  "_fixture": "Hand-written in the documented OpenAI Chat Completions response format (https://platform.openai.com/docs/api-reference/chat/object). Not a live recording.",
+  "id": "chatcmpl-fixture-1",
+  "object": "chat.completion",
+  "created": 1796700000,
+  "model": "fixture-model",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_fixture_1",
+            "type": "function",
+            "function": { "name": "get_events", "arguments": "{\"window\":\"tonight\"}" }
+          },
+          {
+            "id": "call_fixture_2",
+            "type": "function",
+            "function": { "name": "get_weather", "arguments": "{}" }
+          }
+        ],
+        "refusal": null
+      },
+      "finish_reason": "tool_calls"
+    }
+  ],
+  "usage": { "prompt_tokens": 812, "completion_tokens": 41, "total_tokens": 853 }
+}

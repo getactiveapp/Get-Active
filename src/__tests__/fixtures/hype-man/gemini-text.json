@@ -1,0 +1,14 @@
+{
+  "_fixture": "Hand-written in the documented Gemini generateContent response format (https://ai.google.dev/gemini-api/docs/text-generation). Not a live recording.",
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [{ "text": "Nothing is listed on Get Active this weekend yet." }]
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": { "promptTokenCount": 750, "candidatesTokenCount": 14, "totalTokenCount": 764 }
+}
