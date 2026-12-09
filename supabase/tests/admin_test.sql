@@ -410,7 +410,13 @@ select test_helpers.expect((select account_type from public.profiles where id = 
   'Faculty -> Staff is applied and audited');
 
 select test_helpers.act_as('a1000000-0000-0000-0000-000000000007');
+select set_config('test.g2', public.admin_grant_permission('a1000000-0000-0000-0000-000000000011',
+  'applications.review_active_member', null, 'Helps review applications')::text, false);
 select public.admin_set_verification('a1000000-0000-0000-0000-000000000011', false, 'Repeated harassment reports');
+-- Migration 4500: revoking still works once the member is no longer verified.
+select public.admin_revoke_permission(current_setting('test.g2')::uuid, 'Verification removed');
+select test_helpers.expect((select revoked_at is not null from public.user_permission_grants
+  where id = current_setting('test.g2')::uuid), 'A grant can be revoked after verification is removed');
 select test_helpers.act_as('a1000000-0000-0000-0000-000000000011');
 select test_helpers.expect((select count(*) from public.my_permissions()) = 0,
   'A member whose verification was removed has no permissions');

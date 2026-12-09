@@ -25,6 +25,8 @@ end $$;
 -- delete from public.audit_log
 --   where actor_id::text like 'e2e00000-%' or target_id like 'e2e00000-%'
 --      or metadata ->> 'user_id' like 'e2e00000-%' or metadata ->> 'created_by' like 'e2e00000-%';
+-- delete from public.user_permission_grants  -- first: the grant trigger rejects the cascade's
+--   where user_id::text like 'e2e00000-%' or granted_by::text like 'e2e00000-%';  -- granted_by update
 -- delete from auth.users where id::text like 'e2e00000-%';  -- cascades to profiles, admins,
 --   grants, events, attendance, notifications and activity days.
 -- select count(*) from public.audit_log;  -- only rows from other work should remain
