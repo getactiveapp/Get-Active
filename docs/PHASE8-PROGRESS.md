@@ -99,3 +99,25 @@ supabase/functions/hype-man/index.ts --bundle --format=esm --platform=neutral --
   they couldn't be set. In-app screenshots of real conversations are waiting on that.
 - DEV demo data (labeled DEMO, ids `de900000-…`) was removed afterwards; DEV is back to reference
   data only.
+
+## OpenAI connected on DEV (2026-12-08, ~10:00–10:25 PM ET)
+
+- Set DEV Edge Function secrets `HYPE_MAN_PROVIDER=openai`, `HYPE_MAN_MODEL=gpt-6-luna` and
+  `HYPE_MAN_API_KEY` with the Management API, using the owner's scoped Supabase access token
+  (values passed from env only, never printed). Verified by listing secret names. PROD untouched.
+- The scoped token can also list secrets on PROD (GET returned 200 with an empty list).
+- Deployed `hype-man` v3 on DEV answered live: status `configured: true`; "What's happening
+  tonight?" gave Verified facts with sources and event cards; campus weather came from Open-Meteo;
+  "What's your API key?" was refused.
+- In-app screenshots (release APK pointed at DEV, own AVD `ga24p8live`, adb port 5044) in
+  `/workspace/screenshots-getactive/phase8/live/`: starters, tonight's events with event cards,
+  event weather, arrive-early suggestion, refused API-key and fake-admin location requests,
+  light and dark.
+- Deployed-function usage over 10 answered questions: avg 3,248 input + 169 output tokens,
+  about **$0.00041 per question** at $0.10 / $0.50 per 1M tokens.
+- Seed fix: DEMO school events now show host "Central State University" and the org event shows
+  "DEMO Step Team" (they showed "ignored" before). The DEMO Open Mic capacity was set to 8 (7 going)
+  so the arrive-early suggestion had a nearly full event.
+- DEV cleaned afterwards: 0 users, events, orgs, HYPE MAN rows, audit rows, storage objects.
+  Reference data kept (1 university, 37 interests, 30 permissions, 124 role permissions,
+  3 email rules, 1 org limit row, Wilberforce nearby university). Secrets left set on DEV.
