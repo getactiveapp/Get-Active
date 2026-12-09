@@ -9,6 +9,7 @@ import { PhotoPermissionError, pickPhoto } from '@/features/profile';
 import {
   BID_INCREMENTS,
   CONDITION_LABELS,
+  photoHint,
   EXCHANGES_FOR,
   EXCHANGE_DESCRIPTIONS,
   EXCHANGE_LABELS,
@@ -103,14 +104,21 @@ export function YardListingForm({
     });
   }
 
-  async function addPhoto() {
+  /** Take photo or choose from the library; both go through the same upload and checks. */
+  async function addPhoto(source: 'library' | 'camera') {
     setError(null);
     try {
-      const uri = await pickPhoto('library', [4, 3]);
+      const uri = await pickPhoto(source, [4, 3]);
       if (uri) setPhotos((p) => [...p, { localUri: uri }].slice(0, YARD.maxPhotos));
     } catch (e) {
-      logger.warn('Choosing a Yard photo failed', e);
-      setError(e instanceof PhotoPermissionError ? e.message : 'We couldn’t open your photos.');
+      logger.warn('Adding a Yard photo failed', e);
+      setError(
+        e instanceof PhotoPermissionError
+          ? e.message
+          : source === 'camera'
+            ? 'We couldn’t open the camera. You can choose a photo from your library instead.'
+            : 'We couldn’t open your photos.',
+      );
     }
   }
 
@@ -327,7 +335,11 @@ export function YardListingForm({
       ) : null}
       <View style={{ gap: spacing.xs }}>
         <Text variant="label">
-          Photos ({photos.length}/{YARD.maxPhotos}){draft.kind === 'item' ? ' · at least 1' : ''}
+          Photos ({photos.length}/{YARD.maxPhotos})
+          {draft.kind === 'item' ? ' · at least 1' : ' · optional'}
+        </Text>
+        <Text variant="caption" color="textMuted">
+          {photoHint(draft.kind)}
         </Text>
         <View style={row}>
           {photos.map((p, i) => (
@@ -356,13 +368,22 @@ export function YardListingForm({
           ))}
         </View>
         {photos.length < YARD.maxPhotos ? (
-          <Button
-            label="Add photo"
-            variant="outline"
-            size="md"
-            fullWidth={false}
-            onPress={() => void addPhoto()}
-          />
+          <View style={row}>
+            <Button
+              label="Take photo"
+              variant="outline"
+              size="md"
+              fullWidth={false}
+              onPress={() => void addPhoto('camera')}
+            />
+            <Button
+              label="Choose from library"
+              variant="outline"
+              size="md"
+              fullWidth={false}
+              onPress={() => void addPhoto('library')}
+            />
+          </View>
         ) : null}
         {errors.photos ? (
           <Text variant="caption" color="danger">
