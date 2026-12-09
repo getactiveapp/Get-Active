@@ -27,4 +27,11 @@ Spec: §21 (geofencing: Yard campus boundaries), §31 (marketplace manipulation)
 
 ## Done
 
-(nothing yet)
+- Migrations `20261207003600_yard_notification_category.sql` and `20261207003700_the_yard.sql`
+  applied to DEV with the MCP; history versions set to `20261207003600` / `20261207003700` on DEV.
+  pg_cron job `get-active-yard-auctions` (every minute) is scheduled on DEV. Not on PROD.
+  Security advisors: only the usual "authenticated can execute SECURITY DEFINER" notices for the
+  new RPCs (same accepted pattern as every earlier RPC).
+- `supabase/tests/yard_test.sql` (156 checks; all suites 896 locally), added to run-local.sh.
+- `src/types/database.ts` regenerated from DEV (kept the hand-made optional
+  `organization_contacts.university_id` insert field) plus Yard aliases.
