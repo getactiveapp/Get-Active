@@ -16,6 +16,7 @@ import {
   Text,
 } from '@/components/ui';
 import { formatDistance, listEventAttendance, revokeAttendance } from '@/features/attendance';
+import { listAttendanceCorrections, reinstateAttendance } from '@/features/admin';
 import { authErrorMessage } from '@/features/auth';
 import { formatEventDay, formatEventTime, getEvent, useCampus } from '@/features/events';
 import { usePermissions } from '@/features/rbac';
@@ -23,9 +24,20 @@ import { logger } from '@/lib/logger';
 import { useQuery } from '@/lib/use-query';
 import { useTheme } from '@/theme';
 
-async function load(id: string) {
-  const [event, rows] = await Promise.all([getEvent(id), listEventAttendance(id)]);
-  return { event, rows };
+const CORRECTION_VERBS: Record<string, string> = {
+  'attendance.reinstated': 'restored',
+  'attendance.revoked': 'removed',
+  'attendance.manual_approved': 'approved the manual check-in of',
+  'attendance.manual_rejected': 'declined the manual check-in of',
+};
+
+async function load(id: string, withCorrections: boolean) {
+  const [event, rows, corrections] = await Promise.all([
+    getEvent(id),
+    listEventAttendance(id),
+    withCorrections ? listAttendanceCorrections(id) : Promise.resolve([]),
+  ]);
+  return { event, rows, corrections };
 }
 
 /** Who checked in (hosts, and staff with attendance.view_university). RLS decides. */
@@ -33,14 +45,18 @@ export default function EventAttendanceScreen() {
   const { spacing } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const campus = useCampus();
-  const { permissions } = usePermissions();
+  const { permissions, status: permissionStatus } = usePermissions();
+  // Correction history: University Admins with audit_log.view (attendance_corrections checks both).
+  const showCorrections = permissions.has('roles.manage') && permissions.has('audit_log.view');
   const data = useQuery(
-    id ? `event-attendance:${id}` : null,
-    () => load(id ?? ''),
+    id && permissionStatus !== 'loading' && permissionStatus !== 'idle'
+      ? `event-attendance:${id}:${showCorrections}`
+      : null,
+    () => load(id ?? '', showCorrections),
     'We couldn’t load attendance.',
     { keepPrevious: true },
   );
-  const [voiding, setVoiding] = useState<string | null>(null);
+  const [voiding, setVoiding] = useState<{ id: string; restore: boolean } | null>(null);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +68,7 @@ export default function EventAttendanceScreen() {
       <ErrorState message={data.message} retry={{ label: 'Try again', onPress: data.reload }} />
     );
   }
-  const { event, rows } = data.data;
+  const { event, rows, corrections } = data.data;
   if (!event) {
     return (
       <EmptyState
@@ -68,11 +84,12 @@ export default function EventAttendanceScreen() {
   const verified = rows.filter((r) => r.status === 'verified').length;
   const pending = rows.filter((r) => r.status === 'pending').length;
 
-  async function confirmVoid(attendanceId: string) {
+  async function confirmVoid(attendanceId: string, restore: boolean) {
     setBusy(true);
     setError(null);
     try {
-      await revokeAttendance(attendanceId, reason);
+      if (restore) await reinstateAttendance(attendanceId, reason);
+      else await revokeAttendance(attendanceId, reason);
       setVoiding(null);
       setReason('');
       data.reload();
@@ -157,8 +174,8 @@ export default function EventAttendanceScreen() {
                 Removed: {r.revoke_reason}
               </Text>
             ) : null}
-            {canVoid && r.status === 'verified' ? (
-              voiding === r.id ? (
+            {canVoid && (r.status === 'verified' || r.status === 'revoked') ? (
+              voiding?.id === r.id ? (
                 <>
                   <Input
                     label="Reason (shared with the member)"
@@ -167,22 +184,22 @@ export default function EventAttendanceScreen() {
                     maxLength={300}
                   />
                   <Button
-                    label="Remove check-in"
-                    variant="danger"
+                    label={voiding.restore ? 'Restore check-in' : 'Remove check-in'}
+                    variant={voiding.restore ? 'primary' : 'danger'}
                     loading={busy}
                     disabled={reason.trim().length < 3}
-                    onPress={() => void confirmVoid(r.id)}
+                    onPress={() => void confirmVoid(r.id, voiding.restore)}
                   />
-                  <Button label="Keep" variant="ghost" onPress={() => setVoiding(null)} />
+                  <Button label="Cancel" variant="ghost" onPress={() => setVoiding(null)} />
                 </>
               ) : (
                 <Button
-                  label="Remove check-in…"
+                  label={r.status === 'revoked' ? 'Restore check-in…' : 'Remove check-in…'}
                   variant="ghost"
                   size="md"
                   fullWidth={false}
                   onPress={() => {
-                    setVoiding(r.id);
+                    setVoiding({ id: r.id, restore: r.status === 'revoked' });
                     setReason('');
                   }}
                 />
@@ -191,6 +208,19 @@ export default function EventAttendanceScreen() {
           </View>
         </Card>
       ))}
+      {showCorrections && corrections.length ? (
+        <View style={{ gap: spacing.xs }}>
+          <Text variant="subheading">Corrections</Text>
+          {corrections.map((c) => (
+            <Text key={c.id} variant="caption" color="textMuted">
+              {formatEventDay(new Date(c.created_at), tz)}:{' '}
+              {CORRECTION_VERBS[c.action] ?? 'changed'} {c.member_name}
+              {c.actor_name ? ` by ${c.actor_name}` : ''}
+              {c.reason ? ` — “${c.reason}”` : ''}
+            </Text>
+          ))}
+        </View>
+      ) : null}
     </Screen>
   );
 }
