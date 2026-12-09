@@ -1,0 +1,90 @@
+# Phase 10 progress log (FACULTY / STAFF / UNIVERSITY ADMIN)
+
+Branch `phase-10-admin` (from `origin/phase-9-the-yard` b94deff), worktree
+`/workspace/Get-Active-p10` (the main clone `/workspace/Get-Active` stays on `phase-9-the-yard`
+for the other worker). Draft PR into `phase-9-the-yard`. DEV only (vewkyqyamwawyxflxiln). Never
+PROD (lqtbkuqvoiiljmnoixei). Main untouched, nothing merged. Spec copy:
+`/workspace/getactive-spec/app.txt`.
+
+Spec: §10 Faculty, §11 Staff, §15 University Admin, §22 attendance visibility, §42 University
+Admin dashboard, §43 analytics, §44 security & moderation (audit logs), §46 multi-university,
+roadmap line 558 ("Dashboards, analytics, event management, attendance, moderation, university
+management"). University announcements are Phase 12 (§32, roadmap line 560), so not built here.
+
+## Gap analysis (what already exists from Phases 1-9)
+
+| Area (§42/§43)                | Already built                                                                                                                        | Gap                                                                                                                                  |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Users and roles               | `review_affiliation` queue (Verify accounts), `university_admins` + `user_permission_grants` tables with RLS + audit triggers        | No member directory, no UI to appoint/remove admins or grant the "when authorized" permissions, no faculty↔staff fix, no unverify    |
+| Events and attendance         | Faculty/Staff create & manage own events, `events.manage_any` for admins, host attendance list, admin remove check-in, manual review | No university-wide event list for admins; no way to undo a wrong removal; no correction history on the event                         |
+| Organizations, Active Members | AM application review, org suspend/restore, contact review, org limits table                                                         | No admin screen for the limits; no entry point that gathers these                                                                    |
+| Alumni / Active Alum          | Alumni verification in Verify accounts                                                                                               | Counts in analytics (Active Alum can't be granted until Stripe)                                                                      |
+| Posts and reports, Moderation | Social reports (`review-reports`), Yard queue (`/yard/review`), Yard restrictions                                                    | No single hub with counts; queues are scattered in Profile                                                                           |
+| Campus info, settings         | `universities` row (name, timezone, campus centre, Yard boundary), email rules, RLS for admins                                       | No admin screens; direct updates to universities / email rules / org limits are not audited                                          |
+| Analytics                     | Creator analytics (`my_event_analytics`, `organization_analytics`, aggregate only, Phase 6)                                          | No university-wide analytics for Faculty/Admins (active users, participation, trends, popular events, org/post engagement, activity) |
+| Audit records                 | `audit_log` (append-only, `audit_log.view`)                                                                                          | No viewer                                                                                                                            |
+
+## Who gets what (backend-enforced; UI only mirrors it)
+
+| Capability                                                                                         | Faculty                                            | Staff           | University Admin                   | Others                                |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------------------- | --------------- | ---------------------------------- | ------------------------------------- |
+| Dashboard tab                                                                                      | ✓                                                  | ✓               | ✓                                  | –                                     |
+| Own events: create/manage, own analytics, AI tips                                                  | ✓ (existing)                                       | ✓ (existing)    | ✓                                  | AM / Active Alum keep Profile entries |
+| University-wide analytics (`analytics.view_university`)                                            | ✓ (default)                                        | only if granted | ✓                                  | –                                     |
+| All-events list (`events.manage_any` / `attendance.view_university` / `analytics.view_university`) | counts only                                        | if granted      | ✓                                  | –                                     |
+| Attendance names                                                                                   | own events only                                    | own events only | ✓ (any event)                      | own events (creators)                 |
+| Remove / reinstate check-in, manual review                                                         | –                                                  | –               | ✓                                  | –                                     |
+| Moderation hub queues                                                                              | only queues they're granted (e.g. AM applications) | same            | ✓                                  | –                                     |
+| Members & roles, grants, appoint admins                                                            | –                                                  | –               | ✓ (`users.manage`, `roles.manage`) | –                                     |
+| University profile, campus centre & boundary, email rules, org limits                              | –                                                  | –               | ✓ (`university.manage_settings`)   | –                                     |
+| Audit log                                                                                          | –                                                  | –               | ✓ (`audit_log.view`)               | –                                     |
+
+## Plan
+
+Migrations (DEV via MCP; numbered after `20261207004000`):
+
+1. `20261207004100_admin_activity_and_analytics.sql`
+   - `private.member_activity_days` (user, university, day; no time, no location) +
+     `public.record_activity()` (verified members, once per day, app foreground) + daily pg_cron
+     retention (400 days) + account-deletion cascade.
+   - `public.university_analytics(p_days)` (`analytics.view_university`): active users
+     (DAU/WAU/MAU, active in period), members by account type, new members, event registrations,
+     verified check-ins, show-up rate, event likes, student participation, popular events,
+     organization engagement, post engagement, campus activity (Yard, HYPE MAN, Next Door), weekly
+     trends. Aggregate counts only.
+   - `public.dashboard_overview()`: queue counts, each only when the caller holds that queue's
+     permission (null otherwise).
+2. `20261207004200_admin_members_and_roles.sql`
+   - `admin_list_members`, `admin_member` (users.manage), `admin_set_university_admin`,
+     `admin_grant_permission`, `admin_revoke_permission` (roles.manage), `admin_change_account_type`
+     (faculty↔staff), `admin_revoke_verification` (users.manage). Validation trigger on
+     `university_admins` (verified same-school Faculty/Staff; never zero admins) so direct RLS
+     writes follow the same rules. Notifications to the member; audit with reasons.
+3. `20261207004300_admin_university_settings.sql`
+   - Audit + validation triggers on `universities` (timezone, centre, boundary), email rules
+     (keep at least one Student rule) and org limits, so every settings change is audited
+     whichever path wrote it. `admin_audit_log(category, before, limit)` viewer RPC.
+4. `20261207004400_admin_events_attendance.sql`
+   - `admin_event_list(scope, search, limit, offset)` with aggregate counts;
+     `reinstate_attendance(attendance_id, reason)` (University Admin, audited, member notified);
+     `attendance_corrections(event_id)` (admins; from the audit log).
+
+App: Dashboard tab (role-aware sections), `admin/analytics`, `admin/moderation` (hub linking the
+existing queues), `admin/members` + `admin/members/[id]`, `admin/university` (profile, campus
+centre + boundary map, org limits), `admin/email-rules`, `admin/events`, `admin/audit`; event
+attendance screen gets Reinstate + correction history; `record_activity` on app foreground.
+
+Tests: `supabase/tests/admin_test.sql` (denials for every role + anon + other-school admin),
+Jest for the feature/screens, `scripts/e2e-dev-phase10.mjs`, docs `docs/ADMIN.md`.
+
+## Decisions (defaults to confirm with Jalen)
+
+(filled in as built)
+
+## Done
+
+(nothing yet)
+
+## Next
+
+Migration 4100.
