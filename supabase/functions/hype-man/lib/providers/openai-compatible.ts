@@ -48,7 +48,20 @@ const FINISH: Record<string, FinishReason> = {
   content_filter: 'refused',
 };
 
-function makeAdapter(id: ProviderId, baseUrl: string): ProviderAdapter {
+// OpenAI's GPT-5.x/GPT-6 reasoning-capable models only accept function tools on Chat
+// Completions when `reasoning_effort` is "none" (otherwise HTTP 400, "Function tools with
+// reasoning_effort are not supported for gpt-6-luna in /v1/chat/completions"; see
+// https://platform.openai.com/docs/models/gpt-6-luna). Older models (gpt-4.1, gpt-4o...)
+// reject the parameter, so it is only sent for the model families that need it.
+export function openaiNeedsReasoningNone(model: string): boolean {
+  return /^gpt-(5\.\d+|6(\.\d+)?)-/.test(model);
+}
+
+function makeAdapter(
+  id: ProviderId,
+  baseUrl: string,
+  extraBody: (model: string) => Record<string, unknown> = () => ({}),
+): ProviderAdapter {
   return {
     id,
     buildRequest(request: ChatRequest, apiKey: string): HttpRequest {
@@ -64,6 +77,7 @@ function makeAdapter(id: ProviderId, baseUrl: string): ProviderAdapter {
           })),
           tool_choice: 'auto',
           max_completion_tokens: request.maxOutputTokens,
+          ...extraBody(request.model),
         },
       };
     },
@@ -113,5 +127,7 @@ function makeAdapter(id: ProviderId, baseUrl: string): ProviderAdapter {
   };
 }
 
-export const openaiAdapter = makeAdapter('openai', 'https://api.openai.com/v1');
+export const openaiAdapter = makeAdapter('openai', 'https://api.openai.com/v1', (model) =>
+  openaiNeedsReasoningNone(model) ? { reasoning_effort: 'none' } : {},
+);
 export const xaiAdapter = makeAdapter('xai', 'https://api.x.ai/v1');

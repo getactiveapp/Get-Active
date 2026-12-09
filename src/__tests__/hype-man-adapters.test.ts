@@ -104,6 +104,22 @@ describe('OpenAI and xAI (Chat Completions)', () => {
     expect(body.tools[0]).toEqual({ type: 'function', function: tools[0] });
   });
 
+  it('sends reasoning_effort "none" only for GPT-5.x/GPT-6 models (needed for function tools)', () => {
+    const body = (model: string) =>
+      openaiAdapter.buildRequest({ ...baseRequest(toolTurn), model }, KEY).body as Record<
+        string,
+        unknown
+      >;
+    for (const m of ['gpt-6-luna', 'gpt-5.6-luna', 'gpt-6.1-terra']) {
+      expect(body(m).reasoning_effort).toBe('none');
+    }
+    for (const m of ['gpt-4.1-mini', 'gpt-4o', 'fixture-model', 'gpt-5']) {
+      expect(body(m)).not.toHaveProperty('reasoning_effort');
+    }
+    const xai = xaiAdapter.buildRequest({ ...baseRequest(toolTurn), model: 'gpt-6-luna' }, KEY);
+    expect(xai.body as Record<string, unknown>).not.toHaveProperty('reasoning_effort');
+  });
+
   it('xAI uses the same format at api.x.ai', () => {
     const req = xaiAdapter.buildRequest(baseRequest([{ role: 'user', content: 'hi' }]), KEY);
     expect(req.url).toBe('https://api.x.ai/v1/chat/completions');

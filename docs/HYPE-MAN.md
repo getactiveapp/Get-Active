@@ -22,6 +22,9 @@ answer and has no default provider or model.
    from its own docs (for example the id shown on the provider's models page).
 2. **Create an API key** in that provider's console, with billing set up. Keep it out of
    the app and out of git; it only ever lives in Supabase secrets.
+   **OpenAI:** `gpt-6-luna` ($0.10 / $0.50 per 1M input / output tokens) is the planned
+   model. On Chat Completions, GPT-5.x/GPT-6 models only accept function tools with
+   `reasoning_effort: "none"`, which the adapter sends automatically for those model ids.
 3. **Set the secrets** on the project (DEV first, then PROD once approved):
 
    ```sh

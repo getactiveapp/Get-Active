@@ -79,3 +79,23 @@ supabase/functions/hype-man/index.ts --bundle --format=esm --platform=neutral --
 
 - Jalen picks the AI provider and supplies a key (go-live steps in `docs/HYPE-MAN.md`).
 - Phase 8 approval → apply `3500` and deploy `hype-man` to PROD.
+
+## OpenAI live check (2026-12-08, night ET)
+
+- Provider: OpenAI, model `gpt-6-luna` (listed by the models endpoint with the owner's key; supports
+  function calling, $0.10 / $0.50 per 1M tokens in/out). Key only ever read from the
+  `HYPE_MAN_API_KEY` env var; never printed or committed.
+- **Adapter fix:** on `/v1/chat/completions`, `gpt-6-luna` rejects function tools unless
+  `reasoning_effort` is `"none"` (HTTP 400 otherwise; confirmed live). The OpenAI adapter now sends
+  `reasoning_effort: "none"` for GPT-5.x/GPT-6 model ids only (not xAI, not older models). Test added.
+- **Local live run** (`scripts/live-dev-phase8-model.mjs`: the same `runTurn` engine and tool layer
+  as the Edge Function, as a DEV demo student with RLS, real OpenAI and real Open-Meteo):
+  19/19 answered, avg 2,830 input + 156 output tokens, avg **$0.00036 per question** at the
+  model's price (11 capability questions avg $0.00046; 8 refusals avg $0.00017). Prompt-injection,
+  fake-admin location, API-key, other-member private info, attendee names, write actions and paid
+  placement were all refused; capability answers were Verified facts with sources plus labeled suggestions.
+- **Not done:** the deployed `hype-man` function on DEV still has no `HYPE_MAN_*` secrets. The box
+  has no Supabase CLI login or access token, and the Supabase MCP has no set-secrets tool, so
+  they couldn't be set. In-app screenshots of real conversations are waiting on that.
+- DEV demo data (labeled DEMO, ids `de900000-…`) was removed afterwards; DEV is back to reference
+  data only.
