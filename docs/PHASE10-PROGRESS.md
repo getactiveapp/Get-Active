@@ -83,8 +83,27 @@ Jest for the feature/screens, `scripts/e2e-dev-phase10.mjs`, docs `docs/ADMIN.md
 
 ## Done
 
-(nothing yet)
+- Migrations 4100-4400 written, `supabase/tests/admin_test.sql` added to `run-local.sh`
+  (183 checks; all suites 1,110 locally). Commit `c83d70f`.
+- Applied to DEV with the MCP (2026-12-09 ~9:26 AM ET). The MCP stamps the run time as the
+  version; the history table was not edited:
+
+  | Repo file                                   | DEV version    |
+  | ------------------------------------------- | -------------- |
+  | 20261207004100_admin_activity_and_analytics | 20261209142634 |
+  | 20261207004200_admin_members_and_roles      | 20261209142640 |
+  | 20261207004300_admin_university_settings    | 20261209142641 |
+  | 20261207004400_admin_events_attendance      | 20261209142644 |
+
+  pg_cron `get-active-activity-retention` (`17 7 * * *`) scheduled on DEV. Security advisors:
+  only the expected `authenticated_security_definer_function_executable` notices for the 14 new
+  RPCs (each checks auth/permission itself) plus the existing leaked-password notice.
+
+- `src/types/database.ts`: the 14 new RPC signatures merged from the DEV-generated types (rest of
+  the file, including the hand-made `organization_contacts.university_id` insert field, kept).
+- Note: another worker is also using DEV (a `profile.privileged_change` audit row appeared at
+  9:21 AM ET, before these migrations). Cleanup must only delete DEMO/E2E rows created here.
 
 ## Next
 
-Migration 4100.
+App: feature module `src/features/admin`, Dashboard tab, admin screens, attendance reinstate.
