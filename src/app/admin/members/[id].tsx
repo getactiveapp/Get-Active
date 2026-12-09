@@ -248,9 +248,27 @@ export default function MemberScreen() {
       ) : null}
 
       {m.isSelf ? (
-        <Text color="textMuted">
-          This is your account. Another University Admin has to change your role or access.
-        </Text>
+        <Card>
+          <View style={{ gap: spacing.sm }}>
+            <Text color="textMuted">
+              This is your account. Another University Admin has to change your account type, access
+              or verification.
+            </Text>
+            {m.admin && action?.kind === 'admin' ? (
+              prompt('admin')
+            ) : m.admin && m.adminCount > 1 ? (
+              <Button
+                label="Step down as University Admin…"
+                variant="outline"
+                onPress={() => start({ kind: 'admin', make: false })}
+              />
+            ) : m.admin ? (
+              <Text variant="caption" color="textMuted">
+                You’re the only University Admin, so you can’t step down until you appoint another.
+              </Text>
+            ) : null}
+          </View>
+        </Card>
       ) : (
         <>
           <Card>
