@@ -121,3 +121,36 @@ supabase/functions/hype-man/index.ts --bundle --format=esm --platform=neutral --
 - DEV cleaned afterwards: 0 users, events, orgs, HYPE MAN rows, audit rows, storage objects.
   Reference data kept (1 university, 37 interests, 30 permissions, 124 role permissions,
   3 email rules, 1 org limit row, Wilberforce nearby university). Secrets left set on DEV.
+
+## PROD (lqtbkuqvoiiljmnoixei), applied 2026-12-08 ~10:25 PM ET
+
+Authorized by Jalen's approval card t43s355 ("Yes, I approve Phase 8").
+
+- Before: PROD migration history ended at `20261208230317` (next_door_filter_and_audiences, Phase 7).
+- Applied `supabase/migrations/20261207003500_hype_man.sql` with the Supabase MCP `apply_migration`.
+  The MCP records the run time as the version, so the PROD version differs from the file name
+  (same as Phases 5–7). The history table was not edited.
+
+| Repo file               | PROD version   |
+| ----------------------- | -------------- |
+| 20261207003500_hype_man | 20261209032505 |
+
+md5 of the stored statements = md5 of the repo file = `64d8a0b7d063864ea98e08219319fb89`.
+
+- Edge Function `hype-man` deployed to PROD as version 1 (verify_jwt on), the same esbuild bundle
+  as DEV v3, built from `317e35d` (bundle md5 `67c41fe21708c7460e08c599459d1018`, same deployed
+  ezbr_sha256 `fc1dcd03…` as DEV v3).
+- PROD secrets `HYPE_MAN_PROVIDER`, `HYPE_MAN_MODEL`, `HYPE_MAN_API_KEY` set through the Management
+  API (201), verified by listing names only.
+- Schema fingerprints PROD vs DEV are identical for tables, columns, policies, functions, indexes,
+  triggers and anon/authenticated grants, both overall (41 tables, 358 columns, 117 policies,
+  154 functions) and for the HYPE MAN objects (3 tables, 29 columns, 4 policies, 17 functions).
+  `private.hype_man_limits()` exists; the 3 HYPE MAN tables have RLS on.
+- Security advisors: 34 warnings, all `authenticated_security_definer_function_executable`
+  (was 33; the one new one is `public.hype_man_begin_turn`, the intended member entry point that
+  checks permission and the rate limit). No other kind.
+- Smoke test on PROD: no Authorization header → 401 (gateway); anon/publishable key → 401
+  "Sign in to use HYPE MAN." for both `status` and `ask`. There is no unauthenticated
+  configured/health check (status needs a member session), so no PROD account was created.
+  The signed-in answer test was done on DEV.
+- PROD after: 0 users, 0 profiles, 0 HYPE MAN rows, 0 events, 0 storage objects, 1 university.
