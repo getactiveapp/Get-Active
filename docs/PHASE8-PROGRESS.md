@@ -53,3 +53,29 @@ supabase/functions/hype-man/index.ts --bundle --format=esm --platform=neutral --
 ## Next
 
 - Screenshots (release APK on DEV, own emulator), PR description, CI, final DEV check.
+
+## Finishing steps (2026-12-08, evening ET)
+
+- Working tree clean; nothing unpushed. Latest commit `da261be` (Expo SDK 58 patch versions).
+- Checks on `da261be`: typecheck, lint, prettier clean; Jest **302/302 (33 suites)**; `expo export`
+  (iOS + Android) succeeds; expo-doctor 20/20. CI green on `da261be` (both jobs). DB suites in CI:
+  **740 checks** (hype_man 56).
+- Draft PR #9 (`phase-8-hype-man` → `phase-7-social`) description completed:
+  https://github.com/getactiveapp/Get-Active/pull/9
+- Screenshots (release APK built from `da261be`, pointed at DEV, Android emulator, own AVD
+  `ga24p8` on adb port 5040) in `/workspace/screenshots-getactive/phase8/`:
+  - `01-home-hype-man-bubble-light.png` — Home with the floating HYPE MAN bubble (entry point)
+  - `02-hype-man-not-set-up-light.png` — HYPE MAN "isn't set up yet" with disabled starters
+  - `03-home-hype-man-bubble-dark.png`, `04-hype-man-not-set-up-dark.png` — same in dark mode
+    (Profile → Appearance → Dark). No configured state was faked.
+- DEV cleaned: the screenshot demo student (`de800000-…0001`, Jordan Ellis) and its welcome
+  notification / interests, plus 12 audit-log rows left by earlier demo/screenshot users
+  (`de700000-…`, `de800000-…`), were removed. 0 users, 0 storage objects. Reference data kept:
+  1 university (Central State), 37 interests, 30 permissions, 124 role permissions, 3 email rules,
+  1 org limit row, Wilberforce nearby university. Migration history on DEV ends at `3500`.
+  PROD untouched.
+
+## Next
+
+- Jalen picks the AI provider and supplies a key (go-live steps in `docs/HYPE-MAN.md`).
+- Phase 8 approval → apply `3500` and deploy `hype-man` to PROD.
