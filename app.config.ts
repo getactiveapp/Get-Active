@@ -73,8 +73,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-image-picker',
       {
-        photosPermission: 'Get Active uses your photos so you can choose a profile picture.',
-        cameraPermission: 'Get Active uses the camera so you can take a profile picture.',
+        photosPermission:
+          'Get Active uses your photos so you can choose a profile picture or add photos to your listings in The Yard.',
+        cameraPermission:
+          'Get Active uses the camera so you can take a profile picture or a photo of something you’re listing in The Yard.',
         microphonePermission: false,
       },
     ],

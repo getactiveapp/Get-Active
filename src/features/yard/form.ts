@@ -35,6 +35,18 @@ export const YARD = {
 
 export const BID_INCREMENTS = [100, 500, 1000, 2500] as const;
 
+/**
+ * Photo hint under the Photos label on the listing form (Jalen, Dec 9): encourage sellers to use
+ * their own real photos so buyers can trust the listing. Items need at least one photo; services
+ * are optional. No "verified photo" claim: photos are checked for prohibited content, not
+ * authenticity.
+ */
+export function photoHint(kind: YardListingKind): string {
+  return kind === 'item'
+    ? 'Use your own photos of the actual item.'
+    : 'Optional. Add your own real photos of your work. Buyers trust real photos.';
+}
+
 export const KIND_LABELS: Record<YardListingKind, string> = { item: 'Item', service: 'Service' };
 
 export const EXCHANGE_LABELS: Record<YardExchangeType, string> = {

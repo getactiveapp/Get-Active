@@ -176,3 +176,28 @@ Authorized by Jalen's approval card t46s383 ("Yes, I approve Phase 9"), Dec 9 20
   `UNAUTHORIZED_NO_AUTH_HEADER`; bogus bearer → 401 `UNAUTHORIZED_INVALID_JWT_FORMAT`.
 - PROD after: 0 auth users, 0 profiles, 0 Yard listings, 0 storage objects, 1 university.
   No test data was created on PROD.
+
+## Follow-up: sellers add their own photos (Jalen, 2026-12-09 9:13 AM ET)
+
+"make sure that on the yard feature, the seller can add their own pictures of the product or
+service so it can be credible to the buyer"
+
+- Before: the listing form's "Add photo" opened the photo library only.
+- Now: two buttons, **Take photo** (camera) and **Choose from library**, both through
+  `pickPhoto(source, [4, 3])`. A denied camera permission shows "Camera access is off for Get
+  Active. Turn it on in Settings, or choose a photo from your library."; another camera failure
+  says "We couldn’t open the camera. You can choose a photo from your library instead."
+- Hints: items "Use your own photos of the actual item."; services "Optional. Add your own real
+  photos of your work. Buyers trust real photos." Services label now reads "· optional".
+- `app.config.ts`: the expo-image-picker camera and photo-library permission strings now mention
+  Yard listings as well as the profile picture.
+- Limit stays 4 photos. Client-only: no migration, no Edge Function change, so PROD's backend
+  needs nothing. The permission-string change takes effect in the next native build.
+- Tests: `src/__tests__/yard-listing-photos.test.tsx`.
+- Emulator (ga25gms, API 25 Google APIs, port 5570, release APK with the new JS bundle):
+  `/workspace/screenshots-getactive/phase9/v3/01-create-listing-photo-source-item-light.png`
+  (Take photo / Choose from library, item hint),
+  `02-camera-permission-denied-message-light.png` (Android camera prompt denied → clear message),
+  `03-create-listing-service-photos-hint-light.png` (services hint). One temporary verified demo
+  student was created on DEV to sign in and deleted afterwards; DEV is back to 0 users, 0 listings,
+  0 storage objects. The emulator was shut down.

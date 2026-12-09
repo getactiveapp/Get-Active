@@ -168,6 +168,18 @@ Notification links are allow-listed: `/yard/<id>`, `/yard/offers/<id>`, `/yard/m
 
 ## Photos and deletion
 
+- Sellers add photos on the listing form with **Take photo** (camera) or **Choose from library**
+  (Jalen, 2026-12-09: sellers should be able to add their own pictures so the listing is credible
+  to the buyer). Both use `pickPhoto()` from `src/features/profile/photo.ts`, which asks for camera
+  permission and throws a clear `PhotoPermissionError` ("Camera access is off for Get Active. Turn
+  it on in Settings, or choose a photo from your library.") when it's denied. The
+  `expo-image-picker` plugin in `app.config.ts` sets the iOS camera/photo-library usage strings
+  (now mentioning Yard listings as well as the profile picture); Android `CAMERA` comes from the
+  expo-image-picker library manifest. Camera photos are cropped 4:3 like library photos, uploaded
+  to the same bucket on save, and go through the same AI photo check in `yard-submit`.
+- Hint under the Photos label: items "Use your own photos of the actual item."; services
+  "Optional. Add your own real photos of your work. Buyers trust real photos." (services stay
+  optional). No "verified photo" claim. Up to 4 photos, unchanged (`YARD.maxPhotos`).
 - Private bucket `yard-photos` (5 MB, JPEG/PNG/WebP), path `<university>/<listing>/<file>`.
   Sellers manage their own listing's folder; viewers get signed URLs.
 - Photos are deleted with the Storage API **before** the row (Storage authorizes through it).
