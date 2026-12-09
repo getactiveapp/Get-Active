@@ -187,10 +187,11 @@ E2E script on DEV, `docs/ADMIN.md`, emulator screenshots, DEV cleanup, Decisions
   | 20261207004500_permission_grant_validation_on_change | 20261209191520 | 20261209160449 |
 
   (The PROD versions are UTC: 19:15 UTC = 2:15 PM ET.)
+
 - pg_cron `get-active-activity-retention` (`17 7 * * *`) is scheduled and active on PROD, next to
   event reminders, check-in open and yard auctions.
 - `user_permission_grants_validate` now fires on `insert or update of user_id, university_id,
-  permission` (4500).
+permission` (4500).
 - No edge functions or secrets are needed for Phase 10 (no changes under `supabase/functions`).
 - Security advisors: 70 warnings, all `authenticated_security_definer_function_executable`
   (was 56). The 14 new ones are the Phase 10 RPCs (`record_activity`, `university_analytics`,
