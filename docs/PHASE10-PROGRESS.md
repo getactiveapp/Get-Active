@@ -167,3 +167,42 @@ E2E script on DEV, `docs/ADMIN.md`, emulator screenshots, DEV cleanup, Decisions
   rules, 1 org-limit row, 1 nearby university, 36 Yard categories, 342 screen terms. pg_cron jobs:
   event reminders, check-in open, yard auctions, activity retention.
 - PROD untouched. Nothing merged.
+
+## PROD deployment (2026-12-09, 2:15 PM ET)
+
+- Jalen approved Phase 10 with the five decisions above as written: message t53u, "I approve",
+  Dec 9 2026 2:14 PM ET.
+- Before: PROD (lqtbkuqvoiiljmnoixei) ended at `yard_offer_notification_copy` (20261209135102);
+  none of 4100-4500 were applied.
+- Applied all five to PROD with the MCP `apply_migration`, in order, using the exact SQL from the
+  repo files and the same names. All succeeded. The MCP stamps the run time as the version; the
+  history table was not edited:
+
+  | Repo file                                            | PROD version   | DEV version    |
+  | ---------------------------------------------------- | -------------- | -------------- |
+  | 20261207004100_admin_activity_and_analytics          | 20261209191504 | 20261209142634 |
+  | 20261207004200_admin_members_and_roles               | 20261209191510 | 20261209142640 |
+  | 20261207004300_admin_university_settings             | 20261209191513 | 20261209142641 |
+  | 20261207004400_admin_events_attendance               | 20261209191517 | 20261209142644 |
+  | 20261207004500_permission_grant_validation_on_change | 20261209191520 | 20261209160449 |
+
+  (The PROD versions are UTC: 19:15 UTC = 2:15 PM ET.)
+- pg_cron `get-active-activity-retention` (`17 7 * * *`) is scheduled and active on PROD, next to
+  event reminders, check-in open and yard auctions.
+- `user_permission_grants_validate` now fires on `insert or update of user_id, university_id,
+  permission` (4500).
+- No edge functions or secrets are needed for Phase 10 (no changes under `supabase/functions`).
+- Security advisors: 70 warnings, all `authenticated_security_definer_function_executable`
+  (was 56). The 14 new ones are the Phase 10 RPCs (`record_activity`, `university_analytics`,
+  `dashboard_overview`, `admin_list_members`, `admin_member`, `admin_set_university_admin`,
+  `admin_grant_permission`, `admin_revoke_permission`, `admin_change_account_type`,
+  `admin_set_verification`, `admin_audit_log`, `admin_event_list`, `reinstate_attendance`,
+  `attendance_corrections`); each checks auth/permission itself. Same as DEV.
+- Performance advisors: unchanged from Phase 9 (3 INFO unindexed foreign keys, 9 WARN multiple
+  permissive policies). INFO unused indexes 117 → 118: the new
+  `member_activity_days_university_day_idx`, expected on an empty database.
+- RLS: `public.university_admins`, `public.user_permission_grants` and `public.audit_log` have RLS
+  enabled. The new `private.member_activity_days` has RLS off, like every other `private` table;
+  only `postgres` has table privileges on it (revoked from public, anon, authenticated).
+- PROD after: 0 auth users, 0 activity rows. No test data was created on PROD.
+- PR #11 is still a draft. Nothing merged. Main untouched.
