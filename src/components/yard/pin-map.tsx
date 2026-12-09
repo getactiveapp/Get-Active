@@ -23,6 +23,8 @@ export interface PinMapSpot extends LatLng {
 }
 
 const MAP_HEIGHT = 240;
+/** OpenStreetMap's tile policy blocks anonymous library user agents, so identify the app. */
+const TILE_HEADERS = { 'User-Agent': 'GetActive/1.0 (campus app; yard meetup map)' };
 const TAP_SLOP = 8;
 
 /**
@@ -51,7 +53,7 @@ export function PinMap({
   const { colors, radius, spacing } = useTheme();
   const [width, setWidth] = useState(0);
   const [centre, setCentre] = useState<LatLng>(campus);
-  const [zoom, setZoom] = useState(() => Math.max(15, fitZoom(boundaryM, campus.latitude, 300)));
+  const [zoom, setZoom] = useState(() => fitZoom(boundaryM, campus.latitude, height));
   const [drag, setDrag] = useState({ x: 0, y: 0 });
   const [lastFocus, setLastFocus] = useState<LatLng | null>(null);
   if (focus && focus !== lastFocus) {
@@ -133,7 +135,7 @@ export function PinMap({
           {tiles.map((t) => (
             <Image
               key={t.key}
-              source={{ uri: t.url }}
+              source={{ uri: t.url, headers: TILE_HEADERS }}
               cachePolicy="memory-disk"
               style={{ position: 'absolute', left: t.left, top: t.top, width: 256, height: 256 }}
             />

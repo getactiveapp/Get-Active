@@ -72,3 +72,60 @@ Spec: §21 (geofencing: Yard campus boundaries), §31 (marketplace manipulation)
 - Local checks on `bec620a`: verify (typecheck, lint, prettier, Jest 335/335) and DB suites
   (898 checks: yard 158) pass. CI on `bec620a` is green.
 - Draft PR #10 description completed. Nothing on PROD; nothing merged.
+
+## Jalen's answers on the 5 Phase 9 defaults (2026-12-09, ~7–8 AM ET)
+
+1. Faculty and Staff can use The Yard: yes. 2. Alumni see only listings from school people but can
+   post: yes. 3. 3 strikes in 30 days pauses Yard access for 7 days: yes ("we dont want non legal
+   activities being sold, promoted, or advertised"). 4. Winner backs out: the auction goes back up and
+   everyone who bid gets another chance (so **no** "no second-chance offer"). 5. Admins are not in the
+   transaction: **the seller** drops the meetup pin, it must be on campus, and you can't go off campus
+   to complete a transaction. **Final approval for going live on PROD is still pending.**
+
+## Follow-up changes (migration `3900`, commits `8f0ebaf`, `1d55dac`, and the finish-up commit)
+
+- **Auction reopen (4):** when the winner withdraws or cancels, the listing goes back to `active`
+  as a fresh **24-hour** auction (`private.yard_auction_reopen_hours()`), starting again at the
+  opening bid. Old bids are archived in `private.yard_past_bids` and cleared. Earlier bidders and
+  the seller get a "Back on auction" notification. The member who backed out is barred from that
+  auction (`private.yard_auction_barred`), gets no invite and no strike. If the seller declines the
+  winner, the auction still ends.
+- **Seller meetup pins (5):** the seller drops a pin (map, address search, coordinates, or an
+  optional suggested spot) when accepting. `yard_respond_offer` rejects pins outside
+  `universities.yard_boundary_m`. Admin suggested spots are optional quick picks and must also be on
+  campus. `yard_arrive` checks the campus boundary first (`off_campus`), then the pin radius.
+- **Screening (3):** the database screen has 342 terms (about 210 added): drugs, alcohol (to
+  minors), weapons, fake IDs, stolen goods, gambling, sexual services, cheating services, scams and
+  coded/slang versions. The yard-submit classifier prompt names every banned category.
+- **Meetup map:** OpenStreetMap tiles are requested with a `User-Agent` that identifies the app
+  (OSM blocks anonymous library agents), and the starting zoom fits the whole campus boundary in
+  the map box.
+- **Migration `20261207004000_yard_offer_notification_copy.sql`:** the seller's new-offer
+  notification said "Accept it and pick a safe meetup spot and time."; it now says "Accept it and
+  drop a meetup pin on campus with a time." Applied to DEV; the MCP recorded it as version
+  `20261209132541`. Not on PROD.
+- DEV `yard-submit` is **v3** (deployed 7:24 AM ET); its files are identical to the repo, so no
+  redeploy was needed. Migration `3900` is on DEV (history version `20261207003900`).
+- The e2e part-2 cleanup check now counts only `E2E %` listings, so DEMO screenshot data doesn't
+  fail it.
+
+## Finish-up checks (2026-12-09, ~8–9 AM ET)
+
+- Local: typecheck, lint, prettier pass; Jest 348/348 (36 suites); DB suites 927 checks (yard 187).
+- DEV e2e: part 1 71/71; part 2 14/15, the only failure being the cleanup count that included the
+  DEMO listings (fixed afterwards, see above). All behaviour checks passed, including the reopen,
+  the bidder notifications, the bar on the winner who backed out, off-campus pins and off-campus
+  check-ins.
+- Screenshots in `/workspace/screenshots-getactive/phase9/v2/`:
+  `01-yard-home-red-banner-light`, `02-seller-drop-a-pin-meetup-light`,
+  `03-seller-pin-off-campus-rejected-light`, `04-check-in-off-campus-rejected-light`,
+  `05-auction-back-on-auction-light`, `06-auction-back-on-auction-dark`.
+  The check-in shot used a second AVD, `ga25gms` (API 25, Google APIs image, console port 5570),
+  because the API 24 `ga24p9` image has no Google Play services and expo-location fails there
+  ("LocationServices.API is not available"). The emulator's GPS could not be moved from its default
+  (California), so the check-in shows the off-campus rejection, not an on-campus arrival. Both
+  emulators were shut down afterwards.
+- DEV cleaned back to reference data: 0 users, 0 listings, 0 offers, 0 bids, 0 spots, 0
+  notifications, 0 audit rows, 0 storage objects. 5 DEMO photos were deleted through the Storage
+  API (the reserved textbook photo as the demo admin). The campus Yard boundary is 1,500 m.
+  Reference data: 1 university, 37 interests, 30 permissions, 36 Yard categories, 342 screen terms.

@@ -177,7 +177,7 @@ export default function YardListingScreen() {
       <Notice
         tone="brand"
         title="Stay safe"
-        message="Meet in a busy public place on campus, ideally a safe meetup spot. Pay and hand over items in person. Never send money ahead of time. Get Active doesn’t process payments."
+        message="Meet in a busy public place on campus. Every meetup happens on campus. Pay and hand over items in person. Never send money ahead of time. Get Active doesn’t process payments."
       />
       {!l.viewer.is_seller && l.status !== 'removed' ? (
         <Button
@@ -425,7 +425,7 @@ function BuyerPanel({
           maxLength={YARD.offerTextMax}
           placeholder="One line, e.g. a logo for your barber page"
           error={textError ?? undefined}
-          hint="No contact details. The seller replies by accepting with a safe meetup spot and time."
+          hint="No contact details. The seller replies by accepting with a meetup pin on campus and a time."
         />
       ) : (
         <Text color="textMuted">

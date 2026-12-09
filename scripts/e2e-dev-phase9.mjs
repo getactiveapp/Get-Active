@@ -783,8 +783,12 @@ if (PART === '1') {
     await deleteListing(byEmail[email], id);
   }
   // Removed listings: the photos were deleted by the moderator flow; check nothing is left that we can see.
-  const { data: leftAna } = await ana.client.from('yard_listings').select('id');
-  check((leftAna ?? []).length === 0, 'Ana’s listings are gone', JSON.stringify(leftAna));
+  // Only the e2e listings: DEMO screenshot listings may be on DEV at the same time.
+  const { data: leftAna } = await ana.client
+    .from('yard_listings')
+    .select('id, title')
+    .like('title', 'E2E %');
+  check((leftAna ?? []).length === 0, 'The e2e listings are gone', JSON.stringify(leftAna));
 }
 
 const failed = results.filter((r) => !r.ok);

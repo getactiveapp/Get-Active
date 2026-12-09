@@ -37,7 +37,7 @@ import { useTheme } from '@/theme';
 import type { AppRole } from '@/types/database';
 
 /**
- * The meetup plan for an accepted offer, claim or auction win: the safe spot, the time, and
+ * The meetup plan for an accepted offer, claim or auction win: the meetup pin, the time, and
  * "I'm at the spot" (a geofence check like I'm Here; only the arrival time is kept).
  */
 export default function YardOfferScreen() {

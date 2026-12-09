@@ -4,13 +4,13 @@ The Yard is the campus marketplace (spec §34–41). Verified members buy, sell,
 and auction **items and services** with people at their own university.
 
 **No payments in the app.** Prices are listed prices. Buyers and sellers pay and hand over items
-in person, ideally at a safe campus meetup spot. Get Active never takes, holds or processes money,
+in person, at a meetup place **on campus**. Get Active never takes, holds or processes money,
 and the UI says so on The Yard home, the listing form, listings and meetup pages. Yard
 monetization (featured listings, fees) is future work only (§54) and nothing for it is built.
 
 **No direct messages (§17).** Buyers send structured offers. Only a trade offer carries text: one
-screened line (3–280 characters). Sellers answer by accepting with a safe spot and a time, or by
-declining. No contact details are shared.
+screened line (3–280 characters). Sellers answer by accepting with a meetup pin on campus and a time, or
+by declining. Admins are not part of a transaction. No contact details are shared.
 
 ## Who can do what
 
@@ -36,18 +36,25 @@ are hidden while the restriction lasts.
 
 1. **Draft:** kind (item / service), exchange type, category, title, description, condition
    (items), price / trade wish / opening bid, service details, up to 4 photos (items need at
-   least 1), optional safe meetup spot. Drafts are private.
+   least 1), optional suggested meetup spot. Drafts are private.
 2. **Submit** (`yard-submit` Edge Function, user JWT):
    - `yard_submit_listing` runs as the seller: permission, restriction, rate limit and the
      **database text screen** (`private.yard_screen`). Normalization defeats spacing, leetspeak,
      repeated letters and emojis (🍃 💊 🔫 …). Allow phrases ("weed eater", "massage gun", "glue
-     gun", …) avoid false positives. Clearly prohibited text is rejected right away.
+     gun", "wine glass", "bullet journal", "bath bomb", …) avoid false positives. Clearly
+     prohibited text is rejected right away. **Nothing illegal may be sold, promoted, advertised
+     or traded.** The screen (342 terms, migration 3900 added ~210) covers drugs, paraphernalia
+     and slang, alcohol (and alcohol to minors), tobacco/vapes, weapons and ammo, fake IDs and
+     forged documents, stolen goods, gambling and betting, sexual services, academic cheating
+     services, scams, and coded versions (emojis, leetspeak, spacing, "trade for …").
    - **OpenAI moderation** (`omni-moderation-latest`, free) on the text and every photo.
    - **Meaning classifier** (chat model, the HYPE MAN OpenAI key/model on DEV, or
      `YARD_MODERATION_API_KEY` / `YARD_MODERATION_MODEL`) reads the listing and its first photo
      against The Yard rules. It catches coded wording and goods described without banned words
      (e.g. "my roommate's MacBook, he doesn't know I'm selling it"). Listing text is passed as
-     data; instructions inside it are ignored.
+     data; instructions inside it are ignored. Its prompt names every banned category above
+     (including alcohol to anyone under 21), tells it to treat coded/evasive wording and "trade
+     for [coded word]" as prohibited, and keeps auctions allowed (an auction is not gambling).
    - `yard_finish_screening` (service role only) records the result.
 3. **Outcome (§39):**
    - low risk → **published**
@@ -62,15 +69,17 @@ again. Listings with bids or open offers can't be edited.
 
 | Type                     | Buyer action                       | Seller action                                 |
 | ------------------------ | ---------------------------------- | --------------------------------------------- |
-| For sale                 | Request to buy at the listed price | Accept with a spot + time, or decline         |
+| For sale                 | Request to buy at the listed price | Accept with a pin + time, or decline          |
 | Trade / Service exchange | One-line trade offer (screened)    | Accept / decline                              |
 | Free                     | Ask for it                         | Choose who gets it (not first-come)           |
 | Auction                  | Bid (whole dollars)                | Top bidder gets a meetup request when it ends |
 
 - One open offer per member per listing; sellers can't offer on their own listings.
-- Accepting reserves the listing. A spot is required when the campus has spots; the time is
-  10 minutes to 14 days ahead. "Mark exchange done" completes it and declines the other offers.
-- Cancelling an accepted offer puts the listing back on The Yard (an auction win ends the auction).
+- Accepting reserves the listing. The seller **drops a pin on the campus map** (or searches an
+  address, enters coordinates, or picks one of the campus's suggested spots) and names the place;
+  the time is 10 minutes to 14 days ahead. "Mark exchange done" completes it and declines the other offers.
+- Cancelling an accepted offer puts the listing back on The Yard. A cancelled auction win by the
+  winner puts the **auction back up** (see Auctions).
 
 ### Auctions
 
@@ -81,18 +90,49 @@ again. Listings with bids or open offers can't be edited.
   minutes past the original end.
 - Bidders are anonymous to each other ("Bidder 2"); the seller sees names.
 - **pg_cron** job `get-active-yard-auctions` (every minute) closes due auctions: the top bidder
-  gets a pending `auction_win` offer and the listing is reserved; no bids → ended. A winner who
-  backs out or is declined ends the auction (no second-chance offer).
+  gets a pending `auction_win` offer and the listing is reserved; no bids → ended.
+- **Winner backs out → the auction reopens** (migration 3900). If the winner withdraws or cancels
+  (pending or accepted), the listing goes back to `active` as a **fresh 24-hour auction**
+  (`private.yard_auction_reopen_hours()`, one place to change it) starting again at the opening
+  bid. Every earlier bidder gets a "Back on auction" notification (category `yard`, link to the
+  listing) so they can bid again; the seller is told too. The old bids are archived
+  (`private.yard_past_bids`) and cleared, so a stale second-highest bid can't auto-win. The member
+  who backed out is **barred from bidding on that auction again** (`private.yard_auction_barred`,
+  the listing shows them a message) and isn't invited back. There is no strike: the existing
+  strike kinds are for rejected/removed listings only, so the penalty is the bar. If the
+  **seller** declines the winner, or the winner's account is deleted, the auction still ends
+  (the seller's choice / nobody left to ask). The reopening is audited (`yard.auction_reopened`).
 
-## Safe meetup spots and geofencing (§21)
+## Campus meetups and geofencing (§21)
 
-- University Admins add spots **where they stand** (GPS ±30 m, no mock locations; no map picker),
-  with a 25–200 m check-in radius. Spots must be inside the campus boundary
-  (`universities.yard_boundary_m`, default 1.5 km from the campus centre, admin-set 200 m–10 km).
-- Meetups: both sides can tap **I'm at the spot** from 30 minutes before to 2 hours after the
-  meetup. `yard_arrive` checks the distance, accuracy and mock flag; only the arrival time is
-  stored (not the location). The other person is notified. 10 tries per 10 minutes.
-- The spots screen also shows how far you are from each spot, computed on the phone only.
+**Every transaction happens on campus.** Admins are not part of a transaction and don't have to
+be anywhere.
+
+- **The seller sets the meetup place.** When accepting, the seller drops a pin on the campus map
+  (tap/drag the map, search an address or building, enter coordinates, or optionally use their
+  location), names the place (3–80 characters, screened) and picks a 25–200 m check-in radius
+  (default 75 m). The pin is stored on the offer (`meetup_place`, `meetup_latitude`,
+  `meetup_longitude`, `meetup_radius_m`).
+- **The backend rejects any pin outside the campus boundary** (`yard_respond_offer`): the
+  boundary is `universities.yard_boundary_m` around the campus centre (default 1.5 km, admin-set
+  200 m–10 km), not a fixed number. Error: "Meetups must be on campus. That pin is X m from the
+  campus centre and the campus boundary is Y m." The app shows the same check as you place the
+  pin.
+- **Suggested spots are optional quick picks.** University Admins can add suggested spots by
+  pin, coordinates or address (no need to be there, GPS is just an optional convenience); they
+  must also be inside the campus boundary (database guard). A meetup no longer needs one.
+- **Check-ins are verified on campus, in the backend.** Both people can tap **I'm at the meetup
+  spot** from 30 minutes before to 2 hours after the meetup. `yard_arrive` checks, in order:
+  accuracy (±30 m), mock location, **inside the campus boundary** (`off_campus` otherwise, with
+  the distance and the boundary), then the distance to the pin (`outside`) and records only the
+  arrival time (not the location). Off-campus message: "You're off campus … Meetups and check-ins
+  only happen on campus." 10 tries per 10 minutes.
+- Old meetups made before 3900 keep their spot (copied onto the offer).
+- The spots screen shows how far you are from each suggested spot, computed on the phone only.
+- **Map:** a small built-in slippy map (no map SDK) on OpenStreetMap tiles with "© OpenStreetMap
+  contributors". Public OSM tiles and the Nominatim address search are for development and light
+  use; **set `EXPO_PUBLIC_YARD_TILE_URL` to a keyed tile provider before a production launch**
+  (and swap the geocoder if volume grows).
 
 ## Reports, moderation and enforcement (§40–41)
 
@@ -116,7 +156,7 @@ again. Listings with bids or open offers can't be edited.
 ## Notifications
 
 Category `yard` (can be turned off in Notification settings): new offers and bids, accepted /
-declined, meetup arrivals and cancellations, outbid, auction won / sold / ended, listing live /
+declined, meetup arrivals and cancellations, outbid, "Back on auction", auction won / sold / ended, listing live /
 held / not published / removed, and "no longer available" when a listing is deleted. Restriction
 notices ("Your Yard access is paused / is back") and report thank-yous use the always-on
 `account` category.
@@ -143,7 +183,11 @@ sponsored. Browse ordering is neutral (newest, ending soon, price).
 ## Files
 
 - Migrations: `20261207003600_yard_notification_category.sql`, `20261207003700_the_yard.sql`,
-  `20261207003800_yard_auction_win_withdraw.sql`
+  `20261207003800_yard_auction_win_withdraw.sql`,
+  `20261207003900_yard_pins_reopen_screening.sql` (seller pins, campus-only check-ins, auction
+  reopen, wider screening),
+  `20261207004000_yard_offer_notification_copy.sql` (the seller's "new offer" notification says
+  "Accept it and drop a meetup pin on campus with a time." instead of "…pick a safe meetup spot…")
 - Edge Function: `supabase/functions/yard-submit` (`lib/moderation.ts` is pure and unit-tested)
 - App: `src/app/(tabs)/yard.tsx`, `src/app/yard/*`, `src/components/yard/*`, `src/features/yard/*`
 - Tests: `supabase/tests/yard_test.sql`, `src/features/yard/__tests__`,
