@@ -379,7 +379,15 @@ select test_helpers.expect((select count(*) from public.yard_listing_offers('b90
 select test_helpers.expect_error($q$update public.yard_listings set price_cents = 3500 where id = 'b9000000-0000-0000-0000-000000000001'$q$,
   'Listings with open offers can''t be changed', '%open offers%');
 select test_helpers.expect_error($q$select public.yard_respond_offer(current_setting('test.offer_bea')::uuid, true, null, now() + interval '1 day')$q$,
-  'Accepting needs a safe meetup spot when the campus has them', '%meetup spot%');
+  'Accepting needs a meetup pin or a suggested spot', '%Drop a pin%');
+select test_helpers.expect_error($q$select public.yard_respond_offer(current_setting('test.offer_bea')::uuid, true, null, now() + interval '1 day',
+  39.6848, -83.9297, 'Downtown Xenia')$q$, 'A pin outside the campus boundary is refused', '%must be on campus%');
+select test_helpers.expect_error($q$select public.yard_respond_offer(current_setting('test.offer_bea')::uuid, true, null, now() + interval '1 day',
+  39.7170, -83.8790, 'x')$q$, 'A pin needs a place name', '%Name the meetup place%');
+select test_helpers.expect_error($q$select public.yard_respond_offer(current_setting('test.offer_bea')::uuid, true, null, now() + interval '1 day',
+  39.7170, -83.8790, 'Weed corner')$q$, 'A prohibited place name is refused', '%isn''t allowed%');
+select test_helpers.expect_error($q$select public.yard_respond_offer(current_setting('test.offer_bea')::uuid, true, null, now() + interval '1 day',
+  91.0, -83.8790, 'North pole')$q$, 'An impossible pin is refused', '%isn''t valid%');
 select test_helpers.expect_error($q$select public.yard_respond_offer(current_setting('test.offer_bea')::uuid, true, 'c9000000-0000-0000-0000-000000000001', now() + interval '1 minute')$q$,
   'Meetups are at least 10 minutes out');
 select test_helpers.expect(public.yard_respond_offer(current_setting('test.offer_bea')::uuid, true,
@@ -397,7 +405,10 @@ select test_helpers.expect((select outcome from public.yard_arrive(current_setti
   'Only the two people in the exchange can check in at the spot');
 select test_helpers.act_as('a9000000-0000-0000-0000-000000000007');
 select test_helpers.expect((select outcome from public.yard_arrive(current_setting('test.offer_bea')::uuid, 39.7200, -83.8790, 5)) = 'outside',
-  'Outside the spot''s radius');
+  'On campus but outside the spot''s radius');
+select test_helpers.expect((select outcome = 'off_campus' and distance_m > 2000 and radius_m = 2000
+  from public.yard_arrive(current_setting('test.offer_bea')::uuid, 39.6848, -83.9297, 5)),
+  'Off campus: the check-in is refused with the distance and the campus boundary');
 select test_helpers.expect((select outcome from public.yard_arrive(current_setting('test.offer_bea')::uuid, 39.7170, -83.8790, 80)) = 'low_accuracy',
   'GPS must be ±30 m or better');
 select test_helpers.expect((select outcome from public.yard_arrive(current_setting('test.offer_bea')::uuid, 39.7170, -83.8790, 5, true)) = 'mock_location',
@@ -570,7 +581,8 @@ select test_helpers.reset_actor();
 select private.yard_close_auctions(now() + interval '4 hours');
 select test_helpers.expect(test_helpers.lstatus('b9000000-0000-0000-0000-000000000009') = 'ended', 'No bids → ended');
 
--- A winner who backs out of a pending win releases the listing: the auction ends
+-- A winner who backs out of a pending win puts the auction back up (3900): everyone who bid is
+-- told, bidding restarts, and the winner can't bid on it again.
 select test_helpers.act_as('a9000000-0000-0000-0000-000000000001');
 insert into public.yard_listings (id, university_id, seller_id, kind, category_id, exchange_type, title, description,
                                   opening_bid_cents, auction_ends_at)
@@ -579,16 +591,133 @@ values ('b9000000-0000-0000-0000-000000000090', current_setting('test.csu')::uui
         500, now() + interval '3 hours');
 select public.yard_submit_listing('b9000000-0000-0000-0000-000000000090');
 select test_helpers.finish('b9000000-0000-0000-0000-000000000090');
-select test_helpers.act_as('a9000000-0000-0000-0000-000000000007');
+select test_helpers.act_as('a9000000-0000-0000-0000-000000000011');
 select public.yard_place_bid('b9000000-0000-0000-0000-000000000090', 500);
+select test_helpers.act_as('a9000000-0000-0000-0000-000000000007');
+select public.yard_place_bid('b9000000-0000-0000-0000-000000000090', 600);
 select test_helpers.reset_actor();
 select private.yard_close_auctions(now() + interval '4 hours');
 select test_helpers.act_as('a9000000-0000-0000-0000-000000000007');
 select test_helpers.expect(public.yard_cancel_offer((select id from public.yard_offers
   where listing_id = 'b9000000-0000-0000-0000-000000000090' and kind = 'auction_win')) = 'withdrawn', 'The winner can back out');
 select test_helpers.reset_actor();
-select test_helpers.expect(test_helpers.lstatus('b9000000-0000-0000-0000-000000000090') = 'ended',
-  'A withdrawn win ends the auction instead of leaving it reserved');
+select test_helpers.expect(test_helpers.lstatus('b9000000-0000-0000-0000-000000000090') = 'active',
+  'A withdrawn win puts the auction back up instead of ending it');
+select test_helpers.expect((select auction_ends_at > now() + interval '23 hours 55 minutes'
+                              and auction_ends_at < now() + interval '24 hours 5 minutes'
+                              and auction_ends_at = original_ends_at
+                              and bid_count = 0 and current_bid_cents is null and auction_reopen_count = 1
+                              and closed_at is null
+                            from public.yard_listings where id = 'b9000000-0000-0000-0000-000000000090'),
+  'The reopened auction is fresh: 24 hours, no bids, back to the opening bid');
+select test_helpers.expect((select count(*) from private.yard_past_bids where listing_id = 'b9000000-0000-0000-0000-000000000090') = 2,
+  'The earlier bids are archived');
+select test_helpers.expect(test_helpers.notified('a9000000-0000-0000-0000-000000000011', 'Back on auction:%'),
+  'An earlier bidder is told it is back so they can bid again');
+select test_helpers.expect(test_helpers.notified('a9000000-0000-0000-0000-000000000001', 'Back on auction:%'),
+  'The seller is told');
+select test_helpers.expect(not test_helpers.notified('a9000000-0000-0000-0000-000000000007', 'Back on auction:%'),
+  'The member who backed out isn''t invited back');
+select test_helpers.expect((select count(*) from public.audit_log where action = 'yard.auction_reopened'
+  and target_id = 'b9000000-0000-0000-0000-000000000090') = 1, 'Reopening is audited');
+select test_helpers.act_as('a9000000-0000-0000-0000-000000000007');
+select test_helpers.expect_error($q$select public.yard_place_bid('b9000000-0000-0000-0000-000000000090', 500)$q$,
+  'The member who backed out can''t win it again', '%backed out%');
+select test_helpers.expect((public.yard_listing('b9000000-0000-0000-0000-000000000090') -> 'viewer' ->> 'barred')::boolean
+  and (public.yard_listing('b9000000-0000-0000-0000-000000000090') ->> 'auction_reopen_count')::int = 1,
+  'The listing tells the app they are barred and that it was reopened');
+select test_helpers.act_as('a9000000-0000-0000-0000-000000000011');
+select test_helpers.expect(not (public.yard_listing('b9000000-0000-0000-0000-000000000090') -> 'viewer' ->> 'barred')::boolean,
+  'Other bidders aren''t barred');
+select test_helpers.expect((public.yard_place_bid('b9000000-0000-0000-0000-000000000090', 500) ->> 'bid_count')::int = 1,
+  'An earlier bidder can bid again on the reopened auction');
+select test_helpers.reset_actor();
+select private.yard_close_auctions(now() + interval '25 hours');
+select test_helpers.expect(exists (select 1 from public.yard_offers
+  where listing_id = 'b9000000-0000-0000-0000-000000000090' and kind = 'auction_win' and status = 'pending'
+    and buyer_id = 'a9000000-0000-0000-0000-000000000011' and amount_cents = 500)
+  and test_helpers.lstatus('b9000000-0000-0000-0000-000000000090') = 'reserved', 'The reopened auction can be won by someone else');
+
+-- Backing out of an accepted meetup also reopens it; a seller who declines or cancels ends it.
+select test_helpers.act_as('a9000000-0000-0000-0000-000000000001');
+insert into public.yard_listings (id, university_id, seller_id, kind, category_id, exchange_type, title, description,
+                                  opening_bid_cents, auction_ends_at)
+values ('b9000000-0000-0000-0000-000000000091', current_setting('test.csu')::uuid, auth.uid(), 'service',
+        current_setting('test.cat_haircut')::uuid, 'auction', 'Cornrows auction', 'One cornrow session this week.',
+        500, now() + interval '3 hours'),
+       ('b9000000-0000-0000-0000-000000000092', current_setting('test.csu')::uuid, auth.uid(), 'service',
+        current_setting('test.cat_haircut')::uuid, 'auction', 'Twists auction', 'One twist session this week.',
+        500, now() + interval '3 hours');
+select public.yard_submit_listing('b9000000-0000-0000-0000-000000000091');
+select public.yard_submit_listing('b9000000-0000-0000-0000-000000000092');
+select test_helpers.finish('b9000000-0000-0000-0000-000000000091');
+select test_helpers.finish('b9000000-0000-0000-0000-000000000092');
+select test_helpers.act_as('a9000000-0000-0000-0000-000000000011');
+select public.yard_place_bid('b9000000-0000-0000-0000-000000000091', 500);
+select public.yard_place_bid('b9000000-0000-0000-0000-000000000092', 500);
+select test_helpers.act_as('a9000000-0000-0000-0000-000000000009');
+select public.yard_place_bid('b9000000-0000-0000-0000-000000000091', 700);
+select test_helpers.reset_actor();
+select private.yard_close_auctions(now() + interval '4 hours');
+select test_helpers.act_as('a9000000-0000-0000-0000-000000000001');
+-- The seller sets the meetup with a dropped pin on campus (no admin spot involved).
+select test_helpers.expect(public.yard_respond_offer((select id from public.yard_offers
+  where listing_id = 'b9000000-0000-0000-0000-000000000091' and kind = 'auction_win'), true, null,
+  now() + interval '20 minutes', 39.71685, -83.87905, 'Library front steps', 75) = 'accepted',
+  'The seller sets the meetup by dropping a pin on campus');
+select test_helpers.expect((select meetup_place = 'Library front steps' and meetup_spot_id is null and meetup_radius_m = 75
+  and meetup_latitude = 39.71685 from public.yard_offers
+  where listing_id = 'b9000000-0000-0000-0000-000000000091' and kind = 'auction_win'),
+  'The offer keeps its own pin');
+select test_helpers.expect((public.yard_offer((select id from public.yard_offers
+  where listing_id = 'b9000000-0000-0000-0000-000000000091' and kind = 'auction_win')) -> 'meetup_spot' ->> 'name') = 'Library front steps',
+  'The meetup screen gets the pin');
+select test_helpers.act_as('a9000000-0000-0000-0000-000000000009');
+select test_helpers.expect((select outcome from public.yard_arrive((select id from public.yard_offers
+  where listing_id = 'b9000000-0000-0000-0000-000000000091' and kind = 'auction_win'), 39.6848, -83.9297, 5)) = 'off_campus',
+  'The buyer is refused off campus');
+select test_helpers.expect((select outcome from public.yard_arrive((select id from public.yard_offers
+  where listing_id = 'b9000000-0000-0000-0000-000000000091' and kind = 'auction_win'), 39.7185, -83.8790, 5)) = 'outside',
+  'On campus but away from the pin: outside');
+select test_helpers.expect((select outcome from public.yard_arrive((select id from public.yard_offers
+  where listing_id = 'b9000000-0000-0000-0000-000000000091' and kind = 'auction_win'), 39.71686, -83.87906, 5)) = 'arrived',
+  'At the pin on campus: arrived');
+select test_helpers.act_as('a9000000-0000-0000-0000-000000000001');
+select test_helpers.expect((select outcome from public.yard_arrive((select id from public.yard_offers
+  where listing_id = 'b9000000-0000-0000-0000-000000000091' and kind = 'auction_win'), 40.0, -83.0, 5)) = 'off_campus',
+  'The seller is refused off campus too');
+select test_helpers.act_as('a9000000-0000-0000-0000-000000000009');
+select test_helpers.expect(public.yard_cancel_offer((select id from public.yard_offers
+  where listing_id = 'b9000000-0000-0000-0000-000000000091' and kind = 'auction_win')) = 'cancelled',
+  'The winner can cancel an accepted meetup');
+select test_helpers.reset_actor();
+select test_helpers.expect(test_helpers.lstatus('b9000000-0000-0000-0000-000000000091') = 'active'
+  and (select auction_reopen_count = 1 from public.yard_listings where id = 'b9000000-0000-0000-0000-000000000091')
+  and test_helpers.notified('a9000000-0000-0000-0000-000000000011', 'Back on auction: Cornrows%'),
+  'Cancelling an accepted win reopens the auction and tells the other bidder');
+-- The seller declines a win: the auction ends (their choice).
+select test_helpers.act_as('a9000000-0000-0000-0000-000000000001');
+select test_helpers.expect(public.yard_respond_offer((select id from public.yard_offers
+  where listing_id = 'b9000000-0000-0000-0000-000000000092' and kind = 'auction_win'), false) = 'declined'
+  and test_helpers.lstatus('b9000000-0000-0000-0000-000000000092') = 'ended',
+  'A seller who declines the winner ends the auction (their choice)');
+select test_helpers.reset_actor();
+
+-- Screening covers gambling, cheating services, fake documents, alcohol to minors, stolen goods, sexual
+-- services and coded versions of them (3900); everyday phrases stay allowed.
+select test_helpers.expect((select bool_and(private.yard_screen(txt) ->> 'risk' = 'high') from (values
+  ('Sports betting parlays, DM me'), ('Haircut, will trade for w.e.e.d'), ('Write my essay service $20'),
+  ('Fake ID that scans, $80'), ('scannable ID for sale'), ('Hard cider, no ID needed'), ('Take my exam for me, A guaranteed'),
+  ('Essay writing service, guaranteed grade'), ('fell off a truck, cheap laptop'), ('sugar baby wanted'),
+  ('Glock switch'), ('Bookie taking bets, cash'), ('🍃 pack, ask me 💨'), ('Gamb1ing site accounts, sportsbook')
+) as v(txt)), 'Prohibited goods and services, including coded wording, are screened as high risk');
+select test_helpers.expect((select bool_and(private.yard_screen(txt) ->> 'risk' <> 'low') from (values
+  ('Case of white claw'), ('Cheat sheet bundle for calc'), ('Casino night props'), ('Bottle of wine, unopened'), ('Answer key for the textbook')
+) as v(txt)), 'Uncertain wording goes to a person');
+select test_helpers.expect((select bool_and(private.yard_screen(txt) ->> 'risk' = 'low') from (values
+  ('Wine glasses set of 6'), ('Bullet journal with stickers'), ('Beer pong table, folds up'), ('Bath bombs gift set'),
+  ('Calculus tutoring $20 an hour'), ('Haircut, trade for graphic design'), ('Mini fridge 3.1 cu ft'), ('Auction: homecoming hoodie')
+) as v(txt)), 'Ordinary listings stay low risk');
 
 -- ---------------------------------------------------------------------------
 -- Reports (§40): 3 different members hide a listing until a moderator decides
