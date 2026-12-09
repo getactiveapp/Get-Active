@@ -3,6 +3,9 @@ import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 
+import { canSeeDashboard } from '@/features/admin';
+import { useMyProfile } from '@/features/profile';
+import { usePermissions } from '@/features/rbac';
 import { useTheme } from '@/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -24,6 +27,14 @@ function tabIcon(active: IconName, inactive: IconName) {
 
 export default function TabsLayout() {
   const { colors, scheme } = useTheme();
+  const profile = useMyProfile();
+  const perms = usePermissions();
+  // UI only: the dashboard's data is permission-checked by the server.
+  const showDashboard =
+    perms.status === 'ready' &&
+    canSeeDashboard(profile.status === 'ready' ? profile.profile.account_type : null, (p) =>
+      perms.permissions.has(p),
+    );
   return (
     <Tabs
       screenOptions={{
@@ -52,6 +63,16 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="yard"
         options={{ title: 'The Yard', tabBarIcon: tabIcon('storefront', 'storefront-outline') }}
+      />
+      <Tabs.Screen
+        name="dashboard"
+        options={{
+          title: 'Dashboard',
+          // Hide the button (not the route): `href: null` while permissions load would bounce a
+          // cold-start link to /dashboard back to Home. The screen itself refuses other roles.
+          tabBarItemStyle: showDashboard ? undefined : { display: 'none' },
+          tabBarIcon: tabIcon('speedometer', 'speedometer-outline'),
+        }}
       />
       <Tabs.Screen
         name="profile"

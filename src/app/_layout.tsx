@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AutoCheckInSync } from '@/components/auto-check-in-sync';
+import { useRecordActivity } from '@/features/admin';
 import { SessionProvider, resolveAccess, useSession, type ProfileGate } from '@/features/auth';
 import { NotificationsProvider } from '@/features/notifications';
 import { MyProfileProvider, useMyProfile } from '@/features/profile';
@@ -37,6 +38,9 @@ function RootNavigator() {
   useEffect(() => {
     if (access !== 'loading') void SplashScreen.hideAsync();
   }, [access]);
+
+  // Daily "active member" signal for university analytics (date only; migration 4100).
+  useRecordActivity(access === 'app' && status === 'signed_in');
 
   // Keep the native splash screen up while the session and profile load.
   if (access === 'loading') return null;
@@ -216,6 +220,32 @@ function RootNavigator() {
             name="analytics"
             options={{ headerShown: true, title: 'Event analytics' }}
           />
+          <Stack.Screen
+            name="admin/analytics"
+            options={{ headerShown: true, title: 'University analytics' }}
+          />
+          <Stack.Screen
+            name="admin/moderation"
+            options={{ headerShown: true, title: 'Moderation hub' }}
+          />
+          <Stack.Screen
+            name="admin/members/index"
+            options={{ headerShown: true, title: 'Members and roles' }}
+          />
+          <Stack.Screen
+            name="admin/members/[id]"
+            options={{ headerShown: true, title: 'Member' }}
+          />
+          <Stack.Screen
+            name="admin/university"
+            options={{ headerShown: true, title: 'Campus and settings' }}
+          />
+          <Stack.Screen
+            name="admin/email-rules"
+            options={{ headerShown: true, title: 'Email rules' }}
+          />
+          <Stack.Screen name="admin/events" options={{ headerShown: true, title: 'All events' }} />
+          <Stack.Screen name="admin/audit" options={{ headerShown: true, title: 'Audit log' }} />
         </Stack.Protected>
         <Stack.Protected guard={access === 'account'}>
           <Stack.Screen name="account-status" />

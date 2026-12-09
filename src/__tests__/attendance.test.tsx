@@ -673,6 +673,44 @@ describe('Attendance (Phase 5)', () => {
     });
   });
 
+  it('University Admins can restore a removed check-in and see the correction history', async () => {
+    setup({
+      me: adam,
+      perms: [...ADMIN_PERMS, 'audit_log.view'],
+      attendance: [
+        attendanceRow({
+          status: 'revoked',
+          revoke_reason: 'Wrong event',
+          attendee: { id: 'ana', display_name: 'Ana Student', avatar_path: null },
+        }),
+      ],
+      rpcData: {
+        attendance_corrections: [
+          {
+            id: 4,
+            action: 'attendance.revoked',
+            actor_name: 'Adam Admin',
+            member_name: 'Ana Student',
+            reason: 'Wrong event',
+            created_at: new Date().toISOString(),
+          },
+        ],
+      },
+    });
+    await renderRouter(routes, { initialUrl: `/events/${EVENT_ID}/attendance` });
+    expect(await screen.findByText(/removed Ana Student by Adam Admin/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('Restore check-in…'));
+    await fireEvent.changeText(
+      screen.getByLabelText('Reason (shared with the member)'),
+      'Removed by mistake',
+    );
+    await fireEvent.press(screen.getByText('Restore check-in'));
+    expect(rpc).toHaveBeenCalledWith('reinstate_attendance', {
+      p_attendance_id: 'att-1',
+      p_reason: 'Removed by mistake',
+    });
+  });
+
   it('lists your attendance history from Profile', async () => {
     setup({ me: ana, perms: MEMBER_PERMS, attendance: [attendanceRow({ event: event() })] });
     await renderRouter(routes, { initialUrl: '/profile' });

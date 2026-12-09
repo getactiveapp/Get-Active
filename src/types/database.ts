@@ -2853,6 +2853,113 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      admin_audit_log: {
+        Args: { p_before_id?: number; p_category?: string; p_limit?: number };
+        Returns: {
+          action: string;
+          actor_id: string;
+          actor_name: string;
+          created_at: string;
+          id: number;
+          metadata: Json;
+          subject_name: string;
+          target_id: string;
+          target_table: string;
+        }[];
+      };
+      admin_change_account_type: {
+        Args: {
+          p_account_type: Database['public']['Enums']['account_type'];
+          p_reason: string;
+          p_user_id: string;
+        };
+        Returns: undefined;
+      };
+      admin_event_list: {
+        Args: {
+          p_limit?: number;
+          p_offset?: number;
+          p_scope?: string;
+          p_search?: string;
+        };
+        Returns: {
+          capacity: number;
+          check_ins: number;
+          ends_at: string;
+          featured: boolean;
+          has_check_in_area: boolean;
+          host_kind: Database['public']['Enums']['event_host_kind'];
+          host_name: string;
+          id: string;
+          location_name: string;
+          organization_name: string;
+          pending_check_ins: number;
+          registrations: number;
+          removed_check_ins: number;
+          starts_at: string;
+          status: Database['public']['Enums']['event_status'];
+          title: string;
+          total_count: number;
+        }[];
+      };
+      admin_grant_permission: {
+        Args: {
+          p_expires_at: string;
+          p_permission: string;
+          p_reason: string;
+          p_user_id: string;
+        };
+        Returns: string;
+      };
+      admin_list_members: {
+        Args: {
+          p_account_type?: Database['public']['Enums']['account_type'];
+          p_admins_only?: boolean;
+          p_limit?: number;
+          p_offset?: number;
+          p_search?: string;
+          p_status?: Database['public']['Enums']['verification_status'];
+        };
+        Returns: {
+          account_type: Database['public']['Enums']['account_type'];
+          avatar_path: string;
+          created_at: string;
+          display_name: string;
+          email: string;
+          graduation_year: number;
+          grant_count: number;
+          id: string;
+          is_admin: boolean;
+          job_title: string;
+          total_count: number;
+          username: string;
+          verification_status: Database['public']['Enums']['verification_status'];
+        }[];
+      };
+      admin_member: { Args: { p_user_id: string }; Returns: Json };
+      admin_revoke_permission: {
+        Args: { p_grant_id: string; p_reason: string };
+        Returns: undefined;
+      };
+      admin_set_university_admin: {
+        Args: { p_make: boolean; p_reason: string; p_user_id: string };
+        Returns: undefined;
+      };
+      admin_set_verification: {
+        Args: { p_reason: string; p_user_id: string; p_verified: boolean };
+        Returns: undefined;
+      };
+      attendance_corrections: {
+        Args: { p_event_id: string };
+        Returns: {
+          action: string;
+          actor_name: string;
+          created_at: string;
+          id: number;
+          member_name: string;
+          reason: string;
+        }[];
+      };
       campus_feed: {
         Args: { p_limit?: number; p_offset?: number; p_scope?: string };
         Returns: {
@@ -2884,6 +2991,7 @@ export type Database = {
         };
         Returns: boolean;
       };
+      dashboard_overview: { Args: Record<PropertyKey, never>; Returns: Json };
       delete_my_account: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
@@ -3297,6 +3405,11 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      record_activity: { Args: Record<PropertyKey, never>; Returns: undefined };
+      reinstate_attendance: {
+        Args: { p_attendance_id: string; p_reason: string };
+        Returns: undefined;
+      };
       report_content: {
         Args: {
           p_details?: string;
@@ -3486,6 +3599,7 @@ export type Database = {
         Args: { p_post_id: string; p_recipient_ids?: string[] };
         Returns: number;
       };
+      university_analytics: { Args: { p_days?: number }; Returns: Json };
       yard_active_restrictions: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -4018,3 +4132,10 @@ export type YardActivityRow =
 export type YardQueueRow = Database['public']['Functions']['yard_review_queue']['Returns'][number];
 export type YardRestrictionRow =
   Database['public']['Functions']['yard_active_restrictions']['Returns'][number];
+export type UniversityOrganizationLimits = Tables<'university_organization_limits'>;
+export type AdminMemberRow =
+  Database['public']['Functions']['admin_list_members']['Returns'][number];
+export type AdminEventRow = Database['public']['Functions']['admin_event_list']['Returns'][number];
+export type AuditLogRow = Database['public']['Functions']['admin_audit_log']['Returns'][number];
+export type AttendanceCorrectionRow =
+  Database['public']['Functions']['attendance_corrections']['Returns'][number];
