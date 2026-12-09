@@ -4132,3 +4132,10 @@ export type YardActivityRow =
 export type YardQueueRow = Database['public']['Functions']['yard_review_queue']['Returns'][number];
 export type YardRestrictionRow =
   Database['public']['Functions']['yard_active_restrictions']['Returns'][number];
+export type UniversityOrganizationLimits = Tables<'university_organization_limits'>;
+export type AdminMemberRow =
+  Database['public']['Functions']['admin_list_members']['Returns'][number];
+export type AdminEventRow = Database['public']['Functions']['admin_event_list']['Returns'][number];
+export type AuditLogRow = Database['public']['Functions']['admin_audit_log']['Returns'][number];
+export type AttendanceCorrectionRow =
+  Database['public']['Functions']['attendance_corrections']['Returns'][number];
