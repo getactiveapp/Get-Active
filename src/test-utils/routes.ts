@@ -58,6 +58,15 @@ import ExternalListings from '@/app/next-door/manage/listings';
 import NearbySchool from '@/app/next-door/manage/school';
 import BlockedMembers from '@/app/blocked-members';
 import ReviewReports from '@/app/review-reports';
+import Dashboard from '@/app/(tabs)/dashboard';
+import AdminAnalytics from '@/app/admin/analytics';
+import AdminModeration from '@/app/admin/moderation';
+import AdminMembers from '@/app/admin/members/index';
+import AdminMember from '@/app/admin/members/[id]';
+import AdminUniversity from '@/app/admin/university';
+import AdminEmailRules from '@/app/admin/email-rules';
+import AdminEvents from '@/app/admin/events';
+import AdminAudit from '@/app/admin/audit';
 
 // Without EXPO_PUBLIC_SUPABASE_* the app must start, show a clear setup message,
 // and keep the signed-in area behind the auth guard.
@@ -121,4 +130,13 @@ export const routes = {
   'next-door/manage/listing': ExternalListing,
   'blocked-members': BlockedMembers,
   'review-reports': ReviewReports,
+  '(tabs)/dashboard': Dashboard,
+  'admin/analytics': AdminAnalytics,
+  'admin/moderation': AdminModeration,
+  'admin/members/index': AdminMembers,
+  'admin/members/[id]': AdminMember,
+  'admin/university': AdminUniversity,
+  'admin/email-rules': AdminEmailRules,
+  'admin/events': AdminEvents,
+  'admin/audit': AdminAudit,
 };

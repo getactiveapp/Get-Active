@@ -124,11 +124,20 @@ App: feature module `src/features/admin`, Dashboard tab, admin screens, attendan
   352 tests), iOS + Android `expo export` OK, `PGHOST=/tmp PGPORT=54329 PGUSER=postgres
 supabase/tests/run-local.sh` → all database checks passed.
 
+## App screens (2026-12-09, afternoon ET)
+
+- `17400fe`: Dashboard tab (role-aware: Needs attention queues for admins, Your events for
+  hosts, University last-30-days card for Faculty/admins, Manage links), `admin/analytics`,
+  `admin/moderation`, `admin/members` + `admin/members/[id]`, `admin/university`,
+  `admin/email-rules`; `useRecordActivity` wired in the root navigator (signed-in app users only).
+  The Dashboard tab button is hidden for other roles (`tabBarItemStyle display:none`, not
+  `href: null`, so a cold-start link to /dashboard isn't bounced while permissions load); the
+  screen itself refuses other roles and every number comes from permission-checked RPCs.
+- `3c5635d`: `admin/events` (counts only), `admin/audit` (categories, paging), attendance screen
+  Restore check-in (admins) + correction history (admins with audit_log.view).
+- Tests: `src/__tests__/admin.test.tsx` (11) + reinstate test in `attendance.test.tsx`.
+  `npm run verify`: 38 suites, 364 tests.
+
 ## Next (updated)
 
-App still to build: Dashboard tab (role-aware sections), `admin/analytics`,
-`admin/moderation` hub, `admin/members` + `admin/members/[id]`, `admin/university`,
-`admin/email-rules`, `admin/events`, `admin/audit`, attendance screen Reinstate + correction
-history, hook up `use-record-activity` on app foreground. Then Jest for screens,
-`scripts/e2e-dev-phase10.mjs`, docs `docs/ADMIN.md`, emulator screenshots, and questions for
-Jalen on the defaults (the "Decisions" section is still empty). DEV only until approved.
+E2E script on DEV, `docs/ADMIN.md`, emulator screenshots, DEV cleanup, Decisions, PR text.

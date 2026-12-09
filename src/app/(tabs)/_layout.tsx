@@ -68,7 +68,9 @@ export default function TabsLayout() {
         name="dashboard"
         options={{
           title: 'Dashboard',
-          href: showDashboard ? undefined : null,
+          // Hide the button (not the route): `href: null` while permissions load would bounce a
+          // cold-start link to /dashboard back to Home. The screen itself refuses other roles.
+          tabBarItemStyle: showDashboard ? undefined : { display: 'none' },
           tabBarIcon: tabIcon('speedometer', 'speedometer-outline'),
         }}
       />
