@@ -180,6 +180,16 @@ export default function EventDetailsScreen() {
           <Badge label="Popular" tone="orange" />
         ) : null}
         {ev.registration_required ? <Badge label="Registration required" tone="blue" /> : null}
+        {ev.alumni_event ? (
+          <Badge
+            label={
+              ev.reunion_class_year
+                ? 'Class of ' + ev.reunion_class_year + ' reunion'
+                : 'Alumni event'
+            }
+            tone="brand"
+          />
+        ) : null}
       </View>
       <Text variant="title">{ev.title}</Text>
 

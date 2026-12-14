@@ -266,6 +266,36 @@ export function EventForm({
           onValueChange={(v) => set('shareWithOtherCampuses', v)}
         />
       </View>
+      {hostKind === 'university' ? (
+        <>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+            <View style={{ flex: 1, gap: spacing.xxs }}>
+              <Text variant="bodyStrong">Alumni event</Text>
+              <Text variant="caption" color="textMuted">
+                Homecoming, a reunion or an alumni panel. It’s listed in the Alumni hub for alumni
+                of your school, and everyone at your school can still see it.
+              </Text>
+            </View>
+            <Toggle
+              label="Alumni event"
+              value={values.alumniEvent}
+              onValueChange={(v) => set('alumniEvent', v)}
+            />
+          </View>
+          {values.alumniEvent ? (
+            <Input
+              label="Reunion class year (optional)"
+              value={values.reunionYear}
+              onChangeText={(t) => set('reunionYear', t.replace(/[^0-9]/g, ''))}
+              placeholder="e.g. 2015"
+              keyboardType="number-pad"
+              maxLength={4}
+              error={errors.reunionYear}
+              hint="Alumni from that class see it marked as their reunion."
+            />
+          ) : null}
+        </>
+      ) : null}
       <Input
         label="Ticket link (optional)"
         value={values.ticketUrl}

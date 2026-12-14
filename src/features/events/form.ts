@@ -40,6 +40,10 @@ export interface EventFormValues {
   ticketUrl: string;
   /** Next Door: let students at nearby Get Active campuses see it (off by default). */
   shareWithOtherCampuses: boolean;
+  /** Phase 11: homecoming, reunion or alumni panel. School events only. */
+  alumniEvent: boolean;
+  /** Phase 11: optional reunion class year (needs alumniEvent). */
+  reunionYear: string;
 }
 
 export type EventFormErrors = Partial<Record<keyof EventFormValues, string>>;
@@ -58,6 +62,8 @@ export function emptyEventForm(): EventFormValues {
     registrationRequired: false,
     ticketUrl: '',
     shareWithOtherCampuses: false,
+    alumniEvent: false,
+    reunionYear: '',
   };
 }
 
@@ -75,6 +81,8 @@ export function eventToForm(event: Event): EventFormValues {
     registrationRequired: event.registration_required,
     ticketUrl: event.ticket_url ?? '',
     shareWithOtherCampuses: event.share_with_other_campuses,
+    alumniEvent: event.alumni_event,
+    reunionYear: event.reunion_class_year === null ? '' : String(event.reunion_class_year),
   };
 }
 
@@ -151,6 +159,17 @@ export function validateEventForm(
         : 'Use the full link, starting with https://';
   }
 
+  let reunionClassYear: number | null = null;
+  const rawReunion = values.alumniEvent ? values.reunionYear.trim() : '';
+  if (rawReunion) {
+    const year = Number(rawReunion);
+    if (!/^\d{4}$/.test(rawReunion) || year < 1900 || year > now.getFullYear()) {
+      errors.reunionYear = `Use a class year from 1900 to ${now.getFullYear()}, or leave it blank.`;
+    } else {
+      reunionClassYear = year;
+    }
+  }
+
   if (Object.keys(errors).length > 0 || !startsAt || !endsAt || !values.category) {
     return { errors, fields: null };
   }
@@ -169,6 +188,8 @@ export function validateEventForm(
       registration_required: values.registrationRequired,
       ticket_url: ticketUrl || null,
       share_with_other_campuses: values.shareWithOtherCampuses,
+      alumni_event: values.alumniEvent,
+      reunion_class_year: values.alumniEvent ? reunionClassYear : null,
     },
   };
 }

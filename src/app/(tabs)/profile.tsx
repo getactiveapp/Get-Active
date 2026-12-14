@@ -89,6 +89,9 @@ function ProfileDetails() {
         </View>
       </Card>
       <Button label="Edit profile" variant="outline" onPress={() => router.push('/edit-profile')} />
+      {p.account_type === 'alumni' || p.account_type === 'active_alum' ? (
+        <Button label="Alumni hub" onPress={() => router.push('/alumni')} />
+      ) : null}
       <Button label="Your events" variant="outline" onPress={() => router.push('/events/mine')} />
       <Button
         label="Organizations"

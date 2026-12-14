@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { ActiveAlumCard } from '@/components/admin/active-alum-card';
 import { ReasonPrompt, StatGrid, StatTile } from '@/components/admin/parts';
 import { Avatar } from '@/components/avatar';
 import { Chip } from '@/components/chip';
@@ -328,6 +329,8 @@ export default function MemberScreen() {
               </View>
             </Card>
           ) : null}
+
+          <ActiveAlumCard member={m} timeZone={tz} onChanged={data.reload} />
 
           {m.verificationStatus === 'verified' ? (
             <Card>

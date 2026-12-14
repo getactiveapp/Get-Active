@@ -200,6 +200,8 @@ describe('event form validation', () => {
       registration_required: false,
       ticket_url: null,
       share_with_other_campuses: false,
+      alumni_event: false,
+      reunion_class_year: null,
     });
   });
 

@@ -182,6 +182,14 @@ export default function DashboardScreen() {
               onPress={() => router.push('/admin/events')}
             />
           ) : null}
+          {canSeeEvents ? (
+            <NavRow
+              icon="school-outline"
+              label="Alumni"
+              hint="Alumni engagement and Active Alum memberships"
+              onPress={() => router.push('/admin/alumni')}
+            />
+          ) : null}
           {o.isUniversityAdmin ? (
             <>
               <NavRow

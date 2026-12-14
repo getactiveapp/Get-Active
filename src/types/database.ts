@@ -91,6 +91,148 @@ export type Database = {
           },
         ];
       };
+      alumni_memberships: {
+        Row: {
+          created_at: string;
+          end_reason: string | null;
+          ended_at: string | null;
+          ended_by: string | null;
+          ends_at: string | null;
+          granted_by: string | null;
+          id: string;
+          provider_ref: string | null;
+          reason: string | null;
+          source: string;
+          starts_at: string;
+          status: string;
+          university_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          end_reason?: string | null;
+          ended_at?: string | null;
+          ended_by?: string | null;
+          ends_at?: string | null;
+          granted_by?: string | null;
+          id?: string;
+          provider_ref?: string | null;
+          reason?: string | null;
+          source: string;
+          starts_at?: string;
+          status?: string;
+          university_id: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          end_reason?: string | null;
+          ended_at?: string | null;
+          ended_by?: string | null;
+          ends_at?: string | null;
+          granted_by?: string | null;
+          id?: string;
+          provider_ref?: string | null;
+          reason?: string | null;
+          source?: string;
+          starts_at?: string;
+          status?: string;
+          university_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'alumni_memberships_ended_by_fkey';
+            columns: ['ended_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'alumni_memberships_granted_by_fkey';
+            columns: ['granted_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'alumni_memberships_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'alumni_memberships_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      alumni_profiles: {
+        Row: {
+          created_at: string;
+          current_city: string | null;
+          degree: string | null;
+          employer: string | null;
+          industry: string | null;
+          major: string | null;
+          position: string | null;
+          show_in_network: boolean;
+          university_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          current_city?: string | null;
+          degree?: string | null;
+          employer?: string | null;
+          industry?: string | null;
+          major?: string | null;
+          position?: string | null;
+          show_in_network?: boolean;
+          university_id: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          current_city?: string | null;
+          degree?: string | null;
+          employer?: string | null;
+          industry?: string | null;
+          major?: string | null;
+          position?: string | null;
+          show_in_network?: boolean;
+          university_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'alumni_profiles_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'alumni_profiles_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       audit_log: {
         Row: {
           action: string;
@@ -655,6 +797,7 @@ export type Database = {
       };
       events: {
         Row: {
+          alumni_event: boolean;
           cancellation_reason: string | null;
           cancelled_at: string | null;
           capacity: number | null;
@@ -674,6 +817,7 @@ export type Database = {
           published_at: string | null;
           registration_required: boolean;
           rescheduled_at: string | null;
+          reunion_class_year: number | null;
           share_with_other_campuses: boolean;
           starts_at: string;
           status: Database['public']['Enums']['event_status'];
@@ -685,6 +829,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          alumni_event?: boolean;
           cancellation_reason?: string | null;
           cancelled_at?: string | null;
           capacity?: number | null;
@@ -704,6 +849,7 @@ export type Database = {
           published_at?: string | null;
           registration_required?: boolean;
           rescheduled_at?: string | null;
+          reunion_class_year?: number | null;
           share_with_other_campuses?: boolean;
           starts_at: string;
           status?: Database['public']['Enums']['event_status'];
@@ -714,6 +860,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          alumni_event?: boolean;
           cancellation_reason?: string | null;
           cancelled_at?: string | null;
           capacity?: number | null;
@@ -733,6 +880,7 @@ export type Database = {
           published_at?: string | null;
           registration_required?: boolean;
           rescheduled_at?: string | null;
+          reunion_class_year?: number | null;
           share_with_other_campuses?: boolean;
           starts_at?: string;
           status?: Database['public']['Enums']['event_status'];
@@ -2853,6 +3001,24 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      admin_alumni_memberships: {
+        Args: { p_include_ended?: boolean };
+        Returns: {
+          account_type: Database['public']['Enums']['account_type'];
+          display_name: string;
+          end_reason: string;
+          ended_at: string;
+          ends_at: string;
+          graduation_year: number;
+          granted_by_name: string;
+          id: string;
+          reason: string;
+          source: string;
+          starts_at: string;
+          status: string;
+          user_id: string;
+        }[];
+      };
       admin_audit_log: {
         Args: { p_before_id?: number; p_category?: string; p_limit?: number };
         Returns: {
@@ -2941,6 +3107,15 @@ export type Database = {
         Args: { p_grant_id: string; p_reason: string };
         Returns: undefined;
       };
+      admin_set_active_alum: {
+        Args: {
+          p_active: boolean;
+          p_ends_at: string;
+          p_reason: string;
+          p_user_id: string;
+        };
+        Returns: undefined;
+      };
       admin_set_university_admin: {
         Args: { p_make: boolean; p_reason: string; p_user_id: string };
         Returns: undefined;
@@ -2948,6 +3123,32 @@ export type Database = {
       admin_set_verification: {
         Args: { p_reason: string; p_user_id: string; p_verified: boolean };
         Returns: undefined;
+      };
+      alumni_engagement_analytics: { Args: { p_days?: number }; Returns: Json };
+      alumni_hub: { Args: Record<PropertyKey, never>; Returns: Json };
+      alumni_network: {
+        Args: {
+          p_class_year?: number;
+          p_industry?: string;
+          p_limit?: number;
+          p_offset?: number;
+          p_search?: string;
+        };
+        Returns: {
+          account_type: Database['public']['Enums']['account_type'];
+          avatar_path: string;
+          current_city: string;
+          degree: string;
+          display_name: string;
+          employer: string;
+          graduation_year: number;
+          industry: string;
+          is_me: boolean;
+          major: string;
+          position: string;
+          total_count: number;
+          user_id: string;
+        }[];
       };
       attendance_corrections: {
         Args: { p_event_id: string };
@@ -3370,6 +3571,7 @@ export type Database = {
       recommended_events: {
         Args: { p_limit?: number };
         Returns: {
+          alumni_event: boolean;
           cancellation_reason: string | null;
           cancelled_at: string | null;
           capacity: number | null;
@@ -3389,6 +3591,7 @@ export type Database = {
           published_at: string | null;
           registration_required: boolean;
           rescheduled_at: string | null;
+          reunion_class_year: number | null;
           share_with_other_campuses: boolean;
           starts_at: string;
           status: Database['public']['Enums']['event_status'];
@@ -3531,6 +3734,7 @@ export type Database = {
           p_tags?: string[];
         };
         Returns: {
+          alumni_event: boolean;
           cancellation_reason: string | null;
           cancelled_at: string | null;
           capacity: number | null;
@@ -3550,6 +3754,7 @@ export type Database = {
           published_at: string | null;
           registration_required: boolean;
           rescheduled_at: string | null;
+          reunion_class_year: number | null;
           share_with_other_campuses: boolean;
           starts_at: string;
           status: Database['public']['Enums']['event_status'];
@@ -4139,3 +4344,8 @@ export type AdminEventRow = Database['public']['Functions']['admin_event_list'][
 export type AuditLogRow = Database['public']['Functions']['admin_audit_log']['Returns'][number];
 export type AttendanceCorrectionRow =
   Database['public']['Functions']['attendance_corrections']['Returns'][number];
+export type AlumniProfile = Tables<'alumni_profiles'>;
+export type AlumniMembership = Tables<'alumni_memberships'>;
+export type AlumniNetworkRow = Database['public']['Functions']['alumni_network']['Returns'][number];
+export type AdminAlumniMembershipRow =
+  Database['public']['Functions']['admin_alumni_memberships']['Returns'][number];

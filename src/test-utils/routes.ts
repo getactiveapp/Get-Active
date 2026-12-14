@@ -67,6 +67,11 @@ import AdminUniversity from '@/app/admin/university';
 import AdminEmailRules from '@/app/admin/email-rules';
 import AdminEvents from '@/app/admin/events';
 import AdminAudit from '@/app/admin/audit';
+import AdminAlumni from '@/app/admin/alumni';
+import AlumniHub from '@/app/alumni/index';
+import AlumniProfile from '@/app/alumni/profile';
+import AlumniNetwork from '@/app/alumni/network';
+import ActiveAlum from '@/app/alumni/active-alum';
 
 // Without EXPO_PUBLIC_SUPABASE_* the app must start, show a clear setup message,
 // and keep the signed-in area behind the auth guard.
@@ -139,4 +144,9 @@ export const routes = {
   'admin/email-rules': AdminEmailRules,
   'admin/events': AdminEvents,
   'admin/audit': AdminAudit,
+  'admin/alumni': AdminAlumni,
+  'alumni/index': AlumniHub,
+  'alumni/profile': AlumniProfile,
+  'alumni/network': AlumniNetwork,
+  'alumni/active-alum': ActiveAlum,
 };
