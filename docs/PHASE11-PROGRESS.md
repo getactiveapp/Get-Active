@@ -106,6 +106,52 @@ Where the spec left room, these are the safest defaults picked. Each can be chan
 7. **Alumni email doesn't have to be a school email** (unchanged from Phase 4). Alumni still need a
    University Admin to verify them before they see the network or the hub.
 
+## Wrap-up (2026-12-14, ~1:30 PM ET)
+
+- Uncommitted polish from the screenshot session reviewed and committed as `58930f0`: membership
+  dates on the Active Alum status screen, the admin Alumni screen and the member Active Alum
+  card now always show the year (`formatMembershipDate`, e.g. "Dec 14, 2026 - Dec 14, 2027"
+  instead of "Mon, Dec 14 - Tue, Dec 14", which was ambiguous for memberships a year away),
+  plus a Jest test including the time-zone day boundary. Sensible; nothing removed.
+  `npm run verify`: typecheck, lint, prettier OK; 40 suites / 388 tests passed.
+- Screenshots in `/workspace/screenshots-getactive/phase11/` (release build on emulator
+  `ga25gms`, port 5570; DEMO `de110000-*` sample accounts on DEV):
+  - `01-alumni-hub-light.png`
+  - `02-alumni-hub-events-reunion-light.png`
+  - `03-alumni-network-light.png`
+  - `04-alumni-profile-editor-light.png`
+  - `05-alumni-profile-network-optin-light.png`
+  - `06-active-alum-status-light.png` (taken before the date-year polish, so it shows
+    "Mon, Dec 14 - Tue, Dec 14")
+  - `07-event-class-reunion-badge-light.png`
+  - `08-alumni-hub-dark.png`
+  - `09-active-alum-status-dark.png` (with the year on the dates)
+  - `10-admin-alumni-light.png`
+  - `11-admin-alumni-memberships-light.png`
+  - `12-admin-member-active-alum-card-light.png`
+- DEV cleaned back to reference data (1:28 PM ET). Before -> after: auth users 7 -> 0 (all DEMO
+  `de110000-*` screenshot users; no `e2e00000-*` users were left), identities 7 -> 0, profiles
+  7 -> 0, events 3 -> 0, registrations 5 -> 0, attendance 0 -> 0, notifications 9 -> 0, audit log
+  21 -> 0, alumni profiles 6 -> 0, alumni memberships 2 -> 0, university admins 1 -> 0,
+  permission grants 0, activity days 1 -> 0, Yard listings / posts / organizations / reports /
+  storage objects 0.
+- Reference data kept: 1 university, 37 interests, 30 permissions / 124 role permissions,
+  3 email rules, 1 org-limit row (max officers per organization 5), 1 nearby university,
+  36 Yard categories, 342 screen terms. pg_cron jobs: event reminders, check-in open,
+  yard auctions, activity retention, alumni memberships.
+- DEV migration mapping (repo file -> DEV version; the MCP stamps the run time):
+
+  | Repo file                                   | DEV version    |
+  | ------------------------------------------- | -------------- |
+  | 20261207004600_alumni_profiles_and_network  | 20261214173648 |
+  | 20261207004700_active_alum_memberships      | 20261214173651 |
+  | 20261207004800_alumni_events_hub_analytics  | 20261214173655 |
+  | 20261207004900_alumni_membership_delete_fix | 20261214175231 |
+
+- PROD untouched (Phase 11 not applied). Nothing merged.
+
 ## Next
 
-Screenshots (sample data, then cleanup), PR text, CI.
+Jalen reviews Phase 11 and the Decisions above. After approval: apply 4600-4900 to PROD (citing
+the approval), check advisors, record the PROD mapping. Phase 12 only after that. Still open
+from earlier phases: paid Active Alum sign-up needs store / Stripe accounts.
