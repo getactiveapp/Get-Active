@@ -54,12 +54,30 @@ docs `docs/ALUMNI.md`.
 - Applied to DEV with the MCP (2026-12-14 12:36 PM ET). The MCP stamps the run time (UTC) as the version;
   the history table was not edited:
 
-  | Repo file                                  | DEV version    |
-  | ------------------------------------------ | -------------- |
-  | 20261207004600_alumni_profiles_and_network | 20261214173648 |
-  | 20261207004700_active_alum_memberships     | 20261214173651 |
-  | 20261207004800_alumni_events_hub_analytics | 20261214173655 |
+  | Repo file                                   | DEV version    |
+  | ------------------------------------------- | -------------- |
+  | 20261207004600_alumni_profiles_and_network  | 20261214173648 |
+  | 20261207004700_active_alum_memberships      | 20261214173651 |
+  | 20261207004800_alumni_events_hub_analytics  | 20261214173655 |
+  | 20261207004900_alumni_membership_delete_fix | 20261214175231 |
+
+- Commit `5868e2d`: `src/features/alumni` (API, form validation, parsers, labels), screens `/alumni`
+  (hub), `/alumni/profile`, `/alumni/network`, `/alumni/active-alum`, `/admin/alumni`; Active Alum card on
+  `admin/members/[id]`; Alumni event switch + reunion year in the event form (school hosts only) and a
+  badge on event pages; "Alumni hub" on Profile for alumni; "Alumni" in Dashboard > Manage for Faculty /
+  admins. `src/types/database.ts`: generated from DEV, only additions (hand-made
+  `organization_contacts.university_id` insert field kept). Jest: 13 unit + 10 screen tests; `npm run
+verify` 40 suites / 387 tests.
+- Draft PR #12 (https://github.com/getactiveapp/Get-Active/pull/12) into `phase-10-admin`.
+- DEV e2e `scripts/e2e-dev-phase11.mjs` (+ `.sql` setup/teardown): **50/50 passed** (2026-12-14 ~12:50 PM
+  ET). The teardown then failed: deleting all e2e users in one statement hit the membership trigger (the
+  admin's granted_by / ended_by set-null re-ran the "same university" check after the member's profile was
+  gone). Fixed in `20261207004900_alumni_membership_delete_fix.sql` (check only on create / move; trigger
+  only on status columns), reproduced before/after locally, regression check added to `alumni_test.sql`
+  (75 checks), applied to DEV, teardown re-run: DEV back to 0 users / profiles / events / registrations /
+  notifications / audit rows / alumni profiles / memberships / admins / activity days.
+- pg_cron `get-active-alumni-memberships` (`7 * * * *`) is scheduled on DEV.
 
 ## Next
 
-App feature module and screens, Jest tests, types, e2e, screenshots, cleanup, Decisions, PR.
+Screenshots (sample data, then cleanup), Decisions, PR text, CI.

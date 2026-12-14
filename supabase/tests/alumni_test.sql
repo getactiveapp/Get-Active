@@ -309,6 +309,21 @@ select test_helpers.denied(null, 'select public.alumni_engagement_analytics(30)'
 -- ---------------------------------------------------------------------------
 -- Account deletion
 -- ---------------------------------------------------------------------------
+-- An admin who granted and ended a membership can delete their account together with the member
+-- (4900: the granted_by / ended_by set-null used to trip the membership trigger).
+select test_helpers.sign_up('a2000000-0000-0000-0000-000000000011', 'ed-al@centralstate.edu', '{"account_type":"staff","display_name":"Ed Admin","job_title":"Registrar"}', true);
+update public.profiles set verification_status = 'verified', verified_at = now() where id = 'a2000000-0000-0000-0000-000000000011';
+insert into public.university_admins (university_id, user_id) values (current_setting('test.csu')::uuid, 'a2000000-0000-0000-0000-000000000011');
+select test_helpers.act_as('a2000000-0000-0000-0000-000000000011');
+select public.admin_set_active_alum('a2000000-0000-0000-0000-000000000005', true, null, 'Reunion chair');
+select public.admin_set_active_alum('a2000000-0000-0000-0000-000000000005', false, null, 'Reunion over');
+select test_helpers.reset_actor();
+delete from public.university_admins where user_id = 'a2000000-0000-0000-0000-000000000011';
+-- Both accounts deleted in one statement (as an account cleanup would): the cascade must not trip
+-- the membership trigger.
+delete from auth.users where id in ('a2000000-0000-0000-0000-000000000011', 'a2000000-0000-0000-0000-000000000005');
+select test_helpers.expect(not exists (select 1 from public.alumni_memberships where user_id = 'a2000000-0000-0000-0000-000000000005'),
+  'Deleting the granting admin and the member together removes the membership');
 delete from auth.users where id = 'a2000000-0000-0000-0000-000000000010';
 select test_helpers.expect(not exists (select 1 from public.alumni_profiles where user_id = 'a2000000-0000-0000-0000-000000000010'), 'Deleting an account removes its alumni profile');
 
