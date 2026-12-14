@@ -130,6 +130,46 @@ for 5 minutes). Existing members keep their price until moved.
 
 ## Progress log
 
-- `e7?` see git log. Migration + SQL tests, functions + Jest, app + types + setup script committed and pushed.
-- Stripe objects created and DEV secrets set with `scripts/stripe-setup.mjs` (4:12 PM ET).
+- 3:33 PM ET `33d775c`: migration 5300 + `stripe_test.sql` (49 checks). 4:05 PM ET `5e26e0f`: Edge
+  Functions `active-alum-billing` + `stripe-webhook` + Jest tests. 4:13 PM ET `5e4cae3`: app UI, DEV types,
+  Stripe setup script, tests.
+- Stripe test-mode objects created and DEV secrets set with `scripts/stripe-setup.mjs` (4:12 PM ET).
 - Functions deployed to DEV (billing v3, webhook v2).
+- 4:30 PM ET `aa1f091`: DEV e2e `scripts/e2e-dev-stripe.mjs` **44/44** against real Stripe test mode and
+  real webhook deliveries to DEV (sign-up, cancel at period end, resume, cancel now, declined renewal ->
+  past due, recovery, signature checks). The e2e canceled its subscriptions and deleted its 2 test
+  customers.
+- 4:48-5:05 PM ET screenshots (release build on emulator `ga25gms`, port 5570; DEMO `de130000-*` sample
+  alumni "Taylor Brooks" on DEV, removed afterwards; Stripe test mode). In
+  `/workspace/screenshots-getactive/stripe/`:
+  - `01-active-alum-before-buying-light.png`: price $4.99 / month, TEST MODE label, Become an Active Alum.
+  - `02-stripe-test-checkout-page.png`: the Stripe test Checkout page for that session ("Subscribe to
+    Active Alum", $4.99 per month, Sandbox badge). Captured in desktop Chrome on the box, not on the
+    emulator: the emulator's Chrome 55 can't run Stripe's current checkout script (`Object.fromEntries`
+    is missing), so the page showed "Something went wrong" there. Real phones have current browsers.
+  - `03-active-alum-active-manage-light.png`: paid membership, renews automatically, next payment date,
+    Manage membership.
+  - `04-active-alum-canceled-at-period-end-light.png`: ENDS SOON, "Canceled · won't renew", stays on
+    until the period end.
+  - `05-active-alum-active-manage-dark.png`: active state in dark mode.
+  - `06-active-alum-past-due-light.png`: PAST DUE, update your payment method.
+  - `07-active-alum-past-due-dark.png`: past due in dark mode.
+    The subscription was created in Stripe test mode with the test card `pm_card_visa` the same way
+    Checkout does (as in the e2e); cancel-at-period-end and past due (declined renewal card
+    `pm_card_chargeCustomerFail`) were set through the Stripe API, and the DEV rows were updated by
+    Stripe's real webhooks.
+- Cleanup (5:06 PM ET): emulator shut down. Stripe test mode: demo subscription
+  `sub_1UmhEnJKYPHRv8zY0Qm01HoI` canceled and demo customer `cus_VoJkQQbLKZsIhO` deleted; 0 non-canceled
+  subscriptions, 0 open Checkout Sessions. Kept: product `prod_VoJAt13yvKrVAW`, price
+  `price_1UmgXmJKYPHRv8zYCBXd6btz`, webhook `we_1UmgXnJKYPHRv8zY2msKFaxa`, portal
+  `bpc_1UmgXmJKYPHRv8zY0uFEWw0N`. Two Stripe sandbox default customers named "Test connected account"
+  (`cus_VoHnaGbf4dqVZz`, `cus_VoHn23OJ2i3thL`, created 2:47 PM ET, no Get Active metadata) were left alone.
+- DEV cleaned back to reference data. Before cleanup: 1 DEMO screenshot user, 1 Stripe customer mapping,
+  1 billing request, 5 Stripe events, 1 membership, 5 notifications, activity days, 10 audit rows. After:
+  0 auth users, identities, sessions, profiles, alumni profiles, memberships, Stripe customers / events /
+  billing requests, notifications, audit rows, activity days, events, posts, university admins,
+  permission grants, announcements, push tokens, push outbox, organizations, Yard listings, reports,
+  storage objects.
+- Reference data kept: 1 university, 37 interests, 31 permissions / 125 role permissions, 3 email rules,
+  1 nearby university, 36 Yard categories, 342 Yard screen terms, org officer limit 5.
+- PROD untouched. Nothing merged. Not live until Jalen approves.
