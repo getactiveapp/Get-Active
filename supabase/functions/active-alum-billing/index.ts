@@ -161,7 +161,8 @@ Deno.serve(async (req) => {
           name: member.name ?? undefined,
           metadata: { user_id: userId, university_id: member.university_id },
         },
-        'ga-customer-' + userId,
+        // Same key for ten minutes: a double tap makes one customer (the database keeps the first).
+        'ga-customer-' + userId + '-' + new Date().toISOString().slice(0, 15),
       );
       const { data: saved, error: saveError } = await service.rpc('billing_save_customer', {
         p_user_id: userId,
