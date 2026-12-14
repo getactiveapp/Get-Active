@@ -64,13 +64,11 @@ check(
 );
 check(
   denied(
-    await ana.client
-      .from('push_tokens')
-      .insert({
-        user_id: ana.user.id,
-        token: 'ExponentPushToken[sneakyInsert0001]',
-        platform: 'ios',
-      }),
+    await ana.client.from('push_tokens').insert({
+      user_id: ana.user.id,
+      token: 'ExponentPushToken[sneakyInsert0001]',
+      platform: 'ios',
+    }),
   ),
   'Phones can’t be inserted directly',
 );
