@@ -125,6 +125,8 @@ export type EventFields = Pick<
   | 'registration_required'
   | 'ticket_url'
   | 'share_with_other_campuses'
+  | 'alumni_event'
+  | 'reunion_class_year'
 >;
 
 export async function createEvent(

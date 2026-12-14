@@ -245,6 +245,20 @@ function RootNavigator() {
             options={{ headerShown: true, title: 'Email rules' }}
           />
           <Stack.Screen name="admin/events" options={{ headerShown: true, title: 'All events' }} />
+          <Stack.Screen name="admin/alumni" options={{ headerShown: true, title: 'Alumni' }} />
+          <Stack.Screen name="alumni/index" options={{ headerShown: true, title: 'Alumni' }} />
+          <Stack.Screen
+            name="alumni/profile"
+            options={{ headerShown: true, title: 'Your alumni profile' }}
+          />
+          <Stack.Screen
+            name="alumni/network"
+            options={{ headerShown: true, title: 'Alumni Network' }}
+          />
+          <Stack.Screen
+            name="alumni/active-alum"
+            options={{ headerShown: true, title: 'Active Alum' }}
+          />
           <Stack.Screen name="admin/audit" options={{ headerShown: true, title: 'Audit log' }} />
         </Stack.Protected>
         <Stack.Protected guard={access === 'account'}>
