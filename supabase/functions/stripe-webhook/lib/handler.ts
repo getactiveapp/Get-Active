@@ -1,0 +1,146 @@
+// What the Stripe webhook does with a verified event. Pure logic with injected dependencies so it
+// can be tested without Stripe or a database (src/__tests__/stripe-webhook.test.ts).
+//
+// The event only says which subscription changed. The current subscription is always read back
+// from the Stripe API, so events that arrive late or out of order still write the latest state,
+// and nothing in the event body is trusted beyond its id and type. The database applies each event
+// id once (public.stripe_apply_subscription), in the same transaction as the membership change.
+
+import { ACTIVE_ALUM_PLAN, idOf, StripeError, type StripeSubscription } from './stripe.ts';
+
+export const HANDLED_EVENTS = [
+  'checkout.session.completed',
+  'customer.subscription.created',
+  'customer.subscription.updated',
+  'customer.subscription.deleted',
+  'invoice.payment_failed',
+] as const;
+
+export interface StripeEvent {
+  id: string;
+  type: string;
+  livemode: boolean;
+  data: { object: Record<string, unknown> };
+}
+
+export interface ApplyArgs {
+  p_event_id: string;
+  p_event_type: string;
+  p_customer_id: string;
+  p_subscription_id: string;
+  p_status: string;
+  p_started_at: string;
+  p_period_end: string | null;
+  p_cancel_at_period_end: boolean;
+  p_ended_at: string | null;
+  p_payment_failed: boolean;
+}
+
+export interface WebhookDeps {
+  getSubscription(id: string): Promise<StripeSubscription>;
+  apply(args: ApplyArgs): Promise<string>;
+  record(eventId: string, eventType: string, outcome: string): Promise<string>;
+  /** Mode of the secret key; events from the other mode are ignored. */
+  livemode: boolean;
+}
+
+const iso = (seconds: number | null | undefined): string | null =>
+  typeof seconds === 'number' && Number.isFinite(seconds)
+    ? new Date(seconds * 1000).toISOString()
+    : null;
+
+export function isEvent(value: unknown): value is StripeEvent {
+  if (!value || typeof value !== 'object') return false;
+  const v = value as Record<string, unknown>;
+  const data = v.data as Record<string, unknown> | undefined;
+  return (
+    typeof v.id === 'string' &&
+    /^evt_[A-Za-z0-9]{6,64}$/.test(v.id) &&
+    typeof v.type === 'string' &&
+    typeof v.livemode === 'boolean' &&
+    !!data &&
+    typeof data.object === 'object' &&
+    data.object !== null
+  );
+}
+
+/** The subscription an event is about, or null. */
+export function subscriptionIdOf(event: StripeEvent): string | null {
+  const o = event.data.object;
+  switch (event.type) {
+    case 'checkout.session.completed':
+      return o.mode === 'subscription'
+        ? idOf(o.subscription as string | { id: string } | null)
+        : null;
+    case 'customer.subscription.created':
+    case 'customer.subscription.updated':
+    case 'customer.subscription.deleted':
+      return typeof o.id === 'string' ? o.id : null;
+    case 'invoice.payment_failed': {
+      const direct = idOf(o.subscription as string | { id: string } | null);
+      if (direct) return direct;
+      // API 2025-03-31+: invoice.parent.subscription_details.subscription
+      const parent = o.parent as { subscription_details?: { subscription?: unknown } } | null;
+      return idOf(parent?.subscription_details?.subscription as string | { id: string } | null);
+    }
+    default:
+      return null;
+  }
+}
+
+/** Is this subscription an Active Alum one (other Get Active plans may share the Stripe account)? */
+export function isActiveAlum(sub: StripeSubscription): boolean {
+  if (sub.metadata?.ga_plan === ACTIVE_ALUM_PLAN) return true;
+  return (sub.items?.data ?? []).some((i) => i.price?.metadata?.ga_plan === ACTIVE_ALUM_PLAN);
+}
+
+/** Period end on old (subscription) and new (items) API shapes; a scheduled cancel ends earlier. */
+export function periodEndOf(sub: StripeSubscription): number | null {
+  const itemEnds = (sub.items?.data ?? [])
+    .map((i) => i.current_period_end)
+    .filter((n): n is number => typeof n === 'number');
+  const end = sub.current_period_end ?? (itemEnds.length ? Math.max(...itemEnds) : null);
+  if (typeof sub.cancel_at === 'number' && (end === null || sub.cancel_at < end))
+    return sub.cancel_at;
+  return end;
+}
+
+export function toApplyArgs(event: StripeEvent, sub: StripeSubscription): ApplyArgs {
+  const customer = idOf(sub.customer) ?? '';
+  return {
+    p_event_id: event.id,
+    p_event_type: event.type,
+    p_customer_id: customer,
+    p_subscription_id: sub.id,
+    p_status: sub.status,
+    p_started_at: iso(sub.start_date) ?? new Date().toISOString(),
+    p_period_end: iso(periodEndOf(sub)),
+    p_cancel_at_period_end: sub.cancel_at_period_end === true || typeof sub.cancel_at === 'number',
+    p_ended_at: iso(sub.ended_at ?? sub.canceled_at ?? null),
+    p_payment_failed: event.type === 'invoice.payment_failed',
+  };
+}
+
+/** Handles one verified event. Throws when it should be retried by Stripe (500). */
+export async function handleEvent(event: StripeEvent, deps: WebhookDeps): Promise<string> {
+  if (event.livemode !== deps.livemode) {
+    return deps.record(event.id, event.type, 'ignored_wrong_mode');
+  }
+  if (!(HANDLED_EVENTS as readonly string[]).includes(event.type)) {
+    return deps.record(event.id, event.type, 'ignored_type');
+  }
+  const subId = subscriptionIdOf(event);
+  if (!subId) return deps.record(event.id, event.type, 'ignored_no_subscription');
+
+  let sub: StripeSubscription;
+  try {
+    sub = await deps.getSubscription(subId);
+  } catch (e) {
+    if (e instanceof StripeError && e.status === 404) {
+      return deps.record(event.id, event.type, 'ignored_missing_subscription');
+    }
+    throw e;
+  }
+  if (!isActiveAlum(sub)) return deps.record(event.id, event.type, 'ignored_other_plan');
+  return deps.apply(toApplyArgs(event, sub));
+}
