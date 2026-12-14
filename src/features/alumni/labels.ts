@@ -66,3 +66,13 @@ export function workSummary(position: string | null, employer: string | null): s
   if (position && employer) return `${position} at ${employer}`;
   return position || employer || null;
 }
+
+/** "Dec 14, 2027": membership dates can be a year or more away, so they always show the year. */
+export function formatMembershipDate(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone,
+  }).format(new Date(iso));
+}

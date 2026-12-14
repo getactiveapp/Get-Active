@@ -9,9 +9,9 @@ import {
   isCurrentMembership,
   membershipSourceLabel,
   setActiveAlum,
+  formatMembershipDate,
 } from '@/features/alumni';
 import { authErrorMessage } from '@/features/auth';
-import { formatEventDay } from '@/features/events';
 import { logger } from '@/lib/logger';
 import { useQuery } from '@/lib/use-query';
 import { useTheme } from '@/theme';
@@ -53,7 +53,7 @@ export function ActiveAlumCard({
 
   if (member.accountType !== 'alumni' && member.accountType !== 'active_alum') return null;
   if (member.verificationStatus !== 'verified') return null;
-  const day = (iso: string) => formatEventDay(new Date(iso), timeZone);
+  const day = (iso: string) => formatMembershipDate(iso, timeZone);
   const current =
     list.status === 'ready' ? (list.data.find((m) => isCurrentMembership(m)) ?? null) : null;
 

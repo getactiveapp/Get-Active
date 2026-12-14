@@ -4,6 +4,7 @@ import { join } from 'path';
 
 import {
   INDUSTRIES,
+  formatMembershipDate,
   alumniProfileToForm,
   emptyAlumniProfile,
   industryLabel,
@@ -79,6 +80,11 @@ describe('Alumni profile form', () => {
 });
 
 describe('Alumni helpers', () => {
+  it('shows the year on membership dates', () => {
+    expect(formatMembershipDate('2027-12-14T18:00:00Z', 'America/New_York')).toBe('Dec 14, 2027');
+    expect(formatMembershipDate('2027-01-01T03:00:00Z', 'America/New_York')).toBe('Dec 31, 2026');
+  });
+
   it('knows which accounts use the alumni experience', () => {
     expect(isAlumniAccount('alumni')).toBe(true);
     expect(isAlumniAccount('active_alum')).toBe(true);

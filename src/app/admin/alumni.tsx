@@ -20,8 +20,9 @@ import {
   listAlumniMemberships,
   membershipSourceLabel,
   type AlumniAnalyticsPeriod,
+  formatMembershipDate,
 } from '@/features/alumni';
-import { formatEventDay, useCampus } from '@/features/events';
+import { useCampus } from '@/features/events';
 import { usePermissions } from '@/features/rbac';
 import { useQuery } from '@/lib/use-query';
 import { useTheme } from '@/theme';
@@ -73,7 +74,7 @@ export default function AdminAlumniScreen() {
       </Screen>
     );
   }
-  const day = (iso: string) => formatEventDay(new Date(iso), campus.timeZone);
+  const day = (iso: string) => formatMembershipDate(iso, campus.timeZone);
 
   return (
     <Screen

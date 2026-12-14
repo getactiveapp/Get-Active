@@ -18,8 +18,9 @@ import {
   isAlumniAccount,
   isCurrentMembership,
   membershipSourceLabel,
+  formatMembershipDate,
 } from '@/features/alumni';
-import { formatEventDay, useCampus } from '@/features/events';
+import { useCampus } from '@/features/events';
 import { useMyProfile } from '@/features/profile';
 import { usePermissions } from '@/features/rbac';
 import { useQuery } from '@/lib/use-query';
@@ -56,7 +57,7 @@ export default function ActiveAlumScreen() {
       </Screen>
     );
   }
-  const day = (iso: string) => formatEventDay(new Date(iso), campus.timeZone);
+  const day = (iso: string) => formatMembershipDate(iso, campus.timeZone);
   const current =
     memberships.status === 'ready'
       ? (memberships.data.find((m) => isCurrentMembership(m)) ?? null)
