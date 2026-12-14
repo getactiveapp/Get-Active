@@ -77,3 +77,31 @@ do $$ begin
     create publication supabase_realtime;
   end if;
 end $$;
+
+-- Minimal pg_net stand-in (Phase 12 push dispatch tests). Requests are only recorded; tests write
+-- the Expo answers into net._http_response themselves. Nothing leaves the machine.
+create schema if not exists net;
+create table net.http_request_queue (
+  id bigserial primary key,
+  url text not null,
+  body jsonb,
+  headers jsonb,
+  created timestamptz not null default now()
+);
+create table net._http_response (
+  id bigint primary key,
+  status_code integer,
+  content_type text,
+  headers jsonb,
+  content text,
+  timed_out boolean,
+  error_msg text,
+  created timestamptz not null default now()
+);
+create function net.http_post(
+  url text, body jsonb default '{}'::jsonb, params jsonb default '{}'::jsonb,
+  headers jsonb default '{"Content-Type": "application/json"}'::jsonb,
+  timeout_milliseconds integer default 5000)
+returns bigint language sql as $$
+  insert into net.http_request_queue (url, body, headers) values (url, body, headers) returning id;
+$$;
