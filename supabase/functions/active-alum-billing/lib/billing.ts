@@ -3,7 +3,8 @@
 import type { StripePrice } from './stripe.ts';
 
 /** The app links Stripe may send members back to (one per app variant). */
-export const APP_RETURN = /^(getactive|getactive-dev|getactive-preview):\/\/alumni\/active-alum$/;
+export const APP_RETURN =
+  /^(getactive|getactive-dev|getactive-preview):\/\/\/?alumni\/active-alum$/;
 export const DEFAULT_RETURN = 'getactive://alumni/active-alum';
 
 export type ReturnKind = 'checkout-success' | 'checkout-canceled' | 'portal';

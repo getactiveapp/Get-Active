@@ -93,7 +93,9 @@ export type Database = {
       };
       alumni_memberships: {
         Row: {
+          cancel_at_period_end: boolean;
           created_at: string;
+          current_period_end: string | null;
           end_reason: string | null;
           ended_at: string | null;
           ended_by: string | null;
@@ -111,7 +113,9 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          cancel_at_period_end?: boolean;
           created_at?: string;
+          current_period_end?: string | null;
           end_reason?: string | null;
           ended_at?: string | null;
           ended_by?: string | null;
@@ -128,7 +132,9 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          cancel_at_period_end?: boolean;
           created_at?: string;
+          current_period_end?: string | null;
           end_reason?: string | null;
           ended_at?: string | null;
           ended_by?: string | null;
@@ -3309,6 +3315,14 @@ export type Database = {
           reason: string;
         }[];
       };
+      billing_prepare_session: {
+        Args: { p_kind: string; p_user_id: string };
+        Returns: Json;
+      };
+      billing_save_customer: {
+        Args: { p_customer_id: string; p_user_id: string };
+        Returns: string;
+      };
       campus_feed: {
         Args: { p_limit?: number; p_offset?: number; p_scope?: string };
         Returns: {
@@ -3963,6 +3977,25 @@ export type Database = {
       share_post: {
         Args: { p_post_id: string; p_recipient_ids?: string[] };
         Returns: number;
+      };
+      stripe_apply_subscription: {
+        Args: {
+          p_cancel_at_period_end: boolean;
+          p_customer_id: string;
+          p_ended_at: string;
+          p_event_id: string;
+          p_event_type: string;
+          p_payment_failed?: boolean;
+          p_period_end: string;
+          p_started_at: string;
+          p_status: string;
+          p_subscription_id: string;
+        };
+        Returns: string;
+      };
+      stripe_record_event: {
+        Args: { p_event_id: string; p_event_type: string; p_outcome: string };
+        Returns: string;
       };
       university_analytics: { Args: { p_days?: number }; Returns: Json };
       unregister_push_token: { Args: { p_token: string }; Returns: boolean };
