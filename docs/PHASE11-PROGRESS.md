@@ -78,6 +78,34 @@ verify` 40 suites / 387 tests.
   notifications / audit rows / alumni profiles / memberships / admins / activity days.
 - pg_cron `get-active-alumni-memberships` (`7 * * * *`) is scheduled on DEV.
 
+## Decisions (for Jalen)
+
+Where the spec left room, these are the safest defaults picked. Each can be changed later.
+
+1. **The Alumni Network is opt-in and off by default.** Alumni appear only after they switch on "Show me in
+   the Alumni Network". Only verified Alumni / Active Alum of the same school and University Admins can
+   browse it. It shows name, class year, study and work (whatever the person filled in). It never shows
+   email, phone or location, and it has no messaging or following. Students, Faculty and Staff can't
+   browse it. Blocked people don't see each other.
+2. **Active Alum follows the backend membership, not a setting in the app.** The spec says premium access
+   must come from a verified subscription (§52). Paid sign-up (Stripe, or App Store / Google Play in-app
+   purchase) is **not built**. It needs store / Stripe accounts and a decision on which one (Apple and
+   Google usually require in-app purchase for digital memberships sold inside the app). Until then a
+   University Admin can grant a **complimentary** Active Alum membership from the member's page: a reason
+   is required, the end date is optional (no end / 6 months / 1 year), and every grant or end is audited
+   and tells the member. Admins can't grant themselves and can't end a paid membership.
+3. **Only "active" counts.** A "past due" paid membership does not keep Active Alum. Memberships past their
+   end date are expired every hour and the account goes back to Alumni. Events and posts the person
+   already made stay up.
+4. **Alumni events and reunions are school events only** (University Admin, Faculty, Staff or Active Alum
+   hosts), so an Active Member's organization can't label its event "Alumni". A reunion year can't be in
+   the future.
+5. **Alumni analytics are totals only**, for people who can see university analytics. Class decades with
+   fewer than 5 people are grouped so no one can be singled out.
+6. **Industries come from a fixed list** (so filters work); every alumni profile field is optional.
+7. **Alumni email doesn't have to be a school email** (unchanged from Phase 4). Alumni still need a
+   University Admin to verify them before they see the network or the hub.
+
 ## Next
 
-Screenshots (sample data, then cleanup), Decisions, PR text, CI.
+Screenshots (sample data, then cleanup), PR text, CI.
