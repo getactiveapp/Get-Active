@@ -23,6 +23,9 @@ import HypeMan from '@/app/hype-man';
 import Interests from '@/app/interests';
 import Member from '@/app/members/[id]';
 import NotificationSettings from '@/app/notification-settings';
+import Announcements from '@/app/announcements/index';
+import Announcement from '@/app/announcements/[id]';
+import AdminAnnouncements from '@/app/admin/announcements';
 import Notifications from '@/app/notifications';
 import Search from '@/app/search';
 import EventDetails from '@/app/events/[id]/index';
@@ -149,4 +152,7 @@ export const routes = {
   'alumni/profile': AlumniProfile,
   'alumni/network': AlumniNetwork,
   'alumni/active-alum': ActiveAlum,
+  'announcements/index': Announcements,
+  'announcements/[id]': Announcement,
+  'admin/announcements': AdminAnnouncements,
 };

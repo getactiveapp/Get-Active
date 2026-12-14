@@ -131,6 +131,11 @@ function ProfileDetails() {
         onPress={() => router.push('/blocked-members')}
       />
       <Button
+        label="University announcements"
+        variant="outline"
+        onPress={() => router.push('/announcements')}
+      />
+      <Button
         label="Notification settings"
         variant="outline"
         onPress={() => router.push('/notification-settings')}

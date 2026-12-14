@@ -25,12 +25,19 @@ const migration = readFileSync(
   'utf8',
 );
 
-/** Parses `('key', 'description', grantable)` rows from the permission catalog insert. */
+// Permissions added by later migrations, in order.
+const laterCatalogs = ['20261207005100_university_announcements.sql'].map((file) =>
+  readFileSync(join(__dirname, '../../../../supabase/migrations/', file), 'utf8'),
+);
+
+/** Parses `('key', 'description', grantable)` rows from the permission catalog inserts. */
 function sqlCatalog(): { key: string; grantable: boolean }[] {
-  const block = migration.split('insert into public.permissions')[1]?.split(';')[0] ?? '';
-  return [
-    ...block.matchAll(/\(\s*'([a-z_]+\.[a-z_]+)',\s*'(?:[^']|'')*',\s*(true|false)\s*\)/g),
-  ].map((m) => ({ key: m[1] ?? '', grantable: m[2] === 'true' }));
+  return [migration, ...laterCatalogs].flatMap((sql) => {
+    const block = sql.split('insert into public.permissions')[1]?.split(';')[0] ?? '';
+    return [
+      ...block.matchAll(/\(\s*'([a-z_]+\.[a-z_]+)',\s*'(?:[^']|'')*',\s*(true|false)\s*\)/g),
+    ].map((m) => ({ key: m[1] ?? '', grantable: m[2] === 'true' }));
+  });
 }
 
 describe('permission catalog', () => {

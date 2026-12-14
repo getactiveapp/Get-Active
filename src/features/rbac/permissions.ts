@@ -45,6 +45,7 @@ export const PERMISSIONS = [
   'university.manage_settings',
   'moderation.manage',
   'audit_log.view',
+  'announcements.send',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -139,6 +140,7 @@ export const GRANTABLE_PERMISSIONS: readonly Permission[] = [
   'analytics.view_university',
   'applications.review_active_member',
   'moderation.manage',
+  'announcements.send',
 ];
 
 export function isPermission(value: string): value is Permission {

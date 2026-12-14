@@ -12,6 +12,8 @@ const ALLOWED_ROUTES = [
   '/attendance',
   '/friend-finder',
   '/yard/mine',
+  '/events',
+  '/announcements',
 ] as const;
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
@@ -20,6 +22,7 @@ const ORGANIZATION_ROUTE = new RegExp(`^/organizations/${UUID}$`);
 const POST_ROUTE = new RegExp(`^/posts/${UUID}$`);
 const YARD_LISTING_ROUTE = new RegExp(`^/yard/${UUID}$`);
 const YARD_OFFER_ROUTE = new RegExp(`^/yard/offers/${UUID}$`);
+const ANNOUNCEMENT_ROUTE = new RegExp(`^/announcements/${UUID}$`);
 
 export function notificationHref(data: Json): Href | null {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
@@ -34,5 +37,7 @@ export function notificationHref(data: Json): Href | null {
   if (POST_ROUTE.test(route)) return route as Href;
   // The Yard: a listing, or an offer / meetup.
   if (YARD_LISTING_ROUTE.test(route) || YARD_OFFER_ROUTE.test(route)) return route as Href;
+  // University announcements open the announcement.
+  if (ANNOUNCEMENT_ROUTE.test(route)) return route as Href;
   return null;
 }

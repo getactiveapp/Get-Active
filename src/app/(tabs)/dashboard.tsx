@@ -71,6 +71,7 @@ export default function DashboardScreen() {
     ? 'University Admin'
     : ACCOUNT_TYPE_LABELS[profile.profile.account_type];
   const canSeeEvents = o.isUniversityAdmin || o.universityAnalytics;
+  const canAnnounce = perms.permissions.has('announcements.send');
 
   return (
     <Screen
@@ -171,9 +172,17 @@ export default function DashboardScreen() {
         </Card>
       ) : null}
 
-      {canSeeEvents || o.isUniversityAdmin ? (
+      {canSeeEvents || o.isUniversityAdmin || canAnnounce ? (
         <View style={{ gap: spacing.sm }}>
           <Text variant="subheading">Manage</Text>
+          {canAnnounce ? (
+            <NavRow
+              icon="megaphone-outline"
+              label="Announcements"
+              hint="Send official announcements and see push delivery"
+              onPress={() => router.push('/admin/announcements')}
+            />
+          ) : null}
           {canSeeEvents ? (
             <NavRow
               icon="calendar-outline"

@@ -89,6 +89,10 @@ export const GRANT_LABELS: Record<string, { label: string; hint: string }> = {
     label: 'Moderation and safety',
     hint: 'Social and Yard moderation queues',
   },
+  'announcements.send': {
+    label: 'Send university announcements',
+    hint: 'Official announcements to the school, in the app and as pushes',
+  },
 };
 
 export function grantLabel(permission: Permission | string): string {
@@ -108,12 +112,15 @@ export const AUDIT_CATEGORIES: { key: string | null; label: string }[] = [
   { key: 'report', label: 'Reports' },
   { key: 'post', label: 'Posts' },
   { key: 'yard', label: 'The Yard' },
+  { key: 'announcement', label: 'Announcements' },
   { key: 'university', label: 'Settings' },
   { key: 'role', label: 'Role records' },
   { key: 'profile', label: 'Profile changes' },
 ];
 
 const AUDIT_LABELS: Record<string, string> = {
+  'announcement.sent': 'Announcement sent',
+  'announcement.withdrawn': 'Announcement withdrawn',
   'account.deleted': 'Account deleted',
   'account.type_changed': 'Account type changed',
   'account.verification_removed': 'Verification removed',
