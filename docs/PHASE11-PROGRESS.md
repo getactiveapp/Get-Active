@@ -155,3 +155,51 @@ Where the spec left room, these are the safest defaults picked. Each can be chan
 Jalen reviews Phase 11 and the Decisions above. After approval: apply 4600-4900 to PROD (citing
 the approval), check advisors, record the PROD mapping. Phase 12 only after that. Still open
 from earlier phases: paid Active Alum sign-up needs store / Stripe accounts.
+
+## PROD deployment (2026-12-14, 2:32 PM ET)
+
+- Jalen approved Phase 11 with the seven decisions above as written: message t56u, "Yes i approve,
+  this is great", Dec 14 2026 2:32 PM ET.
+- Before: PROD (lqtbkuqvoiiljmnoixei) ended at `permission_grant_validation_on_change`
+  (20261209191520); none of 4600-4900 were applied.
+- Applied all four to PROD with the MCP `apply_migration`, in order, using the exact SQL from the
+  repo files (md5 of each stored statement matches the repo file) and the same names. All
+  succeeded. The MCP stamps the run time as the version; the history table was not edited:
+
+  | Repo file                                   | PROD version   | DEV version    |
+  | ------------------------------------------- | -------------- | -------------- |
+  | 20261207004600_alumni_profiles_and_network  | 20261214193245 | 20261214173648 |
+  | 20261207004700_active_alum_memberships      | 20261214193249 | 20261214173651 |
+  | 20261207004800_alumni_events_hub_analytics  | 20261214193253 | 20261214173655 |
+  | 20261207004900_alumni_membership_delete_fix | 20261214193257 | 20261214175231 |
+
+  (The PROD versions are UTC: 19:32 UTC = 2:32 PM ET.)
+
+- pg_cron `get-active-alumni-memberships` (`7 * * * *`, `select private.expire_alumni_memberships()`)
+  is scheduled by migration 4700 and is active on PROD, next to event reminders, check-in open,
+  yard auctions and activity retention (all active).
+- The 4900 trigger `alumni_memberships_sync` fires on `insert or delete or update of user_id,
+university_id, status, starts_at, ends_at`. `events.alumni_event` and `events.reunion_class_year`
+  exist.
+- No edge functions or secrets are needed for Phase 11 (no changes under `supabase/functions`;
+  paid sign-up is not built).
+- RLS: `public.alumni_profiles` and `public.alumni_memberships` have RLS enabled. `anon` has no
+  privileges on either. `authenticated` can select / insert / update / delete its own
+  `alumni_profiles` rows (owner + admin select policies) and can only select `alumni_memberships`
+  (own + admin select policies). Phase 11 adds no `private` tables.
+- Security advisors: 75 warnings, all `authenticated_security_definer_function_executable`
+  (was 70). The 5 new ones are the Phase 11 RPCs (`alumni_network`, `alumni_hub`,
+  `alumni_engagement_analytics`, `admin_alumni_memberships`, `admin_set_active_alum`); each checks
+  auth / permission itself. Same set as DEV (75).
+- Performance advisors: INFO unindexed foreign keys 3 -> 5: the new
+  `alumni_memberships_granted_by_fkey` and `alumni_memberships_ended_by_fkey` (only used by the
+  `on delete set null` when an admin's account is deleted). WARN multiple permissive policies
+  9 -> 11: `alumni_profiles` and `alumni_memberships` each have an own-row and an admin SELECT
+  policy, the same pattern as earlier tables. INFO unused indexes 118 -> 121: four Phase 11
+  indexes are flagged unused (`alumni_profiles_university_idx`, `alumni_memberships_user_idx`,
+  `alumni_memberships_university_idx`, `events_alumni_upcoming_idx`), expected on an empty
+  database, while one earlier index dropped off the list (index usage stats). Same FK and policy
+  findings as DEV.
+- PROD after: 0 auth users, 0 profiles, 0 alumni profiles, 0 memberships, 0 events. No test data
+  was created on PROD.
+- PR #12 is still a draft. Nothing merged. Main untouched.
