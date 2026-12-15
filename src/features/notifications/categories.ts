@@ -35,7 +35,8 @@ export const NOTIFICATION_CATEGORIES: readonly CategoryInfo[] = [
   {
     category: 'posts',
     label: 'Posts',
-    description: 'New posts from organizations, Faculty/Staff and Active Alum.',
+    description:
+      'New posts from organizations, Faculty/Staff and Active Alum hosting events you’re going to.',
   },
 
   {
@@ -58,7 +59,11 @@ export const NOTIFICATION_CATEGORIES: readonly CategoryInfo[] = [
     label: 'The Yard',
     description: 'Offers, bids, meetups and listing reviews in The Yard.',
   },
-  { category: 'hype_man', label: 'HYPE MAN', description: 'Recommendations from HYPE MAN.' },
+  {
+    category: 'hype_man',
+    label: 'HYPE MAN',
+    description: 'A weekly pick of upcoming events that match your interests.',
+  },
 ];
 
 /** Missing preference rows mean "on" (database default). */

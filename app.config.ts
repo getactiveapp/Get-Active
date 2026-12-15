@@ -100,6 +100,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     [
+      // Push notifications (Phase 12). Android small icon is the monochrome G+A mark, tinted
+      // brand red. Pushes only work in builds with an EAS project id (EAS_PROJECT_ID) and the
+      // APNs key / FCM credentials uploaded to that project.
+      'expo-notifications',
+      {
+        icon: './assets/images/adaptive-icon-monochrome.png',
+        color: '#EC261C',
+        defaultChannel: 'default',
+      },
+    ],
+    [
       'expo-splash-screen',
       {
         image: './assets/images/splash-icon.png',

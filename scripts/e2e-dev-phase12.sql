@@ -1,0 +1,29 @@
+-- Setup / teardown for scripts/e2e-dev-phase12.mjs on DEV ONLY (Supabase MCP or SQL editor).
+-- Users are the e2e00000-* accounts from phases 4-11; E2E Dean (staff) is the University Admin.
+--
+-- == setup ==
+-- 1. Run the setup block of scripts/e2e-dev-phase4.sql (confirmed, verified e2e users).
+-- 2. Then this block (Ari is a regular Alumni account since Phase 11).
+update public.profiles set account_type = 'alumni'
+where id = 'e2e00000-0000-4000-8000-0000000000a2';
+--
+-- == after the script: HYPE MAN picks (private function, so run here) ==
+-- insert into public.profile_interests (user_id, interest_key)
+--   values ('e2e00000-0000-4000-8000-00000000000b', 'football');    -- Ben likes football
+-- select private.send_hype_man_picks(true);                          -- >= 1
+-- select title, body, data from public.notifications
+--   where user_id = 'e2e00000-0000-4000-8000-00000000000b' and category = 'hype_man';
+--   -- "HYPE MAN picks for your week" naming E2E chemistry demo night
+-- select private.send_hype_man_picks(true);                          -- 0 (once a week)
+--
+-- == teardown ==
+-- delete from public.audit_log
+--   where actor_id::text like 'e2e00000-%' or target_id like 'e2e00000-%'
+--      or metadata ->> 'user_id' like 'e2e00000-%' or metadata ->> 'created_by' like 'e2e00000-%'
+--      or action like 'announcement.%';
+-- delete from public.university_announcements where title like 'E2E %';
+-- delete from auth.users where id::text like 'e2e00000-%';  -- cascades to profiles, admins, grants,
+--   events, registrations, posts, notifications, push devices, delivery rows, settings, picks ledger.
+-- select count(*) from public.push_tokens;               -- 0
+-- select count(*) from private.push_outbox;              -- 0
+-- select count(*) from public.university_announcements;  -- 0

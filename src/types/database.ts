@@ -1416,6 +1416,7 @@ export type Database = {
         Row: {
           category: Database['public']['Enums']['notification_category'];
           in_app_enabled: boolean;
+          push_enabled: boolean;
           updated_at: string;
           user_id: string;
         };
@@ -1423,12 +1424,14 @@ export type Database = {
         Insert: {
           category: Database['public']['Enums']['notification_category'];
           in_app_enabled?: boolean;
+          push_enabled?: boolean;
           updated_at?: string;
           user_id: string;
         };
         Update: {
           category?: Database['public']['Enums']['notification_category'];
           in_app_enabled?: boolean;
+          push_enabled?: boolean;
           updated_at?: string;
           user_id?: string;
         };
@@ -1437,6 +1440,42 @@ export type Database = {
             foreignKeyName: 'notification_preferences_user_id_fkey';
             columns: ['user_id'];
             isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      notification_settings: {
+        Row: {
+          push_enabled: boolean;
+          quiet_end: string;
+          quiet_hours_enabled: boolean;
+          quiet_start: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          push_enabled?: boolean;
+          quiet_end?: string;
+          quiet_hours_enabled?: boolean;
+          quiet_start?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          push_enabled?: boolean;
+          quiet_end?: string;
+          quiet_hours_enabled?: boolean;
+          quiet_start?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'notification_settings_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
             referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
@@ -2048,6 +2087,48 @@ export type Database = {
           },
         ];
       };
+      push_tokens: {
+        Row: {
+          created_at: string;
+          disabled_at: string | null;
+          disabled_reason: string | null;
+          id: string;
+          last_registered_at: string;
+          platform: string;
+          token: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          disabled_at?: string | null;
+          disabled_reason?: string | null;
+          id?: string;
+          last_registered_at?: string;
+          platform: string;
+          token: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          disabled_at?: string | null;
+          disabled_reason?: string | null;
+          id?: string;
+          last_registered_at?: string;
+          platform?: string;
+          token?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'push_tokens_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       role_permissions: {
         Row: {
           permission: string;
@@ -2175,6 +2256,71 @@ export type Database = {
           {
             foreignKeyName: 'university_admins_user_id_fkey';
             columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      university_announcements: {
+        Row: {
+          audience: Database['public']['Enums']['account_type'][];
+          author_id: string | null;
+          body: string;
+          created_at: string;
+          id: string;
+          recipient_count: number;
+          title: string;
+          university_id: string;
+          withdraw_reason: string | null;
+          withdrawn_at: string | null;
+          withdrawn_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          audience?: Database['public']['Enums']['account_type'][];
+          author_id?: string | null;
+          body: string;
+          created_at?: string;
+          id?: string;
+          recipient_count?: number;
+          title: string;
+          university_id: string;
+          withdraw_reason?: string | null;
+          withdrawn_at?: string | null;
+          withdrawn_by?: string | null;
+        };
+        Update: {
+          audience?: Database['public']['Enums']['account_type'][];
+          author_id?: string | null;
+          body?: string;
+          created_at?: string;
+          id?: string;
+          recipient_count?: number;
+          title?: string;
+          university_id?: string;
+          withdraw_reason?: string | null;
+          withdrawn_at?: string | null;
+          withdrawn_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'university_announcements_author_id_fkey';
+            columns: ['author_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'university_announcements_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'university_announcements_withdrawn_by_fkey';
+            columns: ['withdrawn_by'];
             isOneToOne: false;
             referencedRelation: 'profiles';
             referencedColumns: ['id'];
@@ -3019,6 +3165,7 @@ export type Database = {
           user_id: string;
         }[];
       };
+      admin_announcements: { Args: { p_limit?: number }; Returns: Json };
       admin_audit_log: {
         Args: { p_before_id?: number; p_category?: string; p_limit?: number };
         Returns: {
@@ -3103,6 +3250,7 @@ export type Database = {
         }[];
       };
       admin_member: { Args: { p_user_id: string }; Returns: Json };
+      admin_push_delivery_summary: { Args: { p_days?: number }; Returns: Json };
       admin_revoke_permission: {
         Args: { p_grant_id: string; p_reason: string };
         Returns: undefined;
@@ -3609,6 +3757,10 @@ export type Database = {
         };
       };
       record_activity: { Args: Record<PropertyKey, never>; Returns: undefined };
+      register_push_token: {
+        Args: { p_platform: string; p_token: string };
+        Returns: string;
+      };
       reinstate_attendance: {
         Args: { p_attendance_id: string; p_reason: string };
         Returns: undefined;
@@ -3800,11 +3952,24 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      send_university_announcement: {
+        Args: {
+          p_audience?: Database['public']['Enums']['account_type'][];
+          p_body: string;
+          p_title: string;
+        };
+        Returns: Json;
+      };
       share_post: {
         Args: { p_post_id: string; p_recipient_ids?: string[] };
         Returns: number;
       };
       university_analytics: { Args: { p_days?: number }; Returns: Json };
+      unregister_push_token: { Args: { p_token: string }; Returns: boolean };
+      withdraw_university_announcement: {
+        Args: { p_id: string; p_reason: string };
+        Returns: undefined;
+      };
       yard_active_restrictions: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -4300,6 +4465,9 @@ export type Interest = Tables<'interests'>;
 export type Notification = Tables<'notifications'>;
 export type NotificationCategory = Database['public']['Enums']['notification_category'];
 export type NotificationPreference = Tables<'notification_preferences'>;
+export type NotificationSettings = Tables<'notification_settings'>;
+export type PushToken = Tables<'push_tokens'>;
+export type UniversityAnnouncement = Tables<'university_announcements'>;
 export type SearchResult = Database['public']['Functions']['search_campus']['Returns'][number];
 export type EventStatus = Database['public']['Enums']['event_status'];
 export type Event = Tables<'events'>;

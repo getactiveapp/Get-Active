@@ -10,6 +10,7 @@ import { useRecordActivity } from '@/features/admin';
 import { SessionProvider, resolveAccess, useSession, type ProfileGate } from '@/features/auth';
 import { NotificationsProvider } from '@/features/notifications';
 import { MyProfileProvider, useMyProfile } from '@/features/profile';
+import { PushSync } from '@/features/push';
 import { logger } from '@/lib/logger';
 import { ThemeProvider, useTheme } from '@/theme';
 
@@ -51,6 +52,7 @@ function RootNavigator() {
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <AutoCheckInSync />
+      <PushSync />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -246,6 +248,18 @@ function RootNavigator() {
           />
           <Stack.Screen name="admin/events" options={{ headerShown: true, title: 'All events' }} />
           <Stack.Screen name="admin/alumni" options={{ headerShown: true, title: 'Alumni' }} />
+          <Stack.Screen
+            name="admin/announcements"
+            options={{ headerShown: true, title: 'Announcements' }}
+          />
+          <Stack.Screen
+            name="announcements/index"
+            options={{ headerShown: true, title: 'Announcements' }}
+          />
+          <Stack.Screen
+            name="announcements/[id]"
+            options={{ headerShown: true, title: 'Announcement' }}
+          />
           <Stack.Screen name="alumni/index" options={{ headerShown: true, title: 'Alumni' }} />
           <Stack.Screen
             name="alumni/profile"

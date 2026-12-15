@@ -109,7 +109,7 @@ export default function NotificationsScreen() {
         <EmptyState
           icon="notifications-outline"
           title="No notifications"
-          message="Verification updates, and soon event reminders, posts and announcements, show up here."
+          message="Event reminders, announcements, posts and account updates show up here."
         />
       ) : (
         rows.map((n) => (

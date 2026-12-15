@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { isDevelopment, supabaseEnv } from '@/config/env';
+import { disablePushOnDevice } from '@/features/push/device';
 import { logger } from '@/lib/logger';
 import { startAuthAutoRefresh, supabase } from '@/lib/supabase';
 
@@ -85,6 +86,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       configError: supabaseEnv.ok ? null : supabaseEnv.reason,
       signOut: async () => {
         if (!supabase) return;
+        // Stop pushes to this phone first (needs the session). A failure doesn't block sign-out;
+        // the next account that registers this phone takes it over.
+        await disablePushOnDevice().catch((e: unknown) =>
+          logger.warn('Removing this phone from push failed', e),
+        );
         const { error } = await supabase.auth.signOut();
         if (error) logger.error('Sign out failed', error);
       },
