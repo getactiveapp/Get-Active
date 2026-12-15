@@ -73,6 +73,8 @@ select test_helpers.sign_up('95000000-0000-0000-0000-000000000007', 'mo95.csu@ce
 select test_helpers.sign_up('95000000-0000-0000-0000-000000000008', 'oz95@example.com',
   jsonb_build_object('account_type','alumni','graduation_year',2000,'display_name','Oz Other','university_id', current_setting('test.other')), true);
 update public.profiles set account_type = 'active_member' where id = '95000000-0000-0000-0000-000000000007';
+insert into public.active_member_memberships (user_id, university_id, provider_ref)
+select id, university_id, 'sub_testpaid_' || replace(id::text, '-', '') from public.profiles where id = '95000000-0000-0000-0000-000000000007'; -- 5400: paid
 update public.profiles set account_type = 'student' where id = '95000000-0000-0000-0000-000000000008';
 update public.profiles set verification_status = 'verified', verified_at = now()
  where id::text like '95000000-0000-0000-0000-00000000000%' and id <> '95000000-0000-0000-0000-000000000005';

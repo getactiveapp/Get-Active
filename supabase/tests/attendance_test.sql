@@ -360,6 +360,8 @@ update public.profiles set verification_status = 'verified', verified_at = now()
 where id in ('70000000-0000-0000-0000-000000000009', '70000000-0000-0000-0000-00000000000a');
 update public.profiles set account_type = 'active_alum' where id = '70000000-0000-0000-0000-000000000009';
 update public.profiles set account_type = 'active_member' where id = '70000000-0000-0000-0000-00000000000a';
+insert into public.active_member_memberships (user_id, university_id, provider_ref)
+select id, university_id, 'sub_testpaid_' || replace(id::text, '-', '') from public.profiles where id = '70000000-0000-0000-0000-00000000000a'; -- 5400: paid
 
 select test_helpers.make_event('a7000000-0000-0000-0000-000000000005', 'Default radius game', interval '10 minutes', interval '2 hours');
 select test_helpers.move('a7000000-0000-0000-0000-000000000005', interval '10 minutes', interval '2 hours');

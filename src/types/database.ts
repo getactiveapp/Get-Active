@@ -91,9 +91,78 @@ export type Database = {
           },
         ];
       };
+      active_member_memberships: {
+        Row: {
+          cancel_at_period_end: boolean;
+          created_at: string;
+          current_period_end: string | null;
+          end_reason: string | null;
+          ended_at: string | null;
+          ends_at: string | null;
+          id: string;
+          provider_ref: string;
+          source: string;
+          starts_at: string;
+          status: string;
+          university_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancel_at_period_end?: boolean;
+          created_at?: string;
+          current_period_end?: string | null;
+          end_reason?: string | null;
+          ended_at?: string | null;
+          ends_at?: string | null;
+          id?: string;
+          provider_ref?: string;
+          source?: string;
+          starts_at?: string;
+          status?: string;
+          university_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          cancel_at_period_end?: boolean;
+          created_at?: string;
+          current_period_end?: string | null;
+          end_reason?: string | null;
+          ended_at?: string | null;
+          ends_at?: string | null;
+          id?: string;
+          provider_ref?: string;
+          source?: string;
+          starts_at?: string;
+          status?: string;
+          university_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'active_member_memberships_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'active_member_memberships_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       alumni_memberships: {
         Row: {
+          cancel_at_period_end: boolean;
           created_at: string;
+          current_period_end: string | null;
           end_reason: string | null;
           ended_at: string | null;
           ended_by: string | null;
@@ -111,7 +180,9 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          cancel_at_period_end?: boolean;
           created_at?: string;
+          current_period_end?: string | null;
           end_reason?: string | null;
           ended_at?: string | null;
           ended_by?: string | null;
@@ -128,7 +199,9 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          cancel_at_period_end?: boolean;
           created_at?: string;
+          current_period_end?: string | null;
           end_reason?: string | null;
           ended_at?: string | null;
           ended_by?: string | null;
@@ -3309,6 +3382,19 @@ export type Database = {
           reason: string;
         }[];
       };
+      billing_prepare_session:
+        | {
+            Args: { p_kind: string; p_user_id: string };
+            Returns: Json;
+          }
+        | {
+            Args: { p_kind: string; p_plan: string; p_user_id: string };
+            Returns: Json;
+          };
+      billing_save_customer: {
+        Args: { p_customer_id: string; p_user_id: string };
+        Returns: string;
+      };
       campus_feed: {
         Args: { p_limit?: number; p_offset?: number; p_scope?: string };
         Returns: {
@@ -3646,6 +3732,7 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      my_active_member_status: { Args: never; Returns: Json };
       my_permissions: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -3963,6 +4050,42 @@ export type Database = {
       share_post: {
         Args: { p_post_id: string; p_recipient_ids?: string[] };
         Returns: number;
+      };
+      stripe_apply_subscription:
+        | {
+            Args: {
+              p_cancel_at_period_end: boolean;
+              p_customer_id: string;
+              p_ended_at: string;
+              p_event_id: string;
+              p_event_type: string;
+              p_payment_failed?: boolean;
+              p_period_end: string;
+              p_started_at: string;
+              p_status: string;
+              p_subscription_id: string;
+            };
+            Returns: string;
+          }
+        | {
+            Args: {
+              p_cancel_at_period_end: boolean;
+              p_customer_id: string;
+              p_ended_at: string;
+              p_event_id: string;
+              p_event_type: string;
+              p_payment_failed?: boolean;
+              p_period_end: string;
+              p_plan: string;
+              p_started_at: string;
+              p_status: string;
+              p_subscription_id: string;
+            };
+            Returns: string;
+          };
+      stripe_record_event: {
+        Args: { p_event_id: string; p_event_type: string; p_outcome: string };
+        Returns: string;
       };
       university_analytics: { Args: { p_days?: number }; Returns: Json };
       unregister_push_token: { Args: { p_token: string }; Returns: boolean };
@@ -4514,6 +4637,7 @@ export type AttendanceCorrectionRow =
   Database['public']['Functions']['attendance_corrections']['Returns'][number];
 export type AlumniProfile = Tables<'alumni_profiles'>;
 export type AlumniMembership = Tables<'alumni_memberships'>;
+export type ActiveMemberMembership = Tables<'active_member_memberships'>;
 export type AlumniNetworkRow = Database['public']['Functions']['alumni_network']['Returns'][number];
 export type AdminAlumniMembershipRow =
   Database['public']['Functions']['admin_alumni_memberships']['Returns'][number];

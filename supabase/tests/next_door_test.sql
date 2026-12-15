@@ -262,6 +262,8 @@ select test_helpers.expect(
 -- The alumni rule still holds: Active Member events shared with other campuses are for students/Faculty/Staff, not Alumni
 select test_helpers.reset_actor();
 update public.profiles set account_type = 'active_member' where id = '92000000-0000-0000-0000-000000000007';
+insert into public.active_member_memberships (user_id, university_id, provider_ref)
+select id, university_id, 'sub_testpaid_' || replace(id::text, '-', '') from public.profiles where id = '92000000-0000-0000-0000-000000000007'; -- 5400: paid
 select test_helpers.act_as('92000000-0000-0000-0000-000000000007');
 insert into public.events (id, university_id, created_by, title, description, category, tags, starts_at, ends_at,
                            location_name, location_address, status, share_with_other_campuses)

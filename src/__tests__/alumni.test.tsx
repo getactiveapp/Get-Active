@@ -284,13 +284,6 @@ describe('Alumni hub and screens (Phase 11)', () => {
     );
   });
 
-  it('is honest that paid Active Alum isn’t available yet', async () => {
-    setup({ me: al, perms: ALUMNI, tables: { alumni_memberships: [] } });
-    await renderRouter(routes, { initialUrl: '/alumni/active-alum' });
-    expect(await screen.findByText('Paid memberships are coming')).toBeTruthy();
-    expect(screen.queryByText(/Buy|Subscribe|Upgrade now/)).toBeNull();
-  });
-
   it('shows an Active Alum their membership and creator tools', async () => {
     setup({
       me: ari,

@@ -255,10 +255,19 @@ select test_helpers.expect(
   'approval upgrades the applicant to Active Member');
 
 select test_helpers.act_as('00000000-0000-0000-0000-00000000000a');
+-- 5400: approval alone no longer turns the creator tools on; an active subscription is needed too.
+select test_helpers.expect(
+  'posts.create' not in (select permission from public.my_permissions())
+    and 'organizations.manage_own' not in (select permission from public.my_permissions()),
+  'Approved but unpaid Active Members do not get creator permissions (5400)');
+select test_helpers.reset_actor();
+insert into public.active_member_memberships (user_id, university_id, provider_ref)
+select id, university_id, 'sub_testpaid_rls' from public.profiles where id = '00000000-0000-0000-0000-00000000000a';
+select test_helpers.act_as('00000000-0000-0000-0000-00000000000a');
 select test_helpers.expect(
   'posts.create' in (select permission from public.my_permissions())
     and 'organizations.manage_own' in (select permission from public.my_permissions()),
-  'Active Member creator permissions activate after approval');
+  'Active Member creator permissions activate after approval and subscription');
 select test_helpers.reset_actor();
 
 select test_helpers.act_as('00000000-0000-0000-0000-00000000000d');
