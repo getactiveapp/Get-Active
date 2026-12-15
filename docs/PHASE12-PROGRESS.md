@@ -153,3 +153,46 @@ settings screen says "Not available in this build yet".
 - Reference data kept: 1 university, 37 interests, 31 permissions / 125 role permissions (Phase 12 adds
   `announcements.send`), 3 email rules, 1 nearby university, 36 Yard categories, 342 Yard screen terms.
 - PROD untouched. Nothing merged.
+
+## PROD deployment (2026-12-14, 8:57 PM ET)
+
+- Jalen approved the 8 Phase 12 notification decisions and Phase 12: message t64u, "I approve those 8
+  notification decisions and i approve this and phase 12 and how can i send you the stripe key",
+  Dec 14 2026 8:56 PM ET.
+- Before: PROD (lqtbkuqvoiiljmnoixei) ended at `alumni_membership_delete_fix` (20261214193257); none of
+  5000-5200 were applied.
+- Applied all three to PROD with the MCP `apply_migration`, in order, using the exact SQL from the repo
+  files (md5 of each stored statement matches the repo file) and the same names. All succeeded. The MCP
+  stamps the run time as the version; the history table was not edited:
+
+  | Repo file                               | PROD version   | DEV version    |
+  | --------------------------------------- | -------------- | -------------- |
+  | 20261207005000_push_notifications       | 20261215015735 | 20261214194842 |
+  | 20261207005100_university_announcements | 20261215015738 | 20261214194846 |
+  | 20261207005200_engagement_notifications | 20261215015742 | 20261214194849 |
+
+  (The PROD versions are UTC: 01:57 UTC Dec 15 = 8:57 PM ET Dec 14.)
+
+- pg_cron on PROD: `get-active-push-dispatch` (`* * * * *`, `select private.dispatch_push()`) and
+  `get-active-hype-man-picks` (`5 * * * *`, `select private.send_hype_man_picks()`), both active. The
+  dispatcher's first run succeeded. pg_net was installed by migration 5000. Phase 12 adds no edge
+  functions and no secrets. Real pushes to phones still need the Expo / APNs / FCM items listed above.
+- Smoke check: `public.push_tokens`, `public.notification_settings` and `public.university_announcements`
+  exist with RLS enabled and `anon` has no access; `private.push_outbox` and `private.hype_man_picks_sent`
+  are reachable only by `postgres`. The Phase 12 RPCs and triggers (`notifications_enqueue_push`,
+  `posts_notify_new`) exist. The function definitions and grants in `public` + `private` on PROD hash
+  identically to DEV (269 functions).
+- Stripe migrations 5300 and 5400 were applied right after these (see `docs/ACTIVE-ALUM-STRIPE.md` on
+  `active-alum-stripe`). Advisors after all five migrations, compared with the Phase 11 baseline:
+  - Security: `authenticated_security_definer_function_executable` 75 -> 82. The 7 new ones are
+    `register_push_token`, `unregister_push_token`, `send_university_announcement`,
+    `withdraw_university_announcement`, `admin_announcements`, `admin_push_delivery_summary` and
+    `my_active_member_status`; each checks the caller itself, and none is executable by `anon`. New WARN
+    `extension_in_public`: pg_net is registered in `public` (its objects live in schema `net`). pg_net is
+    not relocatable, so it was left as is; DEV has the same warning. Same 82 + 1 on DEV.
+  - Performance: unindexed foreign keys 5 -> 5. Multiple permissive policies 11 -> 12 (the own-row and
+    admin SELECT policies on `active_member_memberships`, the same pattern as earlier tables). Unused
+    indexes 121 -> 135: 14 new indexes flagged on the empty database (push tokens / outbox,
+    announcements, notification links, Stripe events / billing requests, Active Member memberships).
+- PROD after: 0 auth users, 0 profiles, 0 push outbox rows. No test data was created on PROD.
+- PR #13 is still a draft. Nothing merged. Main untouched.
