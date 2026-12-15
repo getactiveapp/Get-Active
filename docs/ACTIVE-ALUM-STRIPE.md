@@ -258,3 +258,43 @@ The migration history table was not edited.
   period end, past due and recovery, webhook signature rejection, Active Alum at $7.99). It deleted its 4 test
   customers.
 - typecheck, lint and prettier: pass.
+
+## PROD deployment (2026-12-14, 8:57 PM ET): migrations only
+
+- Jalen approved this work and Phase 12: message t64u, "I approve those 8 notification decisions and i
+  approve this and phase 12 and how can i send you the stripe key", Dec 14 2026 8:56 PM ET.
+- Applied to PROD (lqtbkuqvoiiljmnoixei) with the MCP `apply_migration`, after Phase 12 (5000-5200), in
+  order, using the exact SQL from the repo files (md5 of each stored statement matches the repo file) and
+  the same names. Both succeeded. The MCP stamps the run time as the version; the history table was not
+  edited:
+
+  | Repo file                           | PROD version   | DEV version    |
+  | ----------------------------------- | -------------- | -------------- |
+  | 20261207005300_active_alum_stripe   | 20261215015746 | 20261214211152 |
+  | 20261207005400_active_member_stripe | 20261215015750 | 20261215010120 |
+
+  (The PROD versions are UTC: 01:57 UTC Dec 15 = 8:57 PM ET Dec 14.)
+
+- **Not done on PROD, waiting for the Stripe live key and live account activation:** the
+  `active-alum-billing` and `stripe-webhook` Edge Functions are not deployed (PROD has only `hype-man`
+  and `yard-submit`), no Stripe secrets are set, and `scripts/stripe-setup.mjs` was not run against PROD.
+- pg_cron: `get-active-active-member-memberships` (`9 * * * *`,
+  `select private.expire_active_member_memberships()`) is active, next to `get-active-alumni-memberships`.
+- Smoke check: `public.active_member_memberships` has RLS enabled (own-row and admin SELECT policies) and
+  `anon` has no access; `private.stripe_customers`, `private.stripe_events` and
+  `private.billing_session_requests` are reachable only by `postgres`. `billing_prepare_session`,
+  `billing_save_customer`, `stripe_apply_subscription` and `stripe_record_event` exist and are not
+  executable by `anon` or `authenticated` (service role only). Function definitions and grants match DEV.
+- **App behavior while the billing function is missing on PROD:** calling
+  `/functions/v1/active-alum-billing` on PROD returns 404 `{"code":"NOT_FOUND"}`. In the app the price card
+  on the Active Alum and Active Member screens then shows the error state "We couldn't load the ... price."
+  with "Try again", and the Subscribe button stays disabled, so nothing crashes. This is a handled error,
+  but not a dedicated "Payments aren't available yet" message. The "Manage membership" / "Manage
+  subscription" buttons would show "Edge Function returned a non-2xx status code", because the 404 body has
+  no `error` field; those buttons only appear for members with a paid Stripe membership, and PROD has 0
+  users and no memberships, so nobody can reach them today. No code was changed for this. Before a build
+  with these screens is pointed at PROD, either deploy the functions (after live setup) or add a clear
+  unavailable state.
+- Advisors after all five migrations: see the PROD deployment section of `docs/PHASE12-PROGRESS.md`.
+- PROD after: 0 auth users, 0 profiles. No test data was created on PROD. PR #14 is still a draft.
+  Nothing merged. Main untouched.
