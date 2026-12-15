@@ -6,7 +6,14 @@
 // and nothing in the event body is trusted beyond its id and type. The database applies each event
 // id once (public.stripe_apply_subscription), in the same transaction as the membership change.
 
-import { ACTIVE_ALUM_PLAN, idOf, StripeError, type StripeSubscription } from './stripe.ts';
+import {
+  ACTIVE_ALUM_PLAN,
+  ACTIVE_MEMBER_PLAN,
+  idOf,
+  StripeError,
+  type BillingPlan,
+  type StripeSubscription,
+} from './stripe.ts';
 
 export const HANDLED_EVENTS = [
   'checkout.session.completed',
@@ -34,6 +41,7 @@ export interface ApplyArgs {
   p_cancel_at_period_end: boolean;
   p_ended_at: string | null;
   p_payment_failed: boolean;
+  p_plan: BillingPlan;
 }
 
 export interface WebhookDeps {
@@ -88,10 +96,26 @@ export function subscriptionIdOf(event: StripeEvent): string | null {
   }
 }
 
+function hasPlan(sub: StripeSubscription, plan: string): boolean {
+  if (sub.metadata?.ga_plan === plan) return true;
+  return (sub.items?.data ?? []).some((i) => i.price?.metadata?.ga_plan === plan);
+}
+
 /** Is this subscription an Active Alum one (other Get Active plans may share the Stripe account)? */
 export function isActiveAlum(sub: StripeSubscription): boolean {
-  if (sub.metadata?.ga_plan === ACTIVE_ALUM_PLAN) return true;
-  return (sub.items?.data ?? []).some((i) => i.price?.metadata?.ga_plan === ACTIVE_ALUM_PLAN);
+  return hasPlan(sub, ACTIVE_ALUM_PLAN);
+}
+
+/** Which Get Active plan a subscription belongs to, or null for anything else. */
+export function planOf(sub: StripeSubscription): BillingPlan | null {
+  // The subscription's own metadata wins; the price metadata is the fallback.
+  for (const plan of [ACTIVE_MEMBER_PLAN, ACTIVE_ALUM_PLAN] as const) {
+    if (sub.metadata?.ga_plan === plan) return plan;
+  }
+  for (const plan of [ACTIVE_MEMBER_PLAN, ACTIVE_ALUM_PLAN] as const) {
+    if ((sub.items?.data ?? []).some((i) => i.price?.metadata?.ga_plan === plan)) return plan;
+  }
+  return null;
 }
 
 /** Period end on old (subscription) and new (items) API shapes; a scheduled cancel ends earlier. */
@@ -105,7 +129,11 @@ export function periodEndOf(sub: StripeSubscription): number | null {
   return end;
 }
 
-export function toApplyArgs(event: StripeEvent, sub: StripeSubscription): ApplyArgs {
+export function toApplyArgs(
+  event: StripeEvent,
+  sub: StripeSubscription,
+  plan: BillingPlan = ACTIVE_ALUM_PLAN,
+): ApplyArgs {
   const customer = idOf(sub.customer) ?? '';
   return {
     p_event_id: event.id,
@@ -118,6 +146,7 @@ export function toApplyArgs(event: StripeEvent, sub: StripeSubscription): ApplyA
     p_cancel_at_period_end: sub.cancel_at_period_end === true || typeof sub.cancel_at === 'number',
     p_ended_at: iso(sub.ended_at ?? sub.canceled_at ?? null),
     p_payment_failed: event.type === 'invoice.payment_failed',
+    p_plan: plan,
   };
 }
 
@@ -141,6 +170,7 @@ export async function handleEvent(event: StripeEvent, deps: WebhookDeps): Promis
     }
     throw e;
   }
-  if (!isActiveAlum(sub)) return deps.record(event.id, event.type, 'ignored_other_plan');
-  return deps.apply(toApplyArgs(event, sub));
+  const plan = planOf(sub);
+  if (!plan) return deps.record(event.id, event.type, 'ignored_other_plan');
+  return deps.apply(toApplyArgs(event, sub, plan));
 }

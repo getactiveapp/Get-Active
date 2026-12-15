@@ -10,6 +10,14 @@ export const STRIPE_VERSION = '2025-03-31.basil';
 /** Marks Stripe objects that belong to Active Alum (product, price, subscription metadata). */
 export const ACTIVE_ALUM_PLAN = 'active_alum';
 export const DEFAULT_PRICE_LOOKUP_KEY = 'active_alum_monthly';
+/** Marks Stripe objects that belong to the paid Active Member plan for approved students. */
+export const ACTIVE_MEMBER_PLAN = 'active_member';
+export const DEFAULT_ACTIVE_MEMBER_PRICE_LOOKUP_KEY = 'active_member_monthly';
+
+export type BillingPlan = 'active_alum' | 'active_member';
+export const BILLING_PLANS: readonly BillingPlan[] = ['active_alum', 'active_member'];
+export const isBillingPlan = (v: unknown): v is BillingPlan =>
+  typeof v === 'string' && (BILLING_PLANS as readonly string[]).includes(v);
 
 export type StripeMode = 'test' | 'live';
 

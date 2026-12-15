@@ -1,4 +1,4 @@
-# Active Alum: paid membership with Stripe
+# Paid memberships with Stripe: Active Alum ($7.99) and Active Member ($4.99)
 
 Branch `active-alum-stripe` (from `phase-12-notifications` 32de64e), worktree `/workspace/Get-Active-stripe`.
 Draft PR #14 (https://github.com/getactiveapp/Get-Active/pull/14) into `phase-12-notifications`. DEV only
@@ -173,3 +173,88 @@ for 5 minutes). Existing members keep their price until moved.
 - Reference data kept: 1 university, 37 interests, 31 permissions / 125 role permissions, 3 email rules,
   1 nearby university, 36 Yard categories, 342 Yard screen terms, org officer limit 5.
 - PROD untouched. Nothing merged. Not live until Jalen approves.
+
+---
+
+# Update 2026-12-14 (evening): Active Alum $7.99 and paid Active Member for students
+
+Jalen (t63u, 2026-12-14): "Make the price for active alumns 7.99 and if students want to become active
+members its 4.99 if they are approved and after that i approve". DEV and Stripe test mode only.
+
+## Prices (Stripe test mode, "Get active sandbox")
+
+| Object                             | ID                             | Notes                                                               |
+| ---------------------------------- | ------------------------------ | ------------------------------------------------------------------- |
+| Active Alum product                | prod_VoJAt13yvKrVAW            | unchanged                                                           |
+| Active Alum price, $7.99 / month   | price_1UmjyWJKYPHRv8zYb2Ir5AOI | lookup key `active_alum_monthly` (moved with `transfer_lookup_key`) |
+| Active Alum old price, $4.99       | price_1UmgXmJKYPHRv8zYCBXd6btz | archived, lookup key removed                                        |
+| Active Member product              | prod_VoMhcLyRBO21qJ            | new, metadata `ga_plan=active_member`                               |
+| Active Member price, $4.99 / month | price_1UmjyXJKYPHRv8zYZ8X9XPVl | lookup key `active_member_monthly`                                  |
+| Portal configuration               | bpc_1UmgXmJKYPHRv8zY0uFEWw0N   | unchanged, shared by both plans                                     |
+| Webhook endpoint                   | we_1UmgXnJKYPHRv8zY2msKFaxa    | unchanged, shared by both plans                                     |
+
+`scripts/stripe-setup.mjs` now handles both plans. It is idempotent: if the price behind a lookup key already
+has the right amount it does nothing; if the amount differs it creates a new price, moves the lookup key to it
+and archives the old price. Re-running it on DEV reported both prices existing, with no changes.
+Decision 1 above (placeholder $4.99 for Active Alum) is replaced by Jalen's $7.99.
+
+## What changed for students
+
+- **Approval still comes first.** The Phase 6 flow (`review_active_member_application`) is unchanged: a
+  University Admin approves the application, the student becomes an `active_member` account and their
+  organization is created. Approval alone no longer turns on creator tools.
+- **Subscribe after approval.** An approved student opens Active Member status and sees "Subscribe to
+  activate" with $4.99 / month and a "Subscribe to Active Member" button that opens Stripe Checkout in the
+  browser. Students who aren't approved can't check out (refused by the billing function and by
+  `billing_prepare_session`).
+- **Creator permissions need BOTH approval and an active paid subscription.** `account_type = active_member`
+  stays as the approval marker. `private.user_roles` gives the `active_member` role only when a current
+  `active_member_memberships` row exists; otherwise the approved student keeps the `student` role. All RLS
+  policies and RPCs go through these roles, so the rule is enforced in the backend, and `my_permissions()`
+  makes the app hide creator buttons.
+- **Same billing rules as Active Alum:** past due pauses creator tools right away, canceling keeps them until
+  the end of the paid period, a 3-day renewal grace, an hourly expiry job (`get-active-active-member-memberships`,
+  `9 * * * *`), no second membership while one is live or past due, at most 10 checkout / portal links per member
+  per hour, a signature-verified and idempotent webhook, and account deletion blocked while either plan is set to
+  renew. No card data is stored.
+- **When a subscription ends, the approval stays.** The student goes back to "subscribe again" and can pay
+  again any time. Their events, posts and organization stay up.
+- **Existing approved Active Members on DEV** (approved before this change, so unpaid) keep their approval and
+  organization but lose creator tools until they subscribe; they see "Subscribe to activate". PROD has 0 users.
+  No free grandfathering was added.
+
+## Backend
+
+| Repo file                           | DEV version (MCP stamp, UTC)                    |
+| ----------------------------------- | ----------------------------------------------- |
+| 20261207005300_active_alum_stripe   | 20261214211152                                  |
+| 20261207005400_active_member_stripe | 20261215010120 (applied 2026-12-14 ~8:01 PM ET) |
+
+The migration history table was not edited.
+
+- New table `public.active_member_memberships` (RLS on; members can read only their own row; only the webhook's
+  service role writes it).
+- `private.is_approved_active_member`, `private.has_current_active_member_membership`, replaced
+  `private.user_roles`, membership guard and notification triggers, `private.expire_active_member_memberships`.
+- `public.my_active_member_status()` for the app.
+- New overloads `billing_prepare_session(uuid, text, text)` and `stripe_apply_subscription(..., p_plan text)`.
+  The 5300 signatures stay and behave as Active Alum, so older app builds keep working.
+- `delete_my_account` blocks deletion while an Active Alum or Active Member subscription is set to renew.
+- The approval notice now says "Subscribe to Active Member to turn on your creator tools."
+- Edge Functions on DEV: `active-alum-billing` accepts an optional `plan` (default `active_alum`) and
+  `stripe-webhook` picks the plan from the subscription's `ga_plan` metadata (falling back to the price's
+  metadata) and passes `p_plan`. Deployed earlier this session (billing v6, 3 files; webhook v5, 4 files).
+- App: `src/app/active-member.tsx` shows approved-but-unpaid, active, canceled at period end, past due and
+  ended states; `src/features/active-member/billing.ts` is new.
+
+## Tests (this update)
+
+- `supabase/tests/active_member_stripe_test.sql`: 58 checks, added to `run-local.sh`. Full local DB run:
+  1367 checks, all passed. Existing tests that simulated Active Members now also give them a paid membership;
+  `rls_test.sql` checks that approved-but-unpaid has no creator permissions and gets them after paying.
+- Jest: 457 passed in 47 suites, including the new `active-member-stripe-screen.test.tsx` (8 tests).
+- DEV e2e `scripts/e2e-dev-stripe.mjs` against real Stripe test mode: **92/92** (both plans, approval gate,
+  checkout refused before approval, RLS refusing posts while unpaid, permissions turning on and off, cancel at
+  period end, past due and recovery, webhook signature rejection, Active Alum at $7.99). It deleted its 4 test
+  customers.
+- typecheck, lint and prettier: pass.

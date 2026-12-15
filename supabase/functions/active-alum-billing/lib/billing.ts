@@ -4,21 +4,27 @@ import type { StripePrice } from './stripe.ts';
 
 /** The app links Stripe may send members back to (one per app variant). */
 export const APP_RETURN =
-  /^(getactive|getactive-dev|getactive-preview):\/\/\/?alumni\/active-alum$/;
+  /^(getactive|getactive-dev|getactive-preview):\/\/\/?(alumni\/active-alum|active-member)$/;
 export const DEFAULT_RETURN = 'getactive://alumni/active-alum';
+export const DEFAULT_ACTIVE_MEMBER_RETURN = 'getactive://active-member';
 
 export type ReturnKind = 'checkout-success' | 'checkout-canceled' | 'portal';
 const RETURN_KINDS: readonly ReturnKind[] = ['checkout-success', 'checkout-canceled', 'portal'];
 
-export function safeAppReturn(value: unknown): string {
-  return typeof value === 'string' && APP_RETURN.test(value) ? value : DEFAULT_RETURN;
+export function safeAppReturn(value: unknown, fallback: string = DEFAULT_RETURN): string {
+  return typeof value === 'string' && APP_RETURN.test(value) ? value : fallback;
 }
 
 /** The https URL Stripe redirects to; it bounces to the app (Stripe needs an https URL). */
-export function returnPageUrl(functionUrl: string, kind: ReturnKind, appReturn: string): string {
+export function returnPageUrl(
+  functionUrl: string,
+  kind: ReturnKind,
+  appReturn: string,
+  fallback?: string,
+): string {
   const u = new URL(functionUrl);
   u.searchParams.set('return', kind);
-  u.searchParams.set('to', safeAppReturn(appReturn));
+  u.searchParams.set('to', safeAppReturn(appReturn, fallback));
   return u.toString();
 }
 

@@ -11,6 +11,7 @@ import { join } from 'path';
 import {
   handleEvent,
   isActiveAlum,
+  planOf,
   isEvent,
   periodEndOf,
   subscriptionIdOf,
@@ -210,7 +211,26 @@ describe('Stripe events and subscriptions', () => {
       p_cancel_at_period_end: true,
       p_ended_at: null,
       p_payment_failed: true,
+      p_plan: 'active_alum',
     });
+    expect(
+      toApplyArgs(event('customer.subscription.updated', {}), sub(), 'active_member').p_plan,
+    ).toBe('active_member');
+  });
+
+  it('tells Active Alum and Active Member subscriptions apart', () => {
+    expect(planOf(sub())).toBe('active_alum');
+    expect(planOf(sub({ metadata: { ga_plan: 'active_member' } }))).toBe('active_member');
+    expect(
+      planOf(
+        sub({
+          metadata: {},
+          items: { data: [{ price: { id: 'p', metadata: { ga_plan: 'active_member' } } }] },
+        }),
+      ),
+    ).toBe('active_member');
+    expect(planOf(sub({ metadata: { ga_plan: 'something_else' } }))).toBeNull();
+    expect(planOf(sub({ metadata: {} }))).toBeNull();
   });
 });
 
@@ -301,6 +321,17 @@ describe('webhook handler', () => {
       'ignored_no_subscription',
     );
     expect(f.applied).toHaveLength(0);
+  });
+
+  it('applies Active Member subscriptions with the active_member plan', async () => {
+    const f = fakeDeps(sub({ metadata: { ga_plan: 'active_member', user_id: 'u2' } }));
+    expect(
+      await handleEvent(event('customer.subscription.updated', { id: 'sub_Test000001' }), f.deps),
+    ).toBe('applied');
+    expect(f.applied[0]?.p_plan).toBe('active_member');
+    const g = fakeDeps(sub());
+    await handleEvent(event('customer.subscription.created', { id: 'sub_Test000001' }), g.deps);
+    expect(g.applied[0]?.p_plan).toBe('active_alum');
   });
 
   it('throws on Stripe outages so Stripe retries (nothing recorded)', async () => {

@@ -100,6 +100,8 @@ select test_helpers.sign_up('a1000000-0000-0000-0000-000000000009', 'pat-a@centr
 select test_helpers.sign_up('a1000000-0000-0000-0000-000000000010', 'fred-a@centralstate.edu', '{"account_type":"faculty","display_name":"Fred Faculty","job_title":"Chair"}', true);
 select test_helpers.sign_up('a1000000-0000-0000-0000-000000000011', 'sue-a.csu@centralstate.edu', '{"account_type":"student","display_name":"Sue Student","graduation_year":2026}', true);
 update public.profiles set account_type = 'active_member' where id = 'a1000000-0000-0000-0000-000000000004';
+insert into public.active_member_memberships (user_id, university_id, provider_ref)
+select id, university_id, 'sub_testpaid_' || replace(id::text, '-', '') from public.profiles where id = 'a1000000-0000-0000-0000-000000000004'; -- 5400: paid
 update public.profiles set account_type = 'active_alum' where id = 'a1000000-0000-0000-0000-000000000006';
 update public.profiles set verification_status = 'verified', verified_at = now()
 where id::text like 'a1000000-0000-0000-0000-0000000000%' and id <> 'a1000000-0000-0000-0000-000000000009';

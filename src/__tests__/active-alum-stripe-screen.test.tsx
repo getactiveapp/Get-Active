@@ -106,7 +106,7 @@ const ALUMNI = ['events.view', 'events.register', 'posts.view'];
 const ACTIVE_ALUM = [...ALUMNI, 'events.create', 'posts.create', 'analytics.view_own_events'];
 const QUOTE = {
   price_id: 'price_1',
-  amount: 499,
+  amount: 799,
   currency: 'usd',
   interval: 'month',
   interval_count: 1,
@@ -163,7 +163,7 @@ describe('Active Alum with Stripe', () => {
   it('shows the price and opens Stripe Checkout in the browser', async () => {
     setup({ me: person('al', 'alumni'), perms: ALUMNI, memberships: [] });
     await renderRouter(routes, { initialUrl: '/alumni/active-alum' });
-    expect(await screen.findByText('$4.99 / month')).toBeTruthy();
+    expect(await screen.findByText('$7.99 / month')).toBeTruthy();
     expect(screen.getByText('Test mode')).toBeTruthy();
     expect(screen.queryByText('Paid memberships are coming')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Become an Active Alum' }));

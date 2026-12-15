@@ -103,6 +103,8 @@ select test_helpers.sign_up('a2000000-0000-0000-0000-000000000008', 'olga-al@exa
 select test_helpers.sign_up('a2000000-0000-0000-0000-000000000009', 'amy-al@example.com', '{"account_type":"alumni","display_name":"Amy Pending","graduation_year":2012}', true);
 select test_helpers.sign_up('a2000000-0000-0000-0000-000000000010', 'bob-al@example.com', '{"account_type":"alumni","display_name":"Bob Alumni","graduation_year":2015}', true);
 update public.profiles set account_type = 'active_member' where id = 'a2000000-0000-0000-0000-000000000004';
+insert into public.active_member_memberships (user_id, university_id, provider_ref)
+select id, university_id, 'sub_testpaid_' || replace(id::text, '-', '') from public.profiles where id = 'a2000000-0000-0000-0000-000000000004'; -- 5400: paid
 update public.profiles set verification_status = 'verified', verified_at = now()
 where id::text like 'a2000000-0000-0000-0000-0000000000%' and id <> 'a2000000-0000-0000-0000-000000000009';
 update public.profiles set verification_status = 'pending', verified_at = null where id = 'a2000000-0000-0000-0000-000000000009';

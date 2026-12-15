@@ -1,4 +1,4 @@
-// End-to-end check of paid Active Alum (Stripe TEST MODE) against the DEV Supabase project:
+// End-to-end check of paid Active Alum and paid Active Member (Stripe TEST MODE) against the DEV Supabase project:
 // the active-alum-billing function with each member's own JWT, real Stripe test-mode objects,
 // and the real stripe-webhook delivery from Stripe updating DEV.
 // Setup and teardown SQL: scripts/e2e-dev-stripe.sql.
@@ -150,11 +150,11 @@ try {
   r = await billing(al, { action: 'quote' });
   check(
     r.status === 200 &&
-      r.body.amount === 499 &&
+      r.body.amount === 799 &&
       r.body.currency === 'usd' &&
       r.body.interval === 'month' &&
       r.body.test_mode === true,
-    'The price comes from Stripe (placeholder $4.99 / month, test mode)',
+    'The Active Alum price comes from Stripe ($7.99 / month, test mode)',
     JSON.stringify(r.body),
   );
 
@@ -405,6 +405,360 @@ try {
       (await accountType(bea)) === 'active_alum',
     'Forged events changed nothing',
   );
+
+  // ======================= Paid Active Member (approved students) =======================
+  const mo = await signIn('e2e-stripe-mo.csu@centralstate.edu');
+  const nia = await signIn('e2e-stripe-nia.csu@centralstate.edu');
+  const csuId = (
+    await dean.client.from('profiles').select('university_id').eq('id', dean.user.id).single()
+  ).data.university_id;
+  const perms = async (who) =>
+    ((await who.client.rpc('my_permissions')).data ?? []).map((p) => p.permission);
+  const amStatus = async (who) => (await who.client.rpc('my_active_member_status')).data;
+  const amRows = async (who) =>
+    (
+      await who.client
+        .from('active_member_memberships')
+        .select('*')
+        .eq('user_id', who.user.id)
+        .order('created_at', { ascending: false })
+    ).data ?? [];
+  const amRow = async (who, subId) => (await amRows(who)).find((m) => m.provider_ref === subId);
+  const memberReturn = 'getactive-dev://active-member';
+  const memberSessions = async (who) =>
+    mine(await stripe('GET', '/checkout/sessions', { limit: 10 }), who);
+
+  r = await billing(mo, { action: 'quote', plan: 'active_member' });
+  check(
+    r.status === 200 &&
+      r.body.amount === 499 &&
+      r.body.interval === 'month' &&
+      r.body.test_mode === true,
+    'The Active Member price comes from Stripe ($4.99 / month, test mode)',
+    JSON.stringify(r.body),
+  );
+  r = await billing(mo, { action: 'quote', plan: 'premium' });
+  check(r.status === 400, 'Unknown plans are refused');
+  r = await billing(mo, { action: 'checkout', plan: 'active_member', return_url: memberReturn });
+  check(
+    r.status === 400 && /approved first/.test(r.body.error),
+    'A student can’t check out for Active Member before approval',
+    r.body.error,
+  );
+  r = await billing(nia, { action: 'checkout', plan: 'active_member', return_url: memberReturn });
+  check(
+    r.status === 400 && /approved first/.test(r.body.error),
+    'Another unapproved student can’t check out either',
+  );
+
+  // Apply and approve through the Phase 6 flow.
+  for (const [who, org] of [
+    [mo, 'E2E Step Team'],
+    [nia, 'E2E Chess Club'],
+  ]) {
+    const { error } = await who.client.from('active_member_applications').insert({
+      applicant_id: who.user.id,
+      university_id: csuId,
+      organization_name: org,
+      organization_category: 'Student club',
+      applicant_role_title: 'President',
+      description: 'End-to-end test application, deleted after the run.',
+    });
+    check(
+      !error,
+      who === mo ? 'Mo applies for Active Member' : 'Nia applies for Active Member',
+      error?.message,
+    );
+  }
+  const queue = (await dean.client.rpc('list_pending_active_member_applications')).data ?? [];
+  for (const who of [mo, nia]) {
+    const app = queue.find((a) => a.applicant_id === who.user.id);
+    const { error } = await dean.client.rpc('review_active_member_application', {
+      p_application_id: app?.application_id,
+      p_approve: true,
+      p_notes: 'E2E',
+    });
+    check(
+      !error && Boolean(app),
+      (who === mo ? 'Mo' : 'Nia') + ' is approved by the University Admin',
+      error?.message,
+    );
+  }
+  check(
+    (await accountType(mo)) === 'active_member',
+    'Approval makes Mo an Active Member account (Phase 6, unchanged)',
+  );
+  let p = await perms(mo);
+  check(
+    !p.includes('posts.create') &&
+      !p.includes('events.create') &&
+      !p.includes('organizations.manage_own'),
+    'Approved but unpaid: no Active Member creator permissions (backend)',
+    p.join(','),
+  );
+  let st = await amStatus(mo);
+  check(
+    st?.approved === true && st?.active === false,
+    'Status for the app: approved, not active (subscribe to activate)',
+  );
+  const post = await mo.client
+    .from('posts')
+    .insert({ university_id: csuId, author_id: mo.user.id, body: 'E2E unpaid post' })
+    .select();
+  check(Boolean(post.error), 'Approved but unpaid: posting is refused by RLS', post.error?.code);
+  r = await billing(al, { action: 'checkout', plan: 'active_member' });
+  check(
+    r.status === 400 && /only for students/.test(r.body.error),
+    'Alumni can’t buy Active Member',
+    r.body.error,
+  );
+  r = await billing(mo, { action: 'checkout', return_url: 'getactive-dev://alumni/active-alum' });
+  check(
+    r.status === 400 && /only for alumni/.test(r.body.error),
+    'Approved students still can’t buy Active Alum',
+    r.body.error,
+  );
+
+  // Checkout for Active Member.
+  r = await billing(mo, { action: 'checkout', plan: 'active_member', return_url: memberReturn });
+  check(
+    r.status === 200 && /^https:\/\/checkout\.stripe\.com\//.test(r.body.url ?? ''),
+    'Approved Mo gets a Stripe Checkout link for Active Member',
+    r.body.error,
+  );
+  const moSession = (await memberSessions(mo))[0];
+  check(
+    moSession &&
+      moSession.mode === 'subscription' &&
+      moSession.metadata?.ga_plan === 'active_member',
+    'The Checkout Session is an Active Member subscription for Mo',
+  );
+  const moCustomer = moSession?.customer;
+  if (moCustomer) customers.add(moCustomer);
+  const items = moSession
+    ? (await stripe('GET', '/checkout/sessions/' + moSession.id + '/line_items')).data
+    : [];
+  check(
+    items[0]?.price?.unit_amount === 499 && items[0]?.price?.lookup_key === 'active_member_monthly',
+    'Checkout charges the $4.99 Active Member price',
+    JSON.stringify(items[0]?.price?.unit_amount),
+  );
+  check(
+    moSession?.success_url?.includes('to=getactive-dev%3A%2F%2Factive-member'),
+    'Checkout returns to the Active Member screen',
+  );
+  const moBounce = await fetch(moSession.success_url, { redirect: 'manual' });
+  check(
+    moBounce.status === 302 &&
+      moBounce.headers.get('location') === 'getactive-dev://active-member?billing=checkout-success',
+    'The bounce page sends the browser back to the Active Member screen',
+    moBounce.headers.get('location') ?? String(moBounce.status),
+  );
+  for (const s of await memberSessions(mo))
+    if (s.status === 'open') await stripe('POST', '/checkout/sessions/' + s.id + '/expire');
+
+  // Pay with the test card, the way Checkout would create the subscription.
+  const moPm = await stripe('POST', '/payment_methods/pm_card_visa/attach', {
+    customer: moCustomer,
+  });
+  await stripe('POST', '/customers/' + moCustomer, {
+    invoice_settings: { default_payment_method: moPm.id },
+  });
+  const memberPrice = (
+    await stripe('GET', '/prices', { lookup_keys: ['active_member_monthly'], limit: 1 })
+  ).data[0];
+  const moSub = await stripe('POST', '/subscriptions', {
+    customer: moCustomer,
+    items: [{ price: memberPrice.id }],
+    metadata: { ga_plan: 'active_member', user_id: mo.user.id },
+  });
+  check(
+    moSub.status === 'active' && moSub.items.data[0].price.unit_amount === 499,
+    'Stripe charged $4.99 and the subscription is active',
+  );
+  w = await until('mo active', async () => (await amRow(mo, moSub.id))?.status === 'active');
+  check(
+    w.ok,
+    'Stripe’s signed webhook made the DEV Active Member subscription active',
+    w.ms + ' ms',
+  );
+  p = await perms(mo);
+  check(
+    p.includes('posts.create') &&
+      p.includes('events.create') &&
+      p.includes('organizations.manage_own'),
+    'Approved and paid: Active Member creator permissions are on',
+    p.join(','),
+  );
+  st = await amStatus(mo);
+  check(st?.active === true, 'Status for the app: active');
+  let mrow = await amRow(mo, moSub.id);
+  const moPeriodEnd = moSub.items.data[0].current_period_end * 1000;
+  check(
+    mrow &&
+      new Date(mrow.current_period_end).getTime() === moPeriodEnd &&
+      new Date(mrow.ends_at).getTime() === moPeriodEnd + 3 * 86400_000,
+    'Period end recorded; access runs to period end + 3-day renewal grace',
+  );
+  check(
+    await notified(mo, 'Your Active Member subscription is on'),
+    'Mo was told the subscription is on',
+  );
+  check(
+    (await amRows(al)).length === 0 && (await memberships(mo)).length === 0,
+    'Plans stay separate: no Active Alum rows for Mo',
+  );
+  const post2 = await mo.client
+    .from('posts')
+    .insert({ university_id: csuId, author_id: mo.user.id, body: 'E2E paid post' })
+    .select();
+  check(
+    !post2.error && post2.data?.length === 1,
+    'Approved and paid: posting works',
+    post2.error?.message,
+  );
+  r = await billing(mo, { action: 'checkout', plan: 'active_member' });
+  check(
+    r.status === 400 && /already/.test(r.body.error),
+    'An active member can’t buy a second subscription',
+    r.body.error,
+  );
+  r = await billing(mo, { action: 'portal', plan: 'active_member', return_url: memberReturn });
+  check(
+    r.status === 200 && /^https:\/\/billing\.stripe\.com\//.test(r.body.url ?? ''),
+    'Manage subscription opens the Stripe Customer Portal',
+    r.body.error,
+  );
+  const mw = await mo.client
+    .from('active_member_memberships')
+    .update({ status: 'active', ends_at: null })
+    .eq('user_id', mo.user.id)
+    .select();
+  check(
+    Boolean(mw.error) || (mw.data ?? []).length === 0,
+    'Members can’t change their own subscription (RLS)',
+  );
+  const md = await mo.client.rpc('delete_my_account');
+  check(
+    md.error && /Cancel your Active Member subscription/.test(md.error.message),
+    'Account deletion asks to cancel a renewing subscription first',
+  );
+
+  // Cancel at period end and resume.
+  await stripe('POST', '/subscriptions/' + moSub.id, { cancel_at_period_end: true });
+  w = await until(
+    'mo canceling',
+    async () => (await amRow(mo, moSub.id))?.cancel_at_period_end === true,
+  );
+  mrow = await amRow(mo, moSub.id);
+  check(
+    w.ok && mrow.status === 'active' && new Date(mrow.ends_at).getTime() === moPeriodEnd,
+    'Canceled at period end: creator tools stay on until the period end',
+    w.ms + ' ms',
+  );
+  check((await perms(mo)).includes('posts.create'), 'Still a creator while canceling');
+  check(
+    await notified(mo, "Your Active Member subscription won't renew"),
+    'Mo was told it won’t renew',
+  );
+  await stripe('POST', '/subscriptions/' + moSub.id, { cancel_at_period_end: false });
+  w = await until(
+    'mo resumed',
+    async () => (await amRow(mo, moSub.id))?.cancel_at_period_end === false,
+  );
+  check(w.ok, 'Renewal turned back on', w.ms + ' ms');
+
+  // Cancel now.
+  await stripe('DELETE', '/subscriptions/' + moSub.id);
+  w = await until('mo canceled', async () => (await amRow(mo, moSub.id))?.status === 'canceled');
+  check(
+    w.ok,
+    'Subscription deleted at Stripe: Active Member subscription canceled on DEV',
+    w.ms + ' ms',
+  );
+  w = await until('mo unpaid', async () => !(await perms(mo)).includes('posts.create'));
+  check(w.ok, 'Creator permissions turn off when the subscription ends');
+  check(
+    (await accountType(mo)) === 'active_member',
+    'The approval stays after the subscription ends',
+  );
+  check(
+    await notified(mo, 'Your Active Member subscription ended'),
+    'Mo was told the subscription ended',
+  );
+
+  // Payment failure and recovery (Nia).
+  r = await billing(nia, { action: 'checkout', plan: 'active_member', return_url: memberReturn });
+  check(r.status === 200, 'Approved Nia gets a checkout link', r.body.error);
+  const niaSession = (await memberSessions(nia))[0];
+  const niaCustomer = niaSession.customer;
+  customers.add(niaCustomer);
+  await stripe('POST', '/checkout/sessions/' + niaSession.id + '/expire');
+  const niaPm = await stripe('POST', '/payment_methods/pm_card_visa/attach', {
+    customer: niaCustomer,
+  });
+  await stripe('POST', '/customers/' + niaCustomer, {
+    invoice_settings: { default_payment_method: niaPm.id },
+  });
+  const niaSub = await stripe('POST', '/subscriptions', {
+    customer: niaCustomer,
+    items: [{ price: memberPrice.id }],
+    metadata: { ga_plan: 'active_member', user_id: nia.user.id },
+  });
+  w = await until('nia active', async () => (await perms(nia)).includes('posts.create'));
+  check(w.ok, 'Nia paid and her creator tools are on', w.ms + ' ms');
+  const niaFail = await stripe('POST', '/payment_methods/pm_card_chargeCustomerFail/attach', {
+    customer: niaCustomer,
+  });
+  await stripe('POST', '/customers/' + niaCustomer, {
+    invoice_settings: { default_payment_method: niaFail.id },
+  });
+  const niaRenewed = await stripe('POST', '/subscriptions/' + niaSub.id, {
+    billing_cycle_anchor: 'now',
+    proration_behavior: 'none',
+    default_payment_method: niaFail.id,
+  });
+  check(
+    niaRenewed.status === 'past_due',
+    'Nia’s renewal charge was declined at Stripe',
+    niaRenewed.status,
+  );
+  w = await until('nia past_due', async () => (await amRow(nia, niaSub.id))?.status === 'past_due');
+  check(
+    w.ok,
+    'invoice.payment_failed made the DEV Active Member subscription past due',
+    w.ms + ' ms',
+  );
+  check(!(await perms(nia)).includes('posts.create'), 'Past due pauses the creator tools');
+  check(
+    await notified(nia, "Your Active Member payment didn't go through"),
+    'Nia was told to update her payment method',
+  );
+  r = await billing(nia, { action: 'checkout', plan: 'active_member' });
+  check(
+    r.status === 400 && /payment method/.test(r.body.error),
+    'Past-due members are sent to fix payment, not to buy again',
+    r.body.error,
+  );
+  r = await billing(nia, { action: 'portal', plan: 'active_member', return_url: memberReturn });
+  check(
+    r.status === 200 && /billing\.stripe\.com/.test(r.body.url ?? ''),
+    'Past-due members can open Manage subscription',
+  );
+  const niaGood = await stripe('POST', '/payment_methods/pm_card_visa/attach', {
+    customer: niaCustomer,
+  });
+  await stripe('POST', '/subscriptions/' + niaSub.id, { default_payment_method: niaGood.id });
+  await stripe('POST', '/invoices/' + niaRenewed.latest_invoice + '/pay', {
+    payment_method: niaGood.id,
+  });
+  w = await until(
+    'nia recovered',
+    async () =>
+      (await amRow(nia, niaSub.id))?.status === 'active' &&
+      (await perms(nia)).includes('posts.create'),
+  );
+  check(w.ok, 'Paying the open invoice turns the creator tools back on', w.ms + ' ms');
 } finally {
   // --- Stripe cleanup: cancel test subscriptions, delete test customers ---
   for (const c of customers) {

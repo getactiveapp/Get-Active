@@ -10,6 +10,7 @@ import {
   quoteFromPrice,
   returnPageUrl,
   safeAppReturn,
+  DEFAULT_ACTIVE_MEMBER_RETURN,
 } from '../../supabase/functions/active-alum-billing/lib/billing.ts';
 
 const FN = 'https://vewkyqyamwawyxflxiln.supabase.co/functions/v1/active-alum-billing';
@@ -42,6 +43,30 @@ describe('return links', () => {
     );
     expect(appRedirectFor(FN + '?return=elsewhere')).toBeNull();
     expect(appRedirectFor(FN)).toBeNull();
+  });
+});
+
+describe('Active Member return links', () => {
+  it('allows the Active Member screen and falls back to it for that plan', () => {
+    expect(safeAppReturn('getactive-dev://active-member')).toBe('getactive-dev://active-member');
+    expect(safeAppReturn('getactive:///active-member')).toBe('getactive:///active-member');
+    expect(safeAppReturn(undefined, DEFAULT_ACTIVE_MEMBER_RETURN)).toBe(
+      'getactive://active-member',
+    );
+    expect(safeAppReturn('https://evil.example/active-member', DEFAULT_ACTIVE_MEMBER_RETURN)).toBe(
+      'getactive://active-member',
+    );
+    expect(safeAppReturn('getactive://active-member/../x')).toBe('getactive://alumni/active-alum');
+  });
+
+  it('bounces back to the Active Member screen', () => {
+    const page = returnPageUrl(
+      FN,
+      'checkout-success',
+      'getactive-dev://active-member',
+      DEFAULT_ACTIVE_MEMBER_RETURN,
+    );
+    expect(appRedirectFor(page)).toBe('getactive-dev://active-member?billing=checkout-success');
   });
 });
 

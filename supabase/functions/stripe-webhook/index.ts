@@ -1,4 +1,4 @@
-// Stripe webhook for paid Active Alum (spec §52 "Signed/idempotent webhooks", §53). Deployed with
+// Stripe webhook for paid Active Alum and Active Member subscriptions (spec §52 "Signed/idempotent webhooks", §53). Deployed with
 // verify_jwt = false: Stripe can't send a Supabase JWT, so every request must instead carry a valid
 // Stripe-Signature for the raw body. Invalid signatures get 400 and change nothing.
 //

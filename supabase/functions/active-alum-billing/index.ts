@@ -4,6 +4,9 @@
 // POST { action: 'quote' }                      -> the current Active Alum price
 // POST { action: 'checkout', return_url }      -> { url } of a Stripe Checkout Session (subscription)
 // POST { action: 'portal', return_url }        -> { url } of a Stripe Customer Portal session
+// Every POST takes an optional plan: 'active_alum' (default) or 'active_member' (approved students,
+// $4.99 / month). Who may buy which plan is decided in the database
+// (public.billing_prepare_session(user, kind, plan)).
 // GET  ?return=checkout-success|checkout-canceled|portal&to=<app link>
 //                                               -> 302 back into the app (Stripe needs https URLs)
 //
@@ -19,6 +22,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import {
   appRedirectFor,
+  DEFAULT_ACTIVE_MEMBER_RETURN,
   OPEN_SUBSCRIPTION,
   quoteFromPrice,
   returnPageUrl,
@@ -27,7 +31,11 @@ import {
 } from './lib/billing.ts';
 import {
   ACTIVE_ALUM_PLAN,
+  ACTIVE_MEMBER_PLAN,
+  DEFAULT_ACTIVE_MEMBER_PRICE_LOOKUP_KEY,
   DEFAULT_PRICE_LOOKUP_KEY,
+  isBillingPlan,
+  type BillingPlan,
   StripeError,
   stripeClient,
   usableKey,
@@ -49,7 +57,7 @@ const anonKey = () => env('SUPABASE_ANON_KEY') ?? env('SUPABASE_PUBLISHABLE_KEY'
 const MEMBER_CODES = new Set(['P0002', '42501', '23505', '54000', '22023']);
 const UNAVAILABLE = 'Active Alum checkout isn’t available right now. Try again soon.';
 
-let priceCache: { at: number; price: StripePrice | undefined } | null = null;
+const priceCache = new Map<BillingPlan, { at: number; price: StripePrice | undefined }>();
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -103,18 +111,28 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const functionUrl = url.replace(/\/$/, '') + '/functions/v1/active-alum-billing';
-  const appReturn = safeAppReturn(body.return_url);
+  // No plan = Active Alum, so older app builds keep working.
+  if (body.plan !== undefined && !isBillingPlan(body.plan))
+    return json(400, { error: 'Unknown plan.' });
+  const plan: BillingPlan = isBillingPlan(body.plan) ? body.plan : ACTIVE_ALUM_PLAN;
+  const fallbackReturn = plan === ACTIVE_MEMBER_PLAN ? DEFAULT_ACTIVE_MEMBER_RETURN : undefined;
+  const appReturn = safeAppReturn(body.return_url, fallbackReturn);
+  const lookupKey =
+    plan === ACTIVE_MEMBER_PLAN
+      ? (env('STRIPE_ACTIVE_MEMBER_LOOKUP_KEY') ?? DEFAULT_ACTIVE_MEMBER_PRICE_LOOKUP_KEY)
+      : (env('STRIPE_ACTIVE_ALUM_LOOKUP_KEY') ?? DEFAULT_PRICE_LOOKUP_KEY);
 
   const loadQuote = async (): Promise<PriceQuote | null> => {
-    if (!priceCache || Date.now() - priceCache.at > 5 * 60_000) {
+    const cached = priceCache.get(plan);
+    if (!cached || Date.now() - cached.at > 5 * 60_000) {
       const list = await stripe.get<{ data: StripePrice[] }>('/prices', {
-        lookup_keys: [env('STRIPE_ACTIVE_ALUM_LOOKUP_KEY') ?? DEFAULT_PRICE_LOOKUP_KEY],
+        lookup_keys: [lookupKey],
         active: true,
         limit: 1,
       });
-      priceCache = { at: Date.now(), price: list.data[0] };
+      priceCache.set(plan, { at: Date.now(), price: list.data[0] });
     }
-    return quoteFromPrice(priceCache.price, mode === 'test');
+    return quoteFromPrice(priceCache.get(plan)?.price, mode === 'test');
   };
 
   try {
@@ -128,6 +146,7 @@ Deno.serve(async (req) => {
     const { data: prep, error: prepError } = await service.rpc('billing_prepare_session', {
       p_user_id: userId,
       p_kind: action,
+      p_plan: plan,
     });
     if (prepError) {
       if (prepError.code && MEMBER_CODES.has(prepError.code))
@@ -145,7 +164,7 @@ Deno.serve(async (req) => {
     if (action === 'portal') {
       const portal = await stripe.post<{ url: string }>('/billing_portal/sessions', {
         customer: member.customer_id,
-        return_url: returnPageUrl(functionUrl, 'portal', appReturn),
+        return_url: returnPageUrl(functionUrl, 'portal', appReturn, fallbackReturn),
         configuration: env('STRIPE_PORTAL_CONFIGURATION') || undefined,
       });
       return json(200, { url: portal.url });
@@ -176,20 +195,19 @@ Deno.serve(async (req) => {
     const subs = await stripe.get<{
       data: { status: string; metadata?: Record<string, string> }[];
     }>('/subscriptions', { customer: customerId, status: 'all', limit: 20 });
-    if (
-      subs.data.some(
-        (s) => OPEN_SUBSCRIPTION.has(s.status) && s.metadata?.ga_plan === ACTIVE_ALUM_PLAN,
-      )
-    ) {
+    if (subs.data.some((s) => OPEN_SUBSCRIPTION.has(s.status) && s.metadata?.ga_plan === plan)) {
       return json(400, {
-        error: 'You already have an Active Alum membership. Use Manage membership.',
+        error:
+          plan === ACTIVE_MEMBER_PLAN
+            ? 'You already have an Active Member subscription. Use Manage subscription.'
+            : 'You already have an Active Alum membership. Use Manage membership.',
       });
     }
 
     const quote = await loadQuote();
     if (!quote) return json(503, { error: UNAVAILABLE });
     const metadata = {
-      ga_plan: ACTIVE_ALUM_PLAN,
+      ga_plan: plan,
       user_id: userId,
       university_id: member.university_id,
     };
@@ -200,8 +218,8 @@ Deno.serve(async (req) => {
       line_items: [{ price: quote.price_id, quantity: 1 }],
       subscription_data: { metadata },
       metadata,
-      success_url: returnPageUrl(functionUrl, 'checkout-success', appReturn),
-      cancel_url: returnPageUrl(functionUrl, 'checkout-canceled', appReturn),
+      success_url: returnPageUrl(functionUrl, 'checkout-success', appReturn, fallbackReturn),
+      cancel_url: returnPageUrl(functionUrl, 'checkout-canceled', appReturn, fallbackReturn),
       expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
       billing_address_collection: 'auto',
     });

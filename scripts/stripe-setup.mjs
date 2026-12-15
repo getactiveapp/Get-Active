@@ -1,11 +1,13 @@
-// One-time Stripe + Supabase setup for paid Active Alum (safe to re-run: it reuses what exists).
+// One-time Stripe + Supabase setup for paid memberships (safe to re-run: it reuses what exists).
 //   STRIPE_SECRET_KEY=sk_test_... SUPABASE_ACCESS_TOKEN=... node scripts/stripe-setup.mjs [project-ref]
-// Creates (or finds) the Active Alum product, the monthly price (lookup key active_alum_monthly),
+// Creates (or finds) the Active Alum product and monthly price (lookup key active_alum_monthly,
+// $7.99) and the Active Member product and monthly price (lookup key active_member_monthly, $4.99),
 // a Customer Portal configuration and the webhook endpoint for the project's stripe-webhook
 // function, then stores STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET and STRIPE_PORTAL_CONFIGURATION
 // as Supabase function secrets. Secrets are never printed. Test keys only unless
-// STRIPE_ALLOW_LIVE=true. The price is a placeholder until Jalen picks one: change it by creating
-// a new price and moving the lookup key to it (see docs/ACTIVE-ALUM-STRIPE.md).
+// STRIPE_ALLOW_LIVE=true. Prices set by Jalen on 2026-12-14 (t63u). If the price with a lookup key
+// has a different amount, a new price is created and the lookup key moves to it
+// (transfer_lookup_key); the old price is archived. Existing subscribers keep their old price.
 const key = process.env.STRIPE_SECRET_KEY ?? '';
 const token = process.env.SUPABASE_ACCESS_TOKEN ?? '';
 const ref = process.argv[2] ?? 'vewkyqyamwawyxflxiln';
@@ -17,8 +19,26 @@ if (ref === 'lqtbkuqvoiiljmnoixei' && !live)
   throw new Error('PROD gets live keys at launch, not test keys');
 
 const VERSION = '2025-03-31.basil';
-const LOOKUP = 'active_alum_monthly';
-const PLACEHOLDER_CENTS = Number(process.env.ACTIVE_ALUM_PRICE_CENTS ?? 499);
+const PLANS = [
+  {
+    plan: 'active_alum',
+    name: 'Active Alum',
+    description:
+      'Get Active enhanced alumni membership: post, host events, and see attendance and analytics for your events.',
+    lookup: 'active_alum_monthly',
+    cents: Number(process.env.ACTIVE_ALUM_PRICE_CENTS ?? 799),
+    nickname: 'Active Alum monthly ($7.99, set by Jalen 2026-12-14)',
+  },
+  {
+    plan: 'active_member',
+    name: 'Active Member',
+    description:
+      'Get Active enhanced creator membership for approved students: post, host events, manage your organization, and see attendance and analytics for your events.',
+    lookup: 'active_member_monthly',
+    cents: Number(process.env.ACTIVE_MEMBER_PRICE_CENTS ?? 499),
+    nickname: 'Active Member monthly ($4.99, set by Jalen 2026-12-14)',
+  },
+];
 const EVENTS = [
   'checkout.session.completed',
   'customer.subscription.created',
@@ -62,41 +82,69 @@ async function stripe(method, path, params = {}) {
   return body;
 }
 
-// Product
-const products = await stripe('GET', '/products/search', {
-  query: "metadata['ga_plan']:'active_alum'",
-});
-const product =
-  products.data[0] ??
-  (await stripe('POST', '/products', {
-    name: 'Active Alum',
-    description:
-      'Get Active enhanced alumni membership: post, host events, and see attendance and analytics for your events.',
-    metadata: { ga_plan: 'active_alum' },
-  }));
-console.log('product', product.id, products.data[0] ? '(existing)' : '(created)');
+// Products and prices (one per plan)
+for (const p of PLANS) {
+  const products = await stripe('GET', '/products/search', {
+    query: "metadata['ga_plan']:'" + p.plan + "'",
+  });
+  const product =
+    products.data[0] ??
+    (await stripe('POST', '/products', {
+      name: p.name,
+      description: p.description,
+      metadata: { ga_plan: p.plan },
+    }));
+  console.log(p.plan, 'product', product.id, products.data[0] ? '(existing)' : '(created)');
 
-// Price
-const prices = await stripe('GET', '/prices', { lookup_keys: [LOOKUP], active: true, limit: 1 });
-const price =
-  prices.data[0] ??
-  (await stripe('POST', '/prices', {
-    product: product.id,
-    currency: 'usd',
-    unit_amount: PLACEHOLDER_CENTS,
-    recurring: { interval: 'month' },
-    lookup_key: LOOKUP,
-    nickname: 'Active Alum monthly (PLACEHOLDER price, not set by Jalen yet)',
-    metadata: { ga_plan: 'active_alum', placeholder: 'true' },
-  }));
-console.log(
-  'price',
-  price.id,
-  price.unit_amount,
-  price.currency,
-  price.recurring?.interval,
-  prices.data[0] ? '(existing)' : '(created)',
-);
+  const prices = await stripe('GET', '/prices', {
+    lookup_keys: [p.lookup],
+    active: true,
+    limit: 1,
+  });
+  let price = prices.data[0];
+  let note = '(existing)';
+  if (!price) {
+    price = await stripe('POST', '/prices', {
+      product: product.id,
+      currency: 'usd',
+      unit_amount: p.cents,
+      recurring: { interval: 'month' },
+      lookup_key: p.lookup,
+      nickname: p.nickname,
+      metadata: { ga_plan: p.plan },
+    });
+    note = '(created)';
+  } else if (
+    price.unit_amount !== p.cents ||
+    price.currency !== 'usd' ||
+    price.recurring?.interval !== 'month' ||
+    price.product !== product.id
+  ) {
+    const old = price;
+    price = await stripe('POST', '/prices', {
+      product: product.id,
+      currency: 'usd',
+      unit_amount: p.cents,
+      recurring: { interval: 'month' },
+      lookup_key: p.lookup,
+      transfer_lookup_key: true,
+      nickname: p.nickname,
+      metadata: { ga_plan: p.plan },
+    });
+    await stripe('POST', '/prices/' + old.id, { active: false });
+    note = '(changed from ' + old.id + ' ' + old.unit_amount + ', which was archived)';
+  }
+  console.log(
+    p.plan,
+    'price',
+    price.id,
+    price.unit_amount,
+    price.currency,
+    price.recurring?.interval,
+    price.lookup_key,
+    note,
+  );
+}
 
 // Customer Portal
 const configs = await stripe('GET', '/billing_portal/configurations', { active: true, limit: 20 });
@@ -132,7 +180,7 @@ if (!hook) {
     url,
     enabled_events: EVENTS,
     api_version: VERSION,
-    description: 'Get Active ' + ref + ': Active Alum memberships',
+    description: 'Get Active ' + ref + ': Active Alum and Active Member memberships',
     metadata: { ga_plan: 'active_alum' },
   });
   webhookSecret = hook.secret;

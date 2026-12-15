@@ -1,6 +1,7 @@
 -- Setup / teardown for scripts/e2e-dev-stripe.mjs on DEV ONLY (Supabase MCP or SQL editor).
 -- e2e00000-...-b* accounts: Al and Bea (verified alumni, they buy), Pat (pending alumni),
--- Sam (student), Dean (staff + University Admin).
+-- Sam (student), Dean (staff + University Admin), Mo and Nia (students who apply for Active
+-- Member, get approved and subscribe).
 --
 -- == setup ==
 do $$
@@ -17,7 +18,11 @@ begin
     ('e2e00000-0000-4000-8000-0000000000b4'::uuid, 'e2e-stripe-sam.csu@centralstate.edu',
      jsonb_build_object('account_type','student','display_name','E2E Sam Student','university_id',csu)),
     ('e2e00000-0000-4000-8000-0000000000b5'::uuid, 'e2e-stripe-dean@centralstate.edu',
-     jsonb_build_object('account_type','staff','display_name','E2E Dean','job_title','Dean','university_id',csu))
+     jsonb_build_object('account_type','staff','display_name','E2E Dean','job_title','Dean','university_id',csu)),
+    ('e2e00000-0000-4000-8000-0000000000b6'::uuid, 'e2e-stripe-mo.csu@centralstate.edu',
+     jsonb_build_object('account_type','student','display_name','E2E Mo Student','university_id',csu)),
+    ('e2e00000-0000-4000-8000-0000000000b7'::uuid, 'e2e-stripe-nia.csu@centralstate.edu',
+     jsonb_build_object('account_type','student','display_name','E2E Nia Student','university_id',csu))
   ) v(id, email, meta) loop
     insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
       raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -31,7 +36,8 @@ begin
   end loop;
   update public.profiles set verification_status = 'verified', verified_at = now()
   where id in ('e2e00000-0000-4000-8000-0000000000b1', 'e2e00000-0000-4000-8000-0000000000b2',
-               'e2e00000-0000-4000-8000-0000000000b4', 'e2e00000-0000-4000-8000-0000000000b5');
+               'e2e00000-0000-4000-8000-0000000000b4', 'e2e00000-0000-4000-8000-0000000000b5',
+               'e2e00000-0000-4000-8000-0000000000b6', 'e2e00000-0000-4000-8000-0000000000b7');
   insert into public.university_admins (university_id, user_id)
   values (csu, 'e2e00000-0000-4000-8000-0000000000b5');
 end $$;

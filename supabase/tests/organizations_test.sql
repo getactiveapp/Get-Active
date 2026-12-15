@@ -78,6 +78,8 @@ select test_helpers.sign_up('80000000-0000-0000-0000-000000000007', 'ty8.csu@cen
 select test_helpers.sign_up('80000000-0000-0000-0000-000000000008', 'sam8@centralstate.edu',
   '{"account_type":"staff","display_name":"Sam Staff","job_title":"Dining"}', true);
 update public.profiles set account_type = 'active_member' where id = '80000000-0000-0000-0000-000000000007';
+insert into public.active_member_memberships (user_id, university_id, provider_ref)
+select id, university_id, 'sub_testpaid_' || replace(id::text, '-', '') from public.profiles where id = '80000000-0000-0000-0000-000000000007'; -- 5400: paid
 update public.profiles set verification_status = 'verified', verified_at = now()
 where id::text like '80000000-0000-0000-0000-00000000000%';
 update public.profiles set username = 'ty_officer' where id = '80000000-0000-0000-0000-000000000007';
@@ -98,6 +100,8 @@ select test_helpers.act_as('80000000-0000-0000-0000-000000000003');
 select public.review_active_member_application(
   (select id from public.active_member_applications where applicant_id = '80000000-0000-0000-0000-000000000005'), true);
 select test_helpers.reset_actor();
+insert into public.active_member_memberships (user_id, university_id, provider_ref)
+select id, university_id, 'sub_testpaid_org005' from public.profiles where id = '80000000-0000-0000-0000-000000000005'; -- 5400: paid
 select set_config('test.org', (select id::text from public.organizations where owner_id = '80000000-0000-0000-0000-000000000005'), false);
 select test_helpers.expect(
   (select name = 'Marauder Step Team' and category = 'sports_recreation' and kind = 'member'
