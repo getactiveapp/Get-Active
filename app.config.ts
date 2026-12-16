@@ -26,11 +26,42 @@ function resolveVariant(value: string | undefined): AppVariant {
 const variant = resolveVariant(process.env.APP_VARIANT);
 
 /**
+ * Environment separation (spec §48). Supabase project refs are public identifiers, not secrets;
+ * the URL and anon key themselves come from EAS environment variables (production / preview /
+ * development environments in eas.json), never from this file. A build that points at the wrong
+ * project fails here instead of shipping.
+ */
+const PROD_SUPABASE_REF = 'lqtbkuqvoiiljmnoixei';
+const DEV_SUPABASE_REF = 'vewkyqyamwawyxflxiln';
+
+function assertSupabaseTarget(v: AppVariant, url: string | undefined): void {
+  if (!url) return; // unconfigured builds show the in-app "Backend not configured" notice
+  const isProd = url.includes(PROD_SUPABASE_REF);
+  if (v === 'production' && !isProd) {
+    throw new Error(
+      'Production builds must use the PRODUCTION Supabase project (EAS env "production").',
+    );
+  }
+  if (v !== 'production' && isProd) {
+    throw new Error(
+      v +
+        ' builds must not use the PRODUCTION Supabase project (expected ' +
+        DEV_SUPABASE_REF +
+        ').',
+    );
+  }
+}
+assertSupabaseTarget(variant, process.env.EXPO_PUBLIC_SUPABASE_URL);
+
+/**
  * iOS keeps the bundle identifier already registered by the original Swift app
  * (legacy-ios/Get Active.xcodeproj) so the App Store record can be reused.
  * Android package names cannot contain hyphens, so Android uses com.getactive.app.
  */
+// TODO(Jalen): CONFIRM before the first store build. Must match the App ID in the Apple
+// Developer account (and the Play Console package below). Store IDs can't change after release.
 const IOS_BUNDLE_ID = 'Active.Get.Get-Active';
+// TODO(Jalen): CONFIRM the Play Console package name (permanent once published).
 const ANDROID_PACKAGE = 'com.getactive.app';
 
 const suffix: Record<AppVariant, { name: string; id: string; scheme: string }> = {

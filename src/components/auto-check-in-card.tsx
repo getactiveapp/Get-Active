@@ -133,11 +133,11 @@ export function AutoCheckInCard() {
         ) : (
           <>
             <Text color="textMuted">
-              If you allow “Always” location, Get Active can check you in when you arrive at an
-              event you’re going to, without opening the app. It only watches the venues of events
-              you’re going to, checks once when you get there, and never saves where you are, only
-              how far you were from the venue. Skip it and you can still tap I’m Here. You can turn
-              it off any time.
+              If you turn this on, Get Active collects your location data to check you in
+              automatically when you arrive at an event you’re going to, even when the app is closed
+              or not in use. It only watches the venues of events you’re going to, checks once when
+              you get there, and never saves where you are, only how far you were from the venue.
+              Skip it and you can still tap I’m Here. You can turn it off any time.
             </Text>
             <Button
               label="Turn on automatic check-in"
