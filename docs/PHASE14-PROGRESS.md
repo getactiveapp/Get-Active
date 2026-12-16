@@ -66,3 +66,22 @@ iOS JS export builds (4.7 MB Hermes). Config was reviewed: plist permission stri
 - Leaked-password protection is off in Supabase Auth (an advisor warning; dashboard setting).
 - 88 SECURITY DEFINER RPCs are executable by signed-in users by design (each checks permissions inside). A full per-function review is listed as follow-up.
 - Leftovers on DEV from the e2e Phase 9 run, waiting for approval to delete: 9 Yard audit rows, 5 orphaned test photos in yard-photos (which need the Storage API), and the CSU Yard boundary, still at 2000 m instead of 1500 m.
+
+## PROD rollout (approved by Jalen, Dec 16, 2026, 11:30 AM ET, t75u: "Yes i approve,as long as the app runs smoothly")
+
+| File                                   | DEV version    | PROD version   |
+| -------------------------------------- | -------------- | -------------- |
+| 20261207005900_query_performance.sql   | 20261216060319 | 20261216163200 |
+| 20261207006000_privilege_hardening.sql | 20261216060322 | 20261216163204 |
+
+Both were applied with the exact file contents; the md5 of the stored statements matches the files (c73a934b…, be96075f…). The migration history was not edited.
+
+PROD smoke test (rolled-back transactions with a temporary verified admin; PROD has 0 users and 0 content rows, and still had 0 afterwards):
+
+- All key RPCs ran without errors: search_campus, campus_feed (for_you and latest), yard_browse, search_events, recommended_events, my_permissions (31), dashboard_overview, university_analytics, hype_man_viewer. Server time was 20–61 ms each on the empty database.
+- Anon can SELECT only universities and university_email_rules, and can call check_signup_email. interests, notification_preferences, notifications and profile_interests deny anon. No TRUNCATE, TRIGGER or REFERENCES grants remain for anon or authenticated.
+- EXPLAIN: the events list uses events_published_start_idx and notifications uses notifications_user_created_idx. Small tables use sequential scans, which the planner prefers. This migration adds no new indexes; it rewrites policies. 0 SELECT policies still call has_permission or is_blocked_between per row.
+- All 8 cron jobs are active, with 0 failures in the last 24 h.
+- hype-man v3 is ACTIVE: OPTIONS returns 200, and a call without auth or with a forged token returns 401.
+
+PROD advisors: before, security had authenticated_security_definer_function_executable 88 and performance had unused_index 147. After, security still has 88 and performance has unused_index 128 (19 indexes were used by the smoke queries). Nothing else is flagged.
