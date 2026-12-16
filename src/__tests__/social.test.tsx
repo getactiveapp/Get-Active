@@ -253,6 +253,52 @@ describe('Social (Phase 7)', () => {
     });
   });
 
+  it('a verified member sees loading, not a locked screen, while permissions load (Phase 14)', async () => {
+    setup({
+      me: sam,
+      perms: STUDENT_PERMS,
+      posts: [jazz],
+      feed: [{ post_id: 'p1', reason: null }],
+    });
+    let release: () => void = () => undefined;
+    const base = rpc.getMockImplementation()!;
+    rpc.mockImplementation((name, ...rest) =>
+      name === 'my_permissions'
+        ? new Promise((resolve) => {
+            release = () => resolve(base(name, ...rest));
+          })
+        : base(name, ...rest),
+    );
+    await renderRouter(routes, { initialUrl: '/social' });
+    await waitFor(() => expect(rpc.mock.calls.some((c) => c[0] === 'my_permissions')).toBe(true));
+    expect(screen.queryByText('Social opens after verification')).toBeNull();
+    release();
+    expect(await screen.findByText('Jazz Night on the Yard Friday!')).toBeTruthy();
+    expect(screen.queryByText('Social opens after verification')).toBeNull();
+  });
+
+  it('shows an error with Try again when permissions fail to load (Phase 14)', async () => {
+    setup({
+      me: sam,
+      perms: STUDENT_PERMS,
+      posts: [jazz],
+      feed: [{ post_id: 'p1', reason: null }],
+    });
+    const base = rpc.getMockImplementation()!;
+    let fail = true;
+    rpc.mockImplementation((name, ...rest) =>
+      name === 'my_permissions' && fail
+        ? Promise.resolve({ data: null, error: { message: 'Network request failed' } })
+        : base(name, ...rest),
+    );
+    await renderRouter(routes, { initialUrl: '/social' });
+    expect(await screen.findByText('Try again')).toBeTruthy();
+    expect(screen.queryByText('Social opens after verification')).toBeNull();
+    fail = false;
+    fireEvent.press(screen.getByText('Try again'));
+    expect(await screen.findByText('Jazz Night on the Yard Friday!')).toBeTruthy();
+  });
+
   it('the post menu lists every action (more than an Android alert can show) and hides posts', async () => {
     setup({
       me: sam,

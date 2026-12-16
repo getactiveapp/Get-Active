@@ -10,6 +10,7 @@ import { avatarUrl } from '@/features/profile';
 import { cardChips, type FriendFinderCandidate } from '@/features/social';
 import { logger } from '@/lib/logger';
 import { palette, useTheme } from '@/theme';
+import { cachedImageSource } from '@/lib/signed-url';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -37,7 +38,7 @@ export function CandidatePhoto({ path, name }: { path: string | null; name: stri
   if (url)
     return (
       <Image
-        source={{ uri: url }}
+        source={cachedImageSource(url)}
         style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
         contentFit="cover"
         transition={150}

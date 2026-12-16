@@ -181,6 +181,7 @@ function ReportCard({ report, onDone }: { report: OpenReport; onDone: () => void
                     accessibilityRole="radio"
                     accessibilityState={{ selected, checked: selected }}
                     onPress={() => setSuspend(o.value)}
+                    hitSlop={{ top: 6, bottom: 6 }}
                     style={{
                       paddingHorizontal: spacing.md,
                       paddingVertical: spacing.xs,

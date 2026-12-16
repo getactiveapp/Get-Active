@@ -402,6 +402,27 @@ describe('Attendance (Phase 5)', () => {
     expect(await screen.findByText('You’re checked in')).toBeTruthy();
   });
 
+  it('verification screen opened directly asks for location, then checks in (Phase 14)', async () => {
+    mockLocation.status = 'undetermined';
+    mockLocation.canAskAgain = true;
+    setup({ me: ana, perms: MEMBER_PERMS, registered: true });
+    await renderRouter(routes, { initialUrl: `/events/${EVENT_ID}/here` });
+    expect(await screen.findByText('You’re checked in')).toBeTruthy();
+  });
+
+  it('verification screen explains blocked location and offers Open Settings (Phase 14)', async () => {
+    mockLocation.status = 'denied';
+    mockLocation.canAskAgain = false;
+    setup({ me: ana, perms: MEMBER_PERMS, registered: true });
+    await renderRouter(routes, { initialUrl: `/events/${EVENT_ID}/here` });
+    expect(await screen.findByText('Location is off')).toBeTruthy();
+    expect(screen.getByText(/blocked for Get Active/)).toBeTruthy();
+    expect(screen.getByText('Open Settings')).toBeTruthy();
+    expect(screen.getByText('Check in without location')).toBeTruthy();
+    expect(screen.queryByText('Something went wrong')).toBeNull();
+    expect(rpc).not.toHaveBeenCalledWith('check_in', expect.anything());
+  });
+
   it('asks members to tap I’m Going first, and says when I’m Here opens', async () => {
     setup({ me: ana, perms: MEMBER_PERMS, registered: false });
     await renderRouter(routes, { initialUrl: `/events/${EVENT_ID}` });

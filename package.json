@@ -76,6 +76,9 @@
     },
     "setupFiles": [
       "<rootDir>/src/test-utils/jest-setup.ts"
+    ],
+    "setupFilesAfterEnv": [
+      "<rootDir>/src/test-utils/jest-after-env.ts"
     ]
   }
 }

@@ -44,24 +44,45 @@ export default function DashboardScreen() {
     { keepPrevious: true },
   );
 
+  // Early states sit inside Screen too, so they get the themed background (dark mode, Phase 14).
   if (profile.status !== 'ready' || perms.status === 'loading' || perms.status === 'idle')
-    return <LoadingState />;
-  if (!allowed) {
     return (
-      <EmptyState
-        icon="lock-closed-outline"
-        title="Dashboard is for Faculty, Staff and admins"
-        message="Your account doesn’t include the dashboard."
-      />
+      <Screen inTabBar scroll={false}>
+        <LoadingState />
+      </Screen>
+    );
+  if (perms.status === 'error') {
+    return (
+      <Screen inTabBar scroll={false}>
+        <ErrorState message={perms.message} retry={{ label: 'Try again', onPress: perms.reload }} />
+      </Screen>
     );
   }
-  if (overview.status === 'idle' || overview.status === 'loading') return <LoadingState />;
+  if (!allowed) {
+    return (
+      <Screen inTabBar scroll={false}>
+        <EmptyState
+          icon="lock-closed-outline"
+          title="Dashboard is for Faculty, Staff and admins"
+          message="Your account doesn’t include the dashboard."
+        />
+      </Screen>
+    );
+  }
+  if (overview.status === 'idle' || overview.status === 'loading')
+    return (
+      <Screen inTabBar scroll={false}>
+        <LoadingState />
+      </Screen>
+    );
   if (overview.status === 'error') {
     return (
-      <ErrorState
-        message={overview.message}
-        retry={{ label: 'Try again', onPress: overview.reload }}
-      />
+      <Screen inTabBar scroll={false}>
+        <ErrorState
+          message={overview.message}
+          retry={{ label: 'Try again', onPress: overview.reload }}
+        />
+      </Screen>
     );
   }
   const o = overview.data;

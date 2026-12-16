@@ -39,6 +39,8 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        // Themed background behind every tab, including bare loading/empty states (Phase 14).
+        sceneStyle: { backgroundColor: colors.background },
         tabBarActiveTintColor: colors.tabIconActive,
         tabBarInactiveTintColor: colors.tabIconInactive,
         tabBarStyle: {

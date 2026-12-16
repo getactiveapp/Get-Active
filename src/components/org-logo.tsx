@@ -7,6 +7,7 @@ import { Text } from '@/components/ui';
 import { organizationLogoUrl } from '@/features/organizations';
 import { logger } from '@/lib/logger';
 import { useTheme } from '@/theme';
+import { cachedImageSource } from '@/lib/signed-url';
 
 export interface OrgLogoProps {
   path: string | null;
@@ -51,7 +52,7 @@ export function OrgLogo({ path, name, size = 48, localUri }: OrgLogoProps) {
       ]}
     >
       {url ? (
-        <Image source={{ uri: url }} style={shape} contentFit="cover" transition={150} />
+        <Image source={cachedImageSource(url)} style={shape} contentFit="cover" transition={150} />
       ) : (
         <Text variant="bodyStrong" style={{ color: palette.red[500], fontSize: size * 0.36 }}>
           {initials(name)}

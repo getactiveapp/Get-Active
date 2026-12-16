@@ -374,24 +374,31 @@ check(
 );
 const st = await call(ben.token, { action: 'status' });
 check(
-  st.status === 200 && st.json.configured === false && st.json.limits.max_message_chars === 500,
-  'Status says HYPE MAN is not set up (no provider secrets on DEV)',
+  st.status === 200 &&
+    typeof st.json.configured === 'boolean' &&
+    st.json.limits.max_message_chars === 500,
+  'Status reports whether HYPE MAN is set up, with its limits',
   JSON.stringify(st.json),
 );
-const { count: before } = await ben.client
-  .from('hype_man_requests')
-  .select('id', { count: 'exact', head: true });
-const ask = await call(ben.token, { action: 'ask', message: "What's happening tonight?" });
-check(
-  ask.status === 200 && ask.json.status === 'not_configured' && !ask.json.message,
-  'Asking returns not_configured, never an answer',
-  JSON.stringify(ask.json),
-);
-const { count: after } = await ben.client
-  .from('hype_man_requests')
-  .select('id', { count: 'exact', head: true });
-const { data: benConv2 } = await ben.client.from('hype_man_conversations').select('id');
-check(before === after && benConv2.length === 0, 'Nothing is stored when HYPE MAN is not set up');
+if (st.json.configured === false) {
+  const { count: before } = await ben.client
+    .from('hype_man_requests')
+    .select('id', { count: 'exact', head: true });
+  const ask = await call(ben.token, { action: 'ask', message: "What's happening tonight?" });
+  check(
+    ask.status === 200 && ask.json.status === 'not_configured' && !ask.json.message,
+    'Asking returns not_configured, never an answer',
+    JSON.stringify(ask.json),
+  );
+  const { count: after } = await ben.client
+    .from('hype_man_requests')
+    .select('id', { count: 'exact', head: true });
+  const { data: benConv2 } = await ben.client.from('hype_man_conversations').select('id');
+  check(before === after && benConv2.length === 0, 'Nothing is stored when HYPE MAN is not set up');
+} else {
+  // DEV has provider secrets since Phase 13; answered questions are covered by e2e-dev-phase13.mjs.
+  console.log('SKIP not-configured checks (HYPE MAN is set up on this project)');
+}
 check(
   (await call(ben.token, { action: 'ask', message: 'x'.repeat(501) })).status === 400,
   'Questions over 500 characters are rejected',
