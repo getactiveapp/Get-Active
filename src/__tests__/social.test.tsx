@@ -532,17 +532,73 @@ describe('Social (Phase 7)', () => {
           first_reported_at: '',
           report_ids: ['r1', 'r2', 'r3'],
         },
+        {
+          target_kind: 'event',
+          event_id: 'e7',
+          event_title: 'Rooftop Party',
+          event_starts_at: '2026-12-20T01:00:00Z',
+          event_status: 'published',
+          reported_user_id: 'mo',
+          reported_user_name: 'Mo Promoter',
+          post_under_review: false,
+          reasons: ['violence'],
+          details: [],
+          report_count: 1,
+          first_reported_at: '',
+          report_ids: ['r4'],
+          prior_actions_90d: 1,
+        },
       ],
     });
     await renderRouter(routes, { initialUrl: '/review-reports' });
     expect(await screen.findByText('Post by Mo Promoter')).toBeTruthy();
     expect(screen.getByText('Hidden for review')).toBeTruthy();
     expect(screen.getByText('3 reports')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Dismiss'));
-    expect(rpc).toHaveBeenCalledWith('resolve_report', {
+    expect(screen.getByText('Rooftop Party')).toBeTruthy();
+    expect(screen.getByText('Cancel event')).toBeTruthy();
+    expect(screen.getByText('1 earlier action (90 days)')).toBeTruthy();
+    await fireEvent.press(screen.getAllByText('Dismiss')[0]!);
+    expect(rpc).toHaveBeenCalledWith('moderate_report', {
       p_report_id: 'r1',
       p_action: 'dismiss',
       p_note: undefined,
+      p_suspend_days: undefined,
+    });
+  });
+
+  it('a warning needs a note and can pause the account', async () => {
+    setup({
+      me: dean,
+      perms: ADMIN_PERMS,
+      reports: [
+        {
+          target_kind: 'user',
+          reported_user_id: 'mo',
+          reported_user_name: 'Mo Promoter',
+          post_under_review: false,
+          reasons: ['harassment'],
+          details: [],
+          report_count: 1,
+          first_reported_at: '',
+          report_ids: ['r5'],
+        },
+      ],
+    });
+    await renderRouter(routes, { initialUrl: '/review-reports' });
+    await fireEvent.press(await screen.findByText('Warn member'));
+    expect(screen.getByText('Add a note explaining the decision.')).toBeTruthy();
+    expect(rpc).not.toHaveBeenCalledWith('moderate_report', expect.anything());
+    await fireEvent.changeText(
+      screen.getByLabelText('Note (the member sees it; needed except to dismiss)'),
+      'Keep messages respectful',
+    );
+    await fireEvent.press(screen.getByText('3 days'));
+    await fireEvent.press(screen.getByText('Warn member'));
+    expect(rpc).toHaveBeenCalledWith('moderate_report', {
+      p_report_id: 'r5',
+      p_action: 'warn',
+      p_note: 'Keep messages respectful',
+      p_suspend_days: 3,
     });
   });
 });

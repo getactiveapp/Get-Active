@@ -6,10 +6,28 @@
 //   reply (hype_man_finish_turn), which members can't write themselves.
 // * The AI provider is chosen with secrets HYPE_MAN_PROVIDER, HYPE_MAN_API_KEY, HYPE_MAN_MODEL.
 //   Without them HYPE MAN reports that it isn't set up; it never makes up an answer.
+// * Safety (Phase 13): questions with personal data are refused before anything is stored;
+//   every question and answer goes through OpenAI moderation (fail closed); self-harm gets a
+//   fixed crisis-resources answer and other unsafe requests a fixed refusal. See lib/safety.ts.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import { readConfig } from './lib/providers/index.ts';
+import type { HypeManAnswer } from './lib/answer.ts';
 import { RUN_LIMITS, runTurn } from './lib/run.ts';
+import {
+  CRISIS_TEXT,
+  findPersonalData,
+  flagName,
+  flagsFor,
+  interpretModeration,
+  outputBlocked,
+  PERSONAL_DATA_MESSAGE,
+  readModerationKey,
+  REFUSAL_TEXT,
+  screenSelfHarmWords,
+  type ModerationResult,
+  type SafetyVerdict,
+} from './lib/safety.ts';
 import type { Db, SourceRecord, Viewer } from './lib/tools.ts';
 import { ProviderError } from './lib/types.ts';
 
@@ -35,6 +53,41 @@ const env = (name: string) => Deno.env.get(name);
 function anonKey(): string {
   return env('SUPABASE_ANON_KEY') ?? env('SUPABASE_PUBLISHABLE_KEY') ?? '';
 }
+
+const MODERATION_TIMEOUT_MS = 10_000;
+
+/** OpenAI moderation (omni-moderation-latest). Throws when it can't run. */
+async function moderate(apiKey: string, text: string): Promise<ModerationResult[]> {
+  const res = await fetch('https://api.openai.com/v1/moderations', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: 'omni-moderation-latest', input: text.slice(0, 8000) }),
+    signal: AbortSignal.timeout(MODERATION_TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`moderation HTTP ${res.status}`);
+  const body = (await res.json()) as { results?: ModerationResult[] };
+  if (!Array.isArray(body.results)) throw new Error('moderation returned no results');
+  return body.results;
+}
+
+function safetyAnswer(kind: 'crisis' | 'refused'): { content: string; answer: HypeManAnswer } {
+  const lines = kind === 'crisis' ? CRISIS_TEXT : REFUSAL_TEXT;
+  return {
+    content: lines.join('\n'),
+    answer: {
+      version: 1,
+      facts: [],
+      suggestions: [...lines],
+      events: [],
+      unstructured: false,
+      trimmed: false,
+      safety: kind,
+    },
+  };
+}
+
+const SAFETY_UNAVAILABLE =
+  "HYPE MAN's safety check isn't available right now, so it can't answer. Your question didn't count toward today's limit. Try again in a moment.";
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -123,9 +176,35 @@ Deno.serve(async (req) => {
     return json(400, { error: 'Unknown conversation.' });
   }
 
+  // Personal data never reaches the database or the AI.
+  const personal = findPersonalData(message);
+  if (personal.length) {
+    return json(400, { status: 'personal_data', kinds: personal, error: PERSONAL_DATA_MESSAGE });
+  }
+
   if (!config.configured) {
     // Nothing is stored and nothing is generated.
     return json(200, { status: 'not_configured' });
+  }
+
+  // Input moderation. Fails closed: no moderation, no answer.
+  const moderation = readModerationKey(env);
+  let verdict: SafetyVerdict = { kind: 'ok', categories: [] };
+  const safetyFlags: string[] = [];
+  if (screenSelfHarmWords(message)) {
+    verdict = { kind: 'self_harm', categories: ['self-harm'] };
+  } else if (moderation) {
+    try {
+      verdict = interpretModeration(await moderate(moderation.apiKey, message));
+    } catch (e) {
+      console.error(
+        'hype-man: input moderation failed',
+        e instanceof Error ? e.message : String(e),
+      );
+      return json(503, { status: 'failed', code: 'safety_unavailable', error: SAFETY_UNAVAILABLE });
+    }
+  } else {
+    safetyFlags.push('moderation_not_configured');
   }
 
   // History (own messages only, through RLS) before this question is stored.
@@ -181,6 +260,40 @@ Deno.serve(async (req) => {
   });
   const sources = new Map<string, SourceRecord>();
 
+  // Self-harm and unsafe requests get a fixed answer; the AI is never asked.
+  if (verdict.kind !== 'ok') {
+    const fixed = safetyAnswer(verdict.kind === 'self_harm' ? 'crisis' : 'refused');
+    const { data: saved, error: saveError } = await service.rpc('hype_man_finish_turn', {
+      p_request_id: turn.request_id,
+      p_status: 'answered',
+      p_content: fixed.content,
+      p_answer: fixed.answer,
+      p_provider: config.provider,
+      p_model: 'safety',
+      p_tool_calls: 0,
+      p_input_tokens: 0,
+      p_output_tokens: 0,
+      p_flags: flagsFor(verdict),
+    });
+    if (saveError) {
+      console.error('hype-man: finish_turn (safety) failed', saveError.code, saveError.message);
+      return json(500, { error: "HYPE MAN couldn't answer right now. Try again." });
+    }
+    const savedRow = saved as { message_id: string; created_at: string };
+    return json(200, {
+      status: 'answered',
+      conversation_id: turn.conversation_id,
+      remaining_today: turn.remaining_today,
+      message: {
+        id: savedRow.message_id,
+        role: 'assistant',
+        content: fixed.content,
+        answer: fixed.answer,
+        created_at: savedRow.created_at,
+      },
+    });
+  }
+
   try {
     const out = await runTurn({
       adapter: config.adapter,
@@ -199,6 +312,28 @@ Deno.serve(async (req) => {
       question: message,
       secrets: [config.apiKey, serviceKey, anonKey()].filter(Boolean),
     });
+    // Output checks: personal data and moderation, before anything is stored or shown.
+    const leaked = findPersonalData(out.content).filter((k) => k !== 'phone' && k !== 'email');
+    if (leaked.length) {
+      safetyFlags.push(...leaked.map((k) => flagName('blocked_personal_data', k)));
+      throw new ProviderError('The answer was blocked by a safety check', 'blocked_output');
+    }
+    if (moderation) {
+      let blocked: string[];
+      try {
+        blocked = outputBlocked(await moderate(moderation.apiKey, out.content));
+      } catch (e) {
+        console.error(
+          'hype-man: output moderation failed',
+          e instanceof Error ? e.message : String(e),
+        );
+        throw new ProviderError('Output moderation unavailable', 'safety_unavailable');
+      }
+      if (blocked.length) {
+        safetyFlags.push(...blocked.map((c) => flagName('blocked_output', c)));
+        throw new ProviderError('The answer was blocked by a safety check', 'blocked_output');
+      }
+    }
     const { data: saved, error: saveError } = await service.rpc('hype_man_finish_turn', {
       p_request_id: turn.request_id,
       p_status: 'answered',
@@ -210,6 +345,7 @@ Deno.serve(async (req) => {
       p_input_tokens: out.usage.inputTokens,
       p_output_tokens: out.usage.outputTokens,
       p_error_code: out.flags.length ? out.flags.join(',') : null,
+      p_flags: [...out.flags, ...safetyFlags],
     });
     if (saveError) {
       console.error('hype-man: finish_turn failed', saveError.code, saveError.message);
@@ -237,6 +373,7 @@ Deno.serve(async (req) => {
       p_provider: config.provider,
       p_model: config.model,
       p_error_code: code,
+      p_flags: safetyFlags.length ? safetyFlags : null,
     });
     return json(502, {
       status: 'failed',
@@ -245,7 +382,9 @@ Deno.serve(async (req) => {
       error:
         code === 'blocked_output'
           ? "HYPE MAN can't share that."
-          : "HYPE MAN couldn't answer right now. Your question didn't count toward today's limit. Try again in a moment.",
+          : code === 'safety_unavailable'
+            ? SAFETY_UNAVAILABLE
+            : "HYPE MAN couldn't answer right now. Your question didn't count toward today's limit. Try again in a moment.",
     });
   }
 });

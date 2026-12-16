@@ -33,6 +33,9 @@ import { logger } from '@/lib/logger';
 import { useQuery } from '@/lib/use-query';
 import { useTheme } from '@/theme';
 
+/** Only replies saved on the server (uuid ids) can be reported. */
+const SAVED_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function openEvent(event: HypeManEventCard) {
   if (event.kind === 'campus') {
     router.push({ pathname: '/events/[id]', params: { id: event.id } });
@@ -279,6 +282,12 @@ function Chat({
                   answer={m.answer}
                   fallbackText={m.content}
                   onOpenEvent={openEvent}
+                  onReport={
+                    SAVED_ID.test(m.id)
+                      ? () =>
+                          router.push({ pathname: '/report', params: { messageId: m.id } } as never)
+                      : undefined
+                  }
                 />
               ),
             )

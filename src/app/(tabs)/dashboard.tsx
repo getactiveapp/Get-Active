@@ -93,7 +93,7 @@ export default function DashboardScreen() {
             {waiting ? `Needs attention (${waiting})` : 'Needs attention'}
           </Text>
           {visibleQueues
-            .filter((k) => k !== 'yard_restrictions')
+            .filter((k) => k !== 'yard_restrictions' && k !== 'member_suspensions')
             .map((k) => (
               <NavRow
                 key={k}

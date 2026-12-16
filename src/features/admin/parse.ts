@@ -31,6 +31,7 @@ export const QUEUE_KEYS = [
   'manual_check_ins',
   'organization_contacts',
   'yard_restrictions',
+  'member_suspensions',
 ] as const;
 export type QueueKey = (typeof QUEUE_KEYS)[number];
 
@@ -70,9 +71,12 @@ export function parseOverview(raw: Json): DashboardOverview {
   };
 }
 
-/** Items waiting for a decision (Yard restrictions are ongoing, not a to-do). */
+/** Ongoing states, not to-dos: they're listed but not counted as waiting. */
+const ONGOING: readonly QueueKey[] = ['yard_restrictions', 'member_suspensions'];
+
+/** Items waiting for a decision (Yard restrictions and paused accounts are ongoing). */
 export function openQueueTotal(queues: Record<QueueKey, number | null>): number {
-  return QUEUE_KEYS.filter((k) => k !== 'yard_restrictions').reduce(
+  return QUEUE_KEYS.filter((k) => !ONGOING.includes(k)).reduce(
     (sum, k) => sum + (queues[k] ?? 0),
     0,
   );

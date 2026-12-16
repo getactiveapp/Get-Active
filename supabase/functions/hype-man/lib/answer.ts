@@ -18,6 +18,11 @@ export interface HypeManAnswer {
   unstructured: boolean;
   /** True when items were dropped to fit the length limits. */
   trimmed: boolean;
+  /**
+   * Set on HYPE MAN's fixed safety answers (never AI-written): crisis resources for self-harm,
+   * or a refusal for unsafe requests. The app shows these as a safety card, not an AI suggestion.
+   */
+  safety?: 'crisis' | 'refused';
 }
 
 export const LIMITS = {
