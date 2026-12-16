@@ -93,3 +93,26 @@ Android versionCode; marketing version is `version: '0.1.0'` in app.config.ts (b
   Smoke test: wrong/missing token → 401; correct token → 200 {"removed":0,"failed":0}; 5 orphan photos untouched.
 - PROD: NOT applied. Needs approval for the migration, the function deploy (verify_jwt off) and setting
   `private.storage_cleanup_config.project_url = 'https://lqtbkuqvoiiljmnoixei.supabase.co'`.
+
+## Run 2 — Help & support
+- `src/config/support.ts`: `SUPPORT_EMAIL = ''` and `SUPPORT_URL = ''` (TODO Jalen). Blank/placeholder → no email button.
+- `src/app/help-support.tsx`: contact card ("Support contact coming soon." while unset), pointer to the existing
+  Report buttons (report flows unchanged), Privacy/Terms links, version. Reachable signed in or out.
+- Linked from Profile and Privacy & safety. Tests: `src/config/__tests__/support.test.ts`.
+
+## Run 2 — pre-publish filtering (posts / comments)
+- Posts: the app inserts straight into `public.posts` (`src/features/posts/api.ts`). `private.guard_post_write`
+  checks permission, daily limit and audience only. **No text or image screening before publishing.** Moderation is
+  after the fact: Report buttons, University Admin review/removal, blocks.
+- Comments: there is no comments feature in the app or database (only likes), so nothing to filter.
+- The Yard: text screen in the database + yard-submit Edge Function (OpenAI moderation of text and photos) before
+  publishing. HYPE MAN: OpenAI moderation on every question/answer.
+- Gap: posts (text and images) publish unscreened. Apple 1.2 asks for "a method for filtering objectionable material".
+  Proposed options are listed in the report (not built in this run).
+
+## Run 2 — Android background location disclosure
+- Source: Google Play, "Permissions and APIs that Access Sensitive Information" (answer 9799150), fetched this run.
+  Disclosure must be in-app, in normal use, name the data, explain use/sharing, not be only in the privacy policy.
+- Before: the Automatic check-in card (Attendance) said "...without opening the app". Now it says "Get Active collects
+  your location data to check you in automatically ... even when the app is closed or not in use" (`src/components/auto-check-in-card.tsx`).
+- Note: the card lives on Attendance (Profile → Attendance history). Google's video must show the path.

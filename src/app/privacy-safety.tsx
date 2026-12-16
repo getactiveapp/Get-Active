@@ -143,6 +143,13 @@ export default function PrivacySafetyScreen() {
       <DownloadData />
       <DeleteAccountButton />
 
+      <Text variant="subheading">Help</Text>
+      <Button
+        label="Help & support"
+        variant="outline"
+        onPress={() => router.push('/help-support')}
+      />
+
       <Text variant="subheading">Policies</Text>
       <LegalLinks />
     </Screen>

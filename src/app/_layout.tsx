@@ -306,6 +306,7 @@ function RootNavigator() {
           options={{ headerShown: true, title: 'Privacy Policy' }}
         />
         <Stack.Screen name="legal/terms" options={{ headerShown: true, title: 'Terms of Use' }} />
+        <Stack.Screen name="help-support" options={{ headerShown: true, title: 'Help & support' }} />
       </Stack>
       <SplashOverlay onShown={onSplashShown} />
     </>
