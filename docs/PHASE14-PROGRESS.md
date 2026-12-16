@@ -3,12 +3,14 @@
 Approval: Jalen, "Yes start it" (Dec 16, 2026, 12:44 AM ET, t72u). Branch `phase-14-testing`, stacked on `phase-13-safety`. Nothing applied to PROD.
 
 ## DEV migration versions
-| File | DEV version |
-|---|---|
-| 20261207005900_query_performance.sql | 20261216060319 |
+
+| File                                   | DEV version    |
+| -------------------------------------- | -------------- |
+| 20261207005900_query_performance.sql   | 20261216060319 |
 | 20261207006000_privilege_hardening.sql | 20261216060322 |
 
 ## Performance (local Postgres, 6k-member campus seed; before → after)
+
 - search_campus 28,335 ms → 146 ms; posts page 5,989 → 13.6 ms; campus_feed for_you 4,412 → 156 ms
 - search_events 250–270 → 3–21 ms; recommended_events 263 → 12 ms; upcoming events 244 → 2 ms; Yard deep page/search ~5,500 → 7 / 1 ms
 - Cause: 20 SELECT RLS policies called has_permission / is_blocked_between once per row. Now computed once per query (`private.permission_universities`, `private.blocked_ids`, `private.yard_restricted_ids`). A DB test now fails if a per-row check comes back.
@@ -16,12 +18,14 @@ Approval: Jalen, "Yes start it" (Dec 16, 2026, 12:44 AM ET, t72u). Branch `phase
 - Not changed: friend_finder_candidates ~355 ms (acceptable).
 
 ## Security
+
 - Anon had full table grants on 5 public tables (RLS still blocked rows). Revoked; anon keeps SELECT on universities and email rules only. TRUNCATE/TRIGGER/REFERENCES removed from client roles; default privileges fixed for future tables.
 - Edge Functions probed on DEV: hype-man, yard-submit, active-alum-billing reject no/anon/forged tokens (401); stripe-webhook rejects bad signatures (400).
 - Bundle scan: no secret keys (only the public DEV URL and anon key). npm audit: 22 moderate, all in dev/build tooling (jest, @expo/fingerprint); the suggested fix is a downgrade, so not applied.
 - Advisors (DEV) before → after: security `authenticated_security_definer_function_executable` 88 → 88, `auth_leaked_password_protection` 1 → 1; performance `unused_index` 30 → 29.
 
 ## Bugs found and fixed (with tests)
+
 1. Permissions cache (introduced this phase, caught on the emulator): a screen left open past 60 s could get stuck on "Loading…" (seen on University analytics / Campus settings). Screens now keep the last answer and refresh in the background. Test: use-permissions-ttl.test.tsx.
 2. Social showed "Social opens after verification" to verified members while permissions loaded, and also on a load error. It now shows loading, or an error with Try again.
 3. New event showed "Event creation isn't available" to creators (seen as Active Alum) while permissions loaded. It now waits, and shows Try again on error.
@@ -31,16 +35,20 @@ Approval: Jalen, "Yes start it" (Dec 16, 2026, 12:44 AM ET, t72u). Branch `phase
 7. Stale e2e scripts were updated to current rules: phases 3, 4, 6 and 8 (paid membership needed to host or lead, always-on event reminders, search also lists the organization, HYPE MAN now set up on DEV).
 
 ## Tests
+
 - DB suite (local): 1,462 checks pass, including 34 new in phase14_test.sql (policy equivalence, blocked/restricted Yard sellers, geofence edge cases, no stored coordinates, grants, per-row regression guard).
 - Jest (npm run verify: typecheck, lint, prettier, jest): 52 suites, 499 tests, all pass.
 - DEV e2e: phase 3 21/21, 4 48/48, 5 56/56, 6 81/81, 7 62/62, 8 51/51, 9 (part 1) 71/71, 10 65/65, 11 50/50, 12 39/39, 13 49/49, Stripe test mode 92/92 (685 checks). Phase 9 part 2 (pg_cron auction close) was not run.
 
 ## Android walkthrough (emulator, API 25 ARM image, release build)
+
 Student, Active Member, Alumni, Active Alum, Faculty, Staff and University Admin, in light and dark mode. Screenshots are in /workspace/screenshots-getactive/phase14/ (best picks at the top level, everything in raw/). Location permission was tested denied and granted. Stripe: the Active Alum button creates a real test-mode Checkout session ($7.99), but the emulator's Chrome 55 can't render Stripe Checkout. Card entry is covered by the Stripe e2e and needs a real phone.
 Limits: this emulator runs ARM translation, so timings (cold start ~15 s) are not representative. Faculty and Staff screens were partly captured because automated sign-in kept failing. The 1.3× font-scale capture did not finish.
 
 ## iOS (no Xcode here)
+
 iOS JS export builds (4.7 MB Hermes). Config was reviewed: plist permission strings, bundle IDs, supportsTablet false, non-exempt encryption false. Needs a real device or TestFlight:
+
 - location prompts, Always upgrade, geofence arrival check-in (only Always permission; no background mode)
 - Precise Location off → low_accuracy message
 - push permission and delivery
@@ -52,6 +60,7 @@ iOS JS export builds (4.7 MB Hermes). Config was reviewed: plist permission stri
 - mocked-location detection, which is Android only
 
 ## Remaining launch blockers
+
 - The Stripe live-key setup is parked (Jalen's decision).
 - Real-device runs on iOS and a modern Android phone (Checkout, push, geofencing, font scaling).
 - Leaked-password protection is off in Supabase Auth (an advisor warning; dashboard setting).
