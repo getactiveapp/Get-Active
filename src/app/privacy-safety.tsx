@@ -4,6 +4,7 @@ import { AppState, Share, View } from 'react-native';
 
 import { Badge, Button, Card, Notice, Screen, Text } from '@/components/ui';
 import { DeleteAccountButton } from '@/features/account';
+import { LegalLinks } from '@/features/legal';
 import { authErrorMessage } from '@/features/auth';
 import {
   type AccountStanding,
@@ -141,6 +142,9 @@ export default function PrivacySafetyScreen() {
       <Text variant="subheading">Your data</Text>
       <DownloadData />
       <DeleteAccountButton />
+
+      <Text variant="subheading">Policies</Text>
+      <LegalLinks />
     </Screen>
   );
 }
