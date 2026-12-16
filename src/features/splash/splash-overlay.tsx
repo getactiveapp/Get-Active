@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/theme';
@@ -41,10 +41,10 @@ export function SplashOverlay({ onShown }: SplashOverlayProps) {
   const [reduceMotion, setReduceMotion] = useState<boolean | null>(null);
   const [gone, setGone] = useState(false);
 
-  const intro = useRef(new Animated.Value(0)).current;
-  const shine = useRef(new Animated.Value(0)).current;
-  const pulse = useRef(new Animated.Value(0)).current;
-  const overlay = useRef(new Animated.Value(1)).current;
+  const [intro] = useState(() => new Animated.Value(0));
+  const [shine] = useState(() => new Animated.Value(0));
+  const [pulse] = useState(() => new Animated.Value(0));
+  const [overlay] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
     if (!show || gone) onShown?.();
