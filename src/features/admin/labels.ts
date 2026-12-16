@@ -31,8 +31,8 @@ export const QUEUE_META: Record<QueueKey, QueueMeta> = {
     icon: 'ribbon-outline',
   },
   content_reports: {
-    label: 'Social reports',
-    hint: 'Reported posts and members',
+    label: 'Reports',
+    hint: 'Reported posts, members, events and HYPE MAN replies',
     route: '/review-reports',
     icon: 'flag-outline',
   },
@@ -59,6 +59,12 @@ export const QUEUE_META: Record<QueueKey, QueueMeta> = {
     hint: 'Members whose Yard access is paused',
     route: '/yard/review',
     icon: 'pause-circle-outline',
+  },
+  member_suspensions: {
+    label: 'Paused accounts',
+    hint: 'Members whose account is suspended',
+    route: '/admin/suspensions',
+    icon: 'hand-left-outline',
   },
 };
 

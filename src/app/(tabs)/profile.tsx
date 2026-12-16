@@ -8,6 +8,7 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
+  Notice,
   Screen,
   Text,
 } from '@/components/ui';
@@ -18,6 +19,8 @@ import { DeleteAccountButton } from '@/features/account';
 import { useSession } from '@/features/auth';
 import { useMyProfile } from '@/features/profile';
 import { ACCOUNT_TYPE_LABELS, canUseFriendFinder, usePermissions } from '@/features/rbac';
+import { getAccountStanding, suspensionEndText } from '@/features/safety';
+import { useQuery } from '@/lib/use-query';
 import { useTheme } from '@/theme';
 
 const VERIFICATION_LABEL = {
@@ -26,6 +29,23 @@ const VERIFICATION_LABEL = {
   verified: { label: 'Verified', tone: 'green' },
   rejected: { label: 'Verification declined', tone: 'orange' },
 } as const;
+
+/** Shown only while a University Admin has paused the account (spec §44). */
+function PausedNotice() {
+  const standing = useQuery(
+    'account-standing',
+    getAccountStanding,
+    'We couldn’t check your account standing.',
+  );
+  if (standing.status !== 'ready' || !standing.data.suspended) return null;
+  return (
+    <Notice
+      tone="brand"
+      title="Your account is paused"
+      message={`${standing.data.reason ?? ''} · ${suspensionEndText(standing.data.endsAt)}. Posting, events you host, Friend Finder and The Yard are paused. See Privacy & safety.`}
+    />
+  );
+}
 
 function ProfileDetails() {
   const { spacing } = useTheme();
@@ -88,6 +108,7 @@ function ProfileDetails() {
           ) : null}
         </View>
       </Card>
+      <PausedNotice />
       <Button label="Edit profile" variant="outline" onPress={() => router.push('/edit-profile')} />
       {p.account_type === 'alumni' || p.account_type === 'active_alum' ? (
         <Button label="Alumni hub" onPress={() => router.push('/alumni')} />
@@ -125,6 +146,11 @@ function ProfileDetails() {
           onPress={() => router.push('/friend-finder/settings')}
         />
       ) : null}
+      <Button
+        label="Privacy & safety"
+        variant="outline"
+        onPress={() => router.push('/privacy-safety')}
+      />
       <Button
         label="Blocked members"
         variant="outline"

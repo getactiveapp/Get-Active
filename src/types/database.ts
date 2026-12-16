@@ -357,8 +357,11 @@ export type Database = {
       };
       content_reports: {
         Row: {
+          context_excerpt: string | null;
           created_at: string;
           details: string;
+          event_id: string | null;
+          hype_man_message_id: string | null;
           id: string;
           post_excerpt: string | null;
           post_id: string | null;
@@ -374,8 +377,11 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          context_excerpt?: string | null;
           created_at?: string;
           details?: string;
+          event_id?: string | null;
+          hype_man_message_id?: string | null;
           id?: string;
           post_excerpt?: string | null;
           post_id?: string | null;
@@ -390,8 +396,11 @@ export type Database = {
           university_id: string;
         };
         Update: {
+          context_excerpt?: string | null;
           created_at?: string;
           details?: string;
+          event_id?: string | null;
+          hype_man_message_id?: string | null;
           id?: string;
           post_excerpt?: string | null;
           post_id?: string | null;
@@ -406,6 +415,20 @@ export type Database = {
           university_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'content_reports_event_id_fkey';
+            columns: ['event_id'];
+            isOneToOne: false;
+            referencedRelation: 'events';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'content_reports_hype_man_message_id_fkey';
+            columns: ['hype_man_message_id'];
+            isOneToOne: false;
+            referencedRelation: 'hype_man_messages';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'content_reports_post_id_fkey';
             columns: ['post_id'];
@@ -897,6 +920,7 @@ export type Database = {
           tags: string[];
           ticket_url: string | null;
           title: string;
+          under_review_at: string | null;
           university_id: string;
           updated_at: string;
         };
@@ -929,6 +953,7 @@ export type Database = {
           tags?: string[];
           ticket_url?: string | null;
           title: string;
+          under_review_at?: string | null;
           university_id: string;
           updated_at?: string;
         };
@@ -960,6 +985,7 @@ export type Database = {
           tags?: string[];
           ticket_url?: string | null;
           title?: string;
+          under_review_at?: string | null;
           university_id?: string;
           updated_at?: string;
         };
@@ -1416,6 +1442,85 @@ export type Database = {
           sort_order?: number;
         };
         Relationships: [];
+      };
+      member_suspensions: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          ends_at: string | null;
+          id: string;
+          lift_note: string | null;
+          lifted_at: string | null;
+          lifted_by: string | null;
+          reason: string;
+          report_id: string | null;
+          university_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          ends_at?: string | null;
+          id?: string;
+          lift_note?: string | null;
+          lifted_at?: string | null;
+          lifted_by?: string | null;
+          reason: string;
+          report_id?: string | null;
+          university_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          ends_at?: string | null;
+          id?: string;
+          lift_note?: string | null;
+          lifted_at?: string | null;
+          lifted_by?: string | null;
+          reason?: string;
+          report_id?: string | null;
+          university_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'member_suspensions_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'member_suspensions_lifted_by_fkey';
+            columns: ['lifted_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'member_suspensions_report_id_fkey';
+            columns: ['report_id'];
+            isOneToOne: false;
+            referencedRelation: 'content_reports';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'member_suspensions_university_id_fkey';
+            columns: ['university_id'];
+            isOneToOne: false;
+            referencedRelation: 'universities';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'member_suspensions_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       nearby_universities: {
         Row: {
@@ -3383,10 +3488,7 @@ export type Database = {
         }[];
       };
       billing_prepare_session:
-        | {
-            Args: { p_kind: string; p_user_id: string };
-            Returns: Json;
-          }
+        | { Args: { p_kind: string; p_user_id: string }; Returns: Json }
         | {
             Args: { p_kind: string; p_plan: string; p_user_id: string };
             Returns: Json;
@@ -3431,6 +3533,7 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
       };
+      export_my_data: { Args: Record<PropertyKey, never>; Returns: Json };
       friend_finder_candidates: {
         Args: { p_limit?: number };
         Returns: {
@@ -3524,6 +3627,7 @@ export type Database = {
           p_answer?: Json;
           p_content?: string;
           p_error_code?: string;
+          p_flags?: string[];
           p_input_tokens?: number;
           p_model?: string;
           p_output_tokens?: number;
@@ -3590,16 +3694,25 @@ export type Database = {
       list_open_reports: {
         Args: Record<PropertyKey, never>;
         Returns: {
+          context_excerpt: string;
           details: string[];
+          event_id: string;
+          event_starts_at: string;
+          event_status: Database['public']['Enums']['event_status'];
+          event_title: string;
           first_reported_at: string;
+          hype_man_message_id: string;
           post_excerpt: string;
           post_id: string;
           post_under_review: boolean;
+          prior_actions_90d: number;
           reasons: Database['public']['Enums']['report_reason'][];
           report_count: number;
           report_ids: string[];
           reported_user_id: string;
+          reported_user_is_admin: boolean;
           reported_user_name: string;
+          reported_user_suspended: boolean;
           target_kind: string;
         }[];
       };
@@ -3678,6 +3791,44 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: number;
       };
+      moderate_report: {
+        Args: {
+          p_action: string;
+          p_note?: string;
+          p_report_id: string;
+          p_suspend_days?: number;
+        };
+        Returns: number;
+      };
+      moderation_lift_suspension: {
+        Args: { p_note: string; p_suspension_id: string };
+        Returns: undefined;
+      };
+      moderation_suspend_member: {
+        Args: { p_days: number; p_reason: string; p_user_id: string };
+        Returns: string;
+      };
+      moderation_suspensions: {
+        Args: { p_include_ended?: boolean };
+        Returns: {
+          account_type: Database['public']['Enums']['account_type'];
+          active: boolean;
+          created_at: string;
+          created_by_name: string;
+          display_name: string;
+          ends_at: string;
+          id: string;
+          lift_note: string;
+          lifted_at: string;
+          reason: string;
+          user_id: string;
+        }[];
+      };
+      my_account_standing: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_active_member_status: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       my_blocked_members: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -3732,7 +3883,6 @@ export type Database = {
           isSetofReturn: true;
         };
       };
-      my_active_member_status: { Args: never; Returns: Json };
       my_permissions: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -3833,6 +3983,7 @@ export type Database = {
           tags: string[];
           ticket_url: string | null;
           title: string;
+          under_review_at: string | null;
           university_id: string;
           updated_at: string;
         }[];
@@ -3855,6 +4006,8 @@ export type Database = {
       report_content: {
         Args: {
           p_details?: string;
+          p_event_id?: string;
+          p_hype_man_message_id?: string;
           p_post_id?: string;
           p_reason: Database['public']['Enums']['report_reason'];
           p_user_id?: string;
@@ -4000,6 +4153,7 @@ export type Database = {
           tags: string[];
           ticket_url: string | null;
           title: string;
+          under_review_at: string | null;
           university_id: string;
           updated_at: string;
         }[];
@@ -4074,7 +4228,7 @@ export type Database = {
               p_ended_at: string;
               p_event_id: string;
               p_event_type: string;
-              p_payment_failed?: boolean;
+              p_payment_failed: boolean;
               p_period_end: string;
               p_plan: string;
               p_started_at: string;

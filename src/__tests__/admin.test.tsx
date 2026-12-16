@@ -199,9 +199,15 @@ describe('Admin helpers', () => {
 
   it('treats missing queues as not permitted and ignores ongoing restrictions in the total', () => {
     const o = parseOverview({
-      queues: { pending_accounts: 2, content_reports: 3, yard_restrictions: 9 },
+      queues: {
+        pending_accounts: 2,
+        content_reports: 3,
+        yard_restrictions: 9,
+        member_suspensions: 4,
+      },
     });
     expect(o.queues.yard_review).toBeNull();
+    expect(o.queues.member_suspensions).toBe(4);
     expect(openQueueTotal(o.queues)).toBe(5);
     expect(o.myEvents).toBeNull();
   });

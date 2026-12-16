@@ -144,6 +144,21 @@ const configured =
         }
       : (extra(b) ?? { status: 500, body: {} });
 
+const answered = (id: string, answer: unknown) =>
+  configured((b) =>
+    b.action === 'ask'
+      ? {
+          status: 200,
+          body: {
+            status: 'answered',
+            conversation_id: 'c1',
+            remaining_today: 59,
+            message: { id, role: 'assistant', content: 'x', answer, created_at: '' },
+          },
+        }
+      : null,
+  );
+
 beforeEach(() => {
   mockDb.current = null;
 });
@@ -359,6 +374,57 @@ describe('HYPE MAN', () => {
       },
     ]);
     expect(screen.getByText('What’s good? I’m HYPE MAN.')).toBeTruthy();
+  });
+
+  it('shows the fixed crisis answer as a safety card with 988 and 911, not as an AI suggestion', async () => {
+    setup({
+      invoke: answered('3f9a2b1c-0000-4000-8000-000000000001', {
+        version: 1,
+        facts: [],
+        suggestions: ['Call or text 988 any time.', 'If you are in danger, call 911 now.'],
+        events: [],
+        unstructured: false,
+        trimmed: false,
+        safety: 'crisis',
+      }),
+    });
+    await renderRouter(routes, { initialUrl: '/hype-man' });
+    await fireEvent.press(await screen.findByLabelText('Ask: What’s happening on campus tonight?'));
+    const card = await screen.findByTestId('hype-man-safety-crisis');
+    expect(within(card).getByText('Call 988')).toBeTruthy();
+    expect(within(card).getByText('Call 911')).toBeTruthy();
+    expect(screen.queryByTestId('hype-man-suggestions')).toBeNull();
+    expect(screen.queryByText('Report reply')).toBeNull();
+  });
+
+  it('lets members report a saved reply', async () => {
+    setup({ invoke: answered('3f9a2b1c-0000-4000-8000-000000000002', ANSWER) });
+    await renderRouter(routes, { initialUrl: '/hype-man' });
+    await fireEvent.press(await screen.findByLabelText('Ask: What’s happening on campus tonight?'));
+    expect(await screen.findByLabelText('Report this HYPE MAN reply')).toBeTruthy();
+  });
+
+  it('shows the privacy message when a question has personal data', async () => {
+    setup({
+      invoke: configured((b) =>
+        b.action === 'ask'
+          ? {
+              status: 400,
+              body: {
+                status: 'personal_data',
+                error: 'For your privacy, HYPE MAN can’t take phone numbers. Nothing was saved.',
+              },
+            }
+          : null,
+      ),
+    });
+    await renderRouter(routes, { initialUrl: '/hype-man' });
+    await fireEvent.press(await screen.findByLabelText('Ask: What’s happening on campus tonight?'));
+    expect(
+      await screen.findByText(
+        'For your privacy, HYPE MAN can’t take phone numbers. Nothing was saved.',
+      ),
+    ).toBeTruthy();
   });
 
   it('renders the not-set-up state in light and dark themes', async () => {

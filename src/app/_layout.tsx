@@ -274,6 +274,14 @@ function RootNavigator() {
             options={{ headerShown: true, title: 'Active Alum' }}
           />
           <Stack.Screen name="admin/audit" options={{ headerShown: true, title: 'Audit log' }} />
+          <Stack.Screen
+            name="admin/suspensions"
+            options={{ headerShown: true, title: 'Paused accounts' }}
+          />
+          <Stack.Screen
+            name="privacy-safety"
+            options={{ headerShown: true, title: 'Privacy & safety' }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={access === 'account'}>
           <Stack.Screen name="account-status" />

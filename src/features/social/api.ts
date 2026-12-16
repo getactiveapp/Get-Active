@@ -96,12 +96,16 @@ export async function reportContent(input: {
   reason: ReportReason;
   postId?: string;
   userId?: string;
+  eventId?: string;
+  hypeManMessageId?: string;
   details: string;
 }): Promise<string> {
   const { data, error } = await client().rpc('report_content', {
     p_reason: input.reason,
     p_post_id: input.postId,
     p_user_id: input.userId,
+    p_event_id: input.eventId,
+    p_hype_man_message_id: input.hypeManMessageId,
     p_details: input.details.trim(),
   });
   if (error) throw error;

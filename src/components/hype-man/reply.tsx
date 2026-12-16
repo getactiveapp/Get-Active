@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { Pressable, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 
-import { Text } from '@/components/ui';
+import { Button, Text } from '@/components/ui';
 import { formatEventWhen } from '@/features/events';
 import type { AnswerSource, HypeManAnswer, HypeManEventCard } from '@/features/hype-man';
 import { useTheme } from '@/theme';
@@ -110,17 +110,76 @@ export function HypeManEventCardView({
   );
 }
 
+/**
+ * HYPE MAN's fixed safety answers (never AI-written): crisis resources with call/text buttons,
+ * or a refusal. Shown as a safety card, not as an AI suggestion.
+ */
+function SafetyCard({ kind, lines }: { kind: 'crisis' | 'refused'; lines: string[] }) {
+  const { colors, radius, spacing } = useTheme();
+  return (
+    <View
+      testID={`hype-man-safety-${kind}`}
+      style={{
+        gap: spacing.sm,
+        padding: spacing.md,
+        borderRadius: radius.lg,
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.border,
+      }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Ionicons name={kind === 'crisis' ? 'heart' : 'shield'} size={14} color={colors.brand} />
+        <Text variant="overline" color="brand">
+          {kind === 'crisis' ? 'You’re not alone' : 'Safety'}
+        </Text>
+      </View>
+      {lines.map((l, i) => (
+        <Text key={i}>{l}</Text>
+      ))}
+      {kind === 'crisis' ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+          <Button
+            label="Call 988"
+            size="md"
+            fullWidth={false}
+            onPress={() => void Linking.openURL('tel:988')}
+          />
+          <Button
+            label="Text 988"
+            variant="outline"
+            size="md"
+            fullWidth={false}
+            onPress={() => void Linking.openURL('sms:988')}
+          />
+          <Button
+            label="Call 911"
+            variant="danger"
+            size="md"
+            fullWidth={false}
+            onPress={() => void Linking.openURL('tel:911')}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 /** HYPE MAN's reply: verified facts with sources, then labeled AI suggestions, then event cards. */
 export function HypeManReply({
   answer,
   fallbackText,
   onOpenEvent,
+  onReport,
 }: {
   answer: HypeManAnswer | null;
   fallbackText: string;
   onOpenEvent: (event: HypeManEventCard) => void;
+  /** Report this reply to University Admins (spec §56). Not offered on fixed safety answers. */
+  onReport?: () => void;
 }) {
   const { colors, radius, spacing } = useTheme();
+  if (answer?.safety) return <SafetyCard kind={answer.safety} lines={answer.suggestions} />;
   const facts = answer?.facts ?? [];
   const suggestions = answer ? answer.suggestions : [fallbackText];
   return (
@@ -186,6 +245,26 @@ export function HypeManReply({
         <Text variant="caption" color="textMuted">
           Part of this answer was shortened to fit.
         </Text>
+      ) : null}
+      {onReport ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Report this HYPE MAN reply"
+          onPress={onReport}
+          hitSlop={8}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 4,
+            alignSelf: 'flex-start',
+            minHeight: 32,
+          }}
+        >
+          <Ionicons name="flag-outline" size={12} color={colors.textMuted} />
+          <Text variant="caption" color="textMuted">
+            Report reply
+          </Text>
+        </Pressable>
       ) : null}
     </View>
   );

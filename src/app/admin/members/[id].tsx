@@ -244,6 +244,20 @@ export default function MemberScreen() {
         <StatTile label="Yard listings" value={String(m.counts.yardListings)} />
       </StatGrid>
 
+      {!m.isSelf && !m.admin ? (
+        <Button
+          label="Pause account…"
+          variant="outline"
+          accessibilityHint="Suspend this member for a set time, with a reason"
+          onPress={() =>
+            router.push({
+              pathname: '/admin/suspensions',
+              params: { userId: m.id, name: m.displayName },
+            } as never)
+          }
+        />
+      ) : null}
+
       {m.verificationStatus === 'pending' ? (
         <Button label="Review in Verify accounts" onPress={() => router.push('/review-accounts')} />
       ) : null}

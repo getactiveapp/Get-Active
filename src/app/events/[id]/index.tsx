@@ -139,7 +139,9 @@ export default function EventDetailsScreen() {
   const orgOfficer = Boolean(
     event.organization_id && managedOrgIds.includes(event.organization_id),
   );
-  const canRegister = permissions.has('events.register');
+  // No new sign-ups while a University Admin reviews reports (the database refuses them too).
+  const canRegister = permissions.has('events.register') && !event.under_review_at;
+  const canReport = phase !== 'draft' && event.created_by !== userId && !canManage;
   // Only University Admins hold roles.manage; the database enforces featuring itself.
   const canFeature = permissions.has('roles.manage');
   const popularity = popularityText(event);
@@ -253,6 +255,17 @@ export default function EventDetailsScreen() {
         />
       ) : null}
       {phase === 'ended' ? <Notice message="This event has ended." /> : null}
+      {ev.under_review_at && phase !== 'cancelled' ? (
+        <Notice
+          tone="brand"
+          title="Under review"
+          message={
+            canManage
+              ? 'Several members reported this event, so it’s hidden from the feed while a University Admin reviews it. People who already signed up still see it. You’ll be told the decision.'
+              : 'A University Admin is reviewing this event. It isn’t taking new sign-ups for now.'
+          }
+        />
+      ) : null}
 
       {phase === 'upcoming' || phase === 'live' ? (
         registered ? (
@@ -331,6 +344,20 @@ export default function EventDetailsScreen() {
               logger.warn('Share failed', e);
               setError('Sharing isn’t available right now.');
             })
+          }
+        />
+      ) : null}
+
+      {canReport ? (
+        <Button
+          label="Report event"
+          variant="ghost"
+          leftIcon={<Ionicons name="flag-outline" size={18} color={colors.text} />}
+          onPress={() =>
+            router.push({
+              pathname: '/report',
+              params: { eventId: ev.id, name: ev.title },
+            } as never)
           }
         />
       ) : null}
