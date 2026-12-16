@@ -1,8 +1,9 @@
 # Phase 13 progress log (SECURITY / PRIVACY / SAFETY)
 
 Branch `phase-13-safety` (stacked on `active-alum-stripe`), worktree `/workspace/Get-Active-p13`.
-Draft PR into `active-alum-stripe`. DEV only (vewkyqyamwawyxflxiln). Nothing applied to PROD
-(lqtbkuqvoiiljmnoixei). Main untouched, nothing merged. Started 2026-12-15 10:28 PM ET after Jalen's
+Draft PR #15 into `active-alum-stripe`. Built and tested on DEV (vewkyqyamwawyxflxiln). Rolled out to
+PROD (lqtbkuqvoiiljmnoixei) on 2026-12-16 after Jalen's approval (see "PROD rollout" below). Main
+untouched, nothing merged. Started 2026-12-15 10:28 PM ET after Jalen's
 "Start" (t68u). The Stripe live-key work is still parked and was not touched.
 
 Spec roadmap line 561: "PHASE 13 — SECURITY / PRIVACY / SAFETY: Permissions, location privacy, security,
@@ -97,9 +98,64 @@ pg_net move.
 reply reports, 03 paused accounts, 04 moderation hub, 05 privacy & safety, 06 HYPE MAN crisis answer,
 07 report event, 08 paused member profile, 09 event under review (host view).
 
-## Blocked / not done
+## Blocked / not done (as of the DEV work)
 
-- The `SUPABASE_ACCESS_TOKEN` is expired ("Invalid access token"), so Edge Function secrets could not be
+- The `SUPABASE_ACCESS_TOKEN` was expired ("Invalid access token"), so Edge Function secrets could not be
   listed or set. HYPE MAN uses `HYPE_MAN_MODERATION_API_KEY`, then `HYPE_MAN_API_KEY` when the provider is
   OpenAI, then `YARD_MODERATION_API_KEY`. No secrets were changed.
 - Nothing applied to PROD. PROD rollout needs Jalen's approval.
+
+Both were resolved by the PROD rollout below (a new token was provided).
+
+## PROD rollout (lqtbkuqvoiiljmnoixei)
+
+Approval: Jalen, Dec 16, 2026, 12:30 AM ET, t71u: "I approve" (approving the 12 decisions and putting
+Phase 13 on the real app). Main untouched, nothing merged.
+
+### PROD migrations (file -> applied version)
+
+| File                                                | PROD version   | DEV version    |
+| --------------------------------------------------- | -------------- | -------------- |
+| 20261207005500_safety_reports_moderation.sql        | 20261216053154 | 20261216034421 |
+| 20261207005600_blocking_everywhere.sql              | 20261216053157 | 20261216034423 |
+| 20261207005700_privacy_export_and_advisor_fixes.sql | 20261216053201 | 20261216034425 |
+| 20261207005800_hype_man_report_privacy.sql          | 20261216053205 | 20261216040043 |
+
+Applied in order with the Supabase MCP connector. Stored contents md5-match the files and the DEV
+copies. The migration history table was not edited.
+
+### Edge Function
+
+`hype-man` deployed to PROD as version 3 (was version 2), verify_jwt on, one bundled `index.ts`. The
+deployed source md5-matches DEV version 8 exactly.
+
+### Moderation key (names only, no values read out)
+
+| Secret                      | DEV                | PROD               |
+| --------------------------- | ------------------ | ------------------ |
+| HYPE_MAN_MODERATION_API_KEY | missing            | missing            |
+| HYPE_MAN_API_KEY            | present            | present            |
+| HYPE_MAN_PROVIDER           | present (= openai) | present (= openai) |
+| YARD_MODERATION_API_KEY     | missing            | missing            |
+
+So both projects moderate with `HYPE_MAN_API_KEY` (provider is OpenAI). No secrets were changed.
+
+### PROD advisors (before -> after)
+
+| Finding                                                      | Before | After                                             |
+| ------------------------------------------------------------ | ------ | ------------------------------------------------- |
+| Security: extension_in_public                                | 1      | 0                                                 |
+| Security: authenticated_security_definer_function_executable | 82     | 88 (the same 6 intentional member RPCs as on DEV) |
+| Performance: unindexed_foreign_keys                          | 5      | 0                                                 |
+| Performance: multiple_permissive_policies                    | 12     | 0                                                 |
+| Performance: unused_index                                    | 135    | 147 (new indexes, not used yet)                   |
+
+### PROD smoke tests
+
+- pg_net is in the `extensions` schema; `net.http_post` still resolves for the push dispatcher.
+- All 8 cron jobs active. Every run after the migrations succeeded, including
+  `get-active-push-dispatch` (0 failures).
+- Signed-out users (anon) can execute only `check_signup_email`.
+- hype-man PROD: no auth header -> 401 from the gateway; anon key + POST -> 401 "Sign in to use
+  HYPE MAN."; anon key + GET -> 405 "Use POST". The function is up and enforces sign-in.
+- PROD still has 0 users, 0 reports, 0 suspensions, 0 HYPE MAN messages. No test data was created.
