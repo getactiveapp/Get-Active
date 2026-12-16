@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AutoCheckInSync } from '@/components/auto-check-in-sync';
@@ -12,6 +12,7 @@ import { NotificationsProvider } from '@/features/notifications';
 import { MyProfileProvider, useMyProfile } from '@/features/profile';
 import { PushSync } from '@/features/push';
 import { logger } from '@/lib/logger';
+import { SplashOverlay } from '@/features/splash/splash-overlay';
 import { ThemeProvider, useTheme } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -22,6 +23,10 @@ function RootNavigator() {
   const { status, devPreview, recovery } = useSession();
   const profile = useMyProfile();
   const { colors, scheme } = useTheme();
+  // Cold-start splash: the native splash stays up until the animated overlay is laid out on top of
+  // the app, so there is no flash between them.
+  const [splashShown, setSplashShown] = useState(false);
+  const onSplashShown = useCallback(() => setSplashShown(true), []);
 
   const gate: ProfileGate =
     profile.status === 'ready'
@@ -37,8 +42,8 @@ function RootNavigator() {
   }, [colors.background]);
 
   useEffect(() => {
-    if (access !== 'loading') void SplashScreen.hideAsync();
-  }, [access]);
+    if (access !== 'loading' && splashShown) void SplashScreen.hideAsync();
+  }, [access, splashShown]);
 
   // Daily "active member" signal for university analytics (date only; migration 4100).
   useRecordActivity(access === 'app' && status === 'signed_in');
@@ -296,6 +301,7 @@ function RootNavigator() {
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>
+      <SplashOverlay onShown={onSplashShown} />
     </>
   );
 }
