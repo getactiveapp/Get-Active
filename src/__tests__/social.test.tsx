@@ -589,7 +589,7 @@ describe('Social (Phase 7)', () => {
     expect(screen.getByText('Add a note explaining the decision.')).toBeTruthy();
     expect(rpc).not.toHaveBeenCalledWith('moderate_report', expect.anything());
     await fireEvent.changeText(
-      screen.getByLabelText('Note (shared with the member; needed except to dismiss)'),
+      screen.getByLabelText('Note (the member sees it; needed except to dismiss)'),
       'Keep messages respectful',
     );
     await fireEvent.press(screen.getByText('3 days'));

@@ -159,7 +159,11 @@ function ReportCard({ report, onDone }: { report: OpenReport; onDone: () => void
           />
         ) : null}
         <Input
-          label="Note (shared with the member; needed except to dismiss)"
+          label={
+            hasMember
+              ? 'Note (the member sees it; needed except to dismiss)'
+              : 'Reason for your decision (needed except to dismiss)'
+          }
           value={note}
           onChangeText={setNote}
           maxLength={NOTE_MAX}
