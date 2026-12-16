@@ -6,8 +6,7 @@
 - User-generated content: **Yes** (posts, photos, events, Yard listings, comments). Moderation: report, block,
   automated text moderation (OpenAI moderation on HYPE MAN and Yard), University Admin review.
 - Users can communicate/interact: **Yes** (posts, comments, Yard offers). No private 1:1 chat between members.
-- Shares location with other users: **No** (location is used only for the user's own check-in; Friend Finder — confirm
-  its visibility rules before answering; if it shows attendance at events to friends, answer per Google IARC "shares location" guidance).
+- Shares location with other users: **No** (location is used only for the user's own check-in; Friend Finder is an opt-in classmate match feature with no location).
 - AI chatbot / generative AI: **Yes** (HYPE MAN) — Apple's 2025 questionnaire asks about this explicitly.
 - Unrestricted web access: **No**. Gambling/contests: **No**. Medical: **No**.
 - Purchases: **Yes** (Active Alum / Active Member subscriptions via Stripe on the web).

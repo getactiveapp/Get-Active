@@ -45,3 +45,38 @@ Android versionCode; marketing version is `version: '0.1.0'` in app.config.ts (b
   widening the wording to "posts, events and The Yard"; see decisions).
 - Notifications: iOS has no usage string (system prompt); Android 13 POST_NOTIFICATIONS. In-app pre-prompt explains it.
 - Microphone and motion: disabled.
+
+## Deletion audit (details in docs/store/review-notes.md)
+
+- In-app deletion: OK (Apple 5.1.1(v), Google in-app path). DB data cascades (checked FKs on DEV, read-only).
+- GAP: uploaded photos in Storage are not deleted with the account (DEV: 5 yard-photos objects with no owner — the Phase 9
+  leftovers, untouched). Fix next run with a server-side cleanup, DEV first.
+- GAP: Google needs a public web page to request deletion — needs a domain/support site.
+
+## Auth (DEV) review
+
+- Leaked-password protection: **not available** — org "Get active" is on the **Free** plan; Supabase docs: "Leaked password
+  protection is available on the Pro Plan and above." Not enabled on DEV or PROD.
+- The Management API auth-config endpoint returned **403** for the current token, so hosted DEV redirect URLs / templates
+  couldn't be read this run. Repo config (supabase/config.jsonc): site_url `getactive-dev://`, redirect allow-list
+  `getactive-dev://**, getactive-preview://**, getactive://**`, OTP 6 digits / 1 h, secure password + email change on.
+- Branded templates (red/black/white, link + 6-digit code, logo slot for a hosted G+A image): docs/auth-email-templates/.
+  Not applied anywhere.
+
+## PROD changes prepared (NOT applied — need Jalen's explicit approval)
+
+1. Auth → URL configuration: Site URL `getactive://`; redirect allow-list `getactive://**` only (remove dev/preview schemes on PROD).
+2. Auth → Email templates: paste docs/auth-email-templates/{confirmation,recovery,email_change}.html with subjects from
+   supabase/config.jsonc, after filling [LEGAL ENTITY NAME]/[CONTACT EMAIL] and the hosted logo URL.
+3. Custom SMTP (sender e.g. no-reply@[domain]) — Supabase's built-in mailer is rate-limited and not for production.
+4. Leaked-password protection ON — requires upgrading to Pro (cost decision).
+5. EAS "production" environment variables (PROD URL + anon key) — EAS dashboard, not Supabase.
+
+## Left for next run
+
+- Storage cleanup on account deletion (DEV migration/Edge Function + tests), then PROD with approval.
+- Hosted pages: privacy policy, terms, support/contact, account-deletion request (need domain decision).
+- Contact info inside the app (Apple 1.2) once [CONTACT EMAIL] is decided.
+- Android background-location prominent-disclosure check + Play declaration video; verify iOS geofencing on a device.
+- Screenshots of the new Privacy/Terms screens (emulator not run this time) and store screenshots.
+- TestFlight / Play internal testing / submission once accounts exist.

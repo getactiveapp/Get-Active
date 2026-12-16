@@ -16,7 +16,7 @@ Account details: your name, university email address, password (stored only as a
 
 Verification and roles: whether your university account is verified, approvals for Active Member or Active Alum status, organization roles and University Admin roles.
 
-Content you create: posts, photos, events, organization profiles, comments and likes, The Yard listings, offers and bids, reports you file, and messages you send to HYPE MAN.
+Content you create: posts, photos, events, organization profiles, comments and likes, The Yard listings, offers and bids, Friend Finder settings, likes and matches (only if you turn Friend Finder on), reports you file, and messages you send to HYPE MAN.
 
 Event activity: events you register for, check-ins and attendance history, and manual check-in requests you submit.
 
