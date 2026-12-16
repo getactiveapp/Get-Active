@@ -295,7 +295,7 @@ describe('Social (Phase 7)', () => {
     expect(await screen.findByText('Try again')).toBeTruthy();
     expect(screen.queryByText('Social opens after verification')).toBeNull();
     fail = false;
-    fireEvent.press(screen.getByText('Try again'));
+    await fireEvent.press(screen.getByText('Try again'));
     expect(await screen.findByText('Jazz Night on the Yard Friday!')).toBeTruthy();
   });
 

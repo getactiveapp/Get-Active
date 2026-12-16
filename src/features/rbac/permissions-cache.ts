@@ -32,6 +32,14 @@ export function readCachedPermissions(
   return entry.permissions;
 }
 
+/**
+ * The last answer for this key, however old. Screens keep showing it while a fresher one loads,
+ * so a screen that stays open past the TTL never drops back to "loading" (Phase 14 fix).
+ */
+export function readLastPermissions(key: string): readonly string[] | null {
+  return entry && entry.key === key ? entry.permissions : null;
+}
+
 /** Stores the answer (only one user/key is kept) and tells every mounted screen. */
 export function writeCachedPermissions(
   key: string,

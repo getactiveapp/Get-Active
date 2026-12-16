@@ -253,7 +253,7 @@ describe('Dashboard and admin screens (Phase 10)', () => {
     expect(await screen.findByText('Try again')).toBeTruthy();
     expect(screen.queryByText('Dashboard is for Faculty, Staff and admins')).toBeNull();
     fail = false;
-    fireEvent.press(screen.getByText('Try again'));
+    await fireEvent.press(screen.getByText('Try again'));
     await waitFor(() => expect(screen.queryByText('Try again')).toBeNull());
   });
 

@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 import {
   invalidateCachedPermissions,
   readCachedPermissions,
+  readLastPermissions,
   sharedPermissionsRequest,
   subscribePermissions,
   writeCachedPermissions,
@@ -92,7 +93,8 @@ export function usePermissions(): PermissionsState & { reload: () => void } {
     setNonce((n) => n + 1);
   }, [cacheKey]);
 
-  const cached = cacheKey ? readCachedPermissions(cacheKey) : null;
+  // Last known answer, even past the TTL: freshness only decides whether to ask again on mount.
+  const cached = cacheKey ? readLastPermissions(cacheKey) : null;
   // Same object while the shared answer is the same, so screens can use it in effect deps.
   const cachedSet = useMemo(() => (cached ? new PermissionSet(cached) : null), [cached]);
   let state: PermissionsState;
