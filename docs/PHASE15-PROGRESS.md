@@ -80,3 +80,16 @@ Android versionCode; marketing version is `version: '0.1.0'` in app.config.ts (b
 - Android background-location prominent-disclosure check + Play declaration video; verify iOS geofencing on a device.
 - Screenshots of the new Privacy/Terms screens (emulator not run this time) and store screenshots.
 - TestFlight / Play internal testing / submission once accounts exist.
+
+## Run 2 — account deletion storage cleanup
+- Migration `supabase/migrations/20261207006100_account_deletion_storage_cleanup.sql`: BEFORE DELETE trigger on
+  auth.users queues the account's Storage files (uploaded by it, in its personal folders, referenced by its avatar /
+  posts / Yard listings, or in folders of events/orgs that disappear with it) into `private.storage_deletion_queue`,
+  then asks the Edge Function to run. pg_cron `get-active-storage-cleanup` retries every 10 minutes.
+- Edge Function `supabase/functions/account-storage-cleanup/index.ts` (verify_jwt off; requires the random
+  `x-cleanup-token` known only to the database) removes the files through the Storage API.
+- Tests: `supabase/tests/phase15_storage_cleanup_test.sql` (added to run-local.sh). Local DB suite passes.
+- DEV: migration applied, version **20261216192801**; function deployed (v1, ACTIVE); project_url set on DEV.
+  Smoke test: wrong/missing token → 401; correct token → 200 {"removed":0,"failed":0}; 5 orphan photos untouched.
+- PROD: NOT applied. Needs approval for the migration, the function deploy (verify_jwt off) and setting
+  `private.storage_cleanup_config.project_url = 'https://lqtbkuqvoiiljmnoixei.supabase.co'`.
