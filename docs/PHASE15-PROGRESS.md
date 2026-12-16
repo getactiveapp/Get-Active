@@ -139,3 +139,31 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
   (200, removed 1). 5 old orphan Yard photos still present. The 2 audit rows from the test were removed.
 - Screenshots: light welcome/Terms/Help & support retaken; dark Privacy/Terms/Help & support/sign-up agreement taken
   using Profile > Appearance > Dark (the emulator runs Android 7.1, which has no system dark mode).
+
+## Run 4
+
+- Root cause of the missing automatic cleanup call: API sessions (PostgREST, role authenticator) preload the
+  "safeupdate" library, which rejects UPDATE without WHERE. private.request_storage_cleanup() updated the queue with
+  no WHERE, so the call failed with 21000 "UPDATE requires a WHERE clause", and the trigger swallowed the error.
+  Diagnosed by logging inside the function on DEV (diag table dropped by the fix migration).
+- Fix: supabase/migrations/20261207006200_storage_cleanup_safeupdate_fix.sql (adds WHERE true), DEV version 20261216204013.
+- Retry job: pg_cron get-active-storage-cleanup (every 10 min, runs as postgres, no safeupdate) cleared the 2 queued
+  test avatars on its own at 20:40 UTC (3:40 PM ET), response 200 removed 2. Running the job command directly also
+  cleared a queued item.
+- End to end after the fix: throwaway user + avatar + delete_my_account via the API -> cleanup response 200 removed 1
+  at the moment of deletion (20:40:25 UTC), queue empty, only the 5 old orphan Yard photos remain.
+- Sign-up email error on DEV: auth log 20:07:03 UTC (3:07 PM ET): 535 "Authentication credentials invalid" while
+  sending the confirmation email. Not a rate limit: the SMTP login was rejected. No auth settings changed.
+- CI: cherry-picked the Expo bump onto phase-14-testing (6da6689) and splash-screen (3f8aaf0).
+
+## PROD changes prepared (NOT applied, need Jalen's approval), updated
+
+1. Migration 20261207006100_account_deletion_storage_cleanup.sql AND 20261207006200_storage_cleanup_safeupdate_fix.sql
+   (apply both, in that order).
+2. Deploy Edge Function account-storage-cleanup to PROD (verify_jwt off; it checks its own token).
+3. Set private.storage_cleanup_config.project_url = 'https://lqtbkuqvoiiljmnoixei.supabase.co' on PROD.
+4. Auth URL configuration on PROD: Site URL getactive://, allow-list getactive://** only.
+5. Branded auth email templates (docs/auth-email-templates/), after filling blanks and a hosted logo URL.
+6. Custom SMTP for PROD auth emails (the built-in sender is not for production).
+7. Leaked-password protection: needs the Pro plan.
+8. EAS production environment variables (PROD URL + anon key).
