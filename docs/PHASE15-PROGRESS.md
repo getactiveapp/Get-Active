@@ -127,3 +127,15 @@ Saved in /workspace/screenshots-getactive/phase15/. Usable (light): light-privac
 light-signup-agreement.png (shows the agreement line and Privacy/Terms links).
 Covered by an Android "Process system isn't responding" dialog (emulator slow; moved to blocked-by-system-dialog/):
 welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken (stopped on the time check).
+
+## Run 3
+
+- CI: bumped the 6 Expo patch versions with npx expo install --fix; expo-doctor 20/20; both CI jobs green.
+  #16 (phase-14-testing) and #17 (splash-screen) still have the old versions, so expo-doctor fails there too if rerun (not changed).
+- Deletion end-to-end on DEV: throwaway student account created (signup API failed: "Error sending confirmation email",
+  so the confirmed user was inserted directly, then signed in with password). Avatar uploaded via Storage API as the user
+  and set on the profile. delete_my_account: user/profile gone, avatar queued. The immediate trigger call did not reach
+  the Edge Function (queue attempts stayed 0); calling private.request_storage_cleanup() removed it
+  (200, removed 1). 5 old orphan Yard photos still present. The 2 audit rows from the test were removed.
+- Screenshots: light welcome/Terms/Help & support retaken; dark Privacy/Terms/Help & support/sign-up agreement taken
+  using Profile > Appearance > Dark (the emulator runs Android 7.1, which has no system dark mode).
