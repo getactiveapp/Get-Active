@@ -82,9 +82,10 @@ values (current_setting('test.csu')::uuid, '30000000-0000-0000-0000-0000000000ad
 -- ---------------------------------------------------------------------------
 -- Interests
 -- ---------------------------------------------------------------------------
-select test_helpers.act_as_anon();
-select test_helpers.expect((select count(*) = 0 from public.interests), 'anon cannot read the interest catalog');
-select test_helpers.reset_actor();
+-- Phase 14 (6000): anon has no table grant at all now, so check the privilege instead of
+-- counting rows (a select as anon raises "permission denied").
+select test_helpers.expect(not has_table_privilege('anon', 'public.interests', 'select'),
+  'anon cannot read the interest catalog');
 
 select test_helpers.act_as('30000000-0000-0000-0000-000000000001');
 select test_helpers.expect((select count(*) >= 30 from public.interests), 'members can read the interest catalog');

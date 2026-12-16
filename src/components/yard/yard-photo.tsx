@@ -6,6 +6,7 @@ import { View, type DimensionValue } from 'react-native';
 import { yardPhotoUrl } from '@/features/yard';
 import { logger } from '@/lib/logger';
 import { useTheme } from '@/theme';
+import { cachedImageSource } from '@/lib/signed-url';
 
 /** A listing photo from the private yard-photos bucket (signed URL), or a placeholder icon. */
 export function YardPhoto({
@@ -52,7 +53,7 @@ export function YardPhoto({
     >
       {url ? (
         <Image
-          source={{ uri: url }}
+          source={cachedImageSource(url)}
           style={{ width: '100%', height: '100%' }}
           contentFit="cover"
           accessibilityLabel={label}

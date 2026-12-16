@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { Linking } from 'react-native';
 
@@ -292,6 +292,25 @@ describe('Events (Phase 4)', () => {
         university_id: CSU,
       }),
     );
+  });
+
+  it('creators see loading, never the locked screen, while permissions load (Phase 14)', async () => {
+    setup({ me: ari, perms: FACULTY_PERMS, events: [] });
+    const base = rpc.getMockImplementation()!;
+    let release: () => void = () => undefined;
+    rpc.mockImplementation((name, ...rest) =>
+      name === 'my_permissions'
+        ? new Promise((resolve) => {
+            release = () => resolve(base(name, ...rest));
+          })
+        : base(name, ...rest),
+    );
+    await renderRouter(routes, { initialUrl: '/events/new' });
+    await waitFor(() => expect(rpc.mock.calls.some((c) => c[0] === 'my_permissions')).toBe(true));
+    expect(screen.queryByText('Event creation isn’t available')).toBeNull();
+    release();
+    expect(await screen.findByText('Publish event')).toBeTruthy();
+    expect(screen.queryByText('Event creation isn’t available')).toBeNull();
   });
 
   it('students are told event creation isn’t available to them', async () => {

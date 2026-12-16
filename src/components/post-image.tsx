@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { postImageUrl } from '@/features/posts';
 import { logger } from '@/lib/logger';
 import { useTheme } from '@/theme';
+import { cachedImageSource } from '@/lib/signed-url';
 
 /** Post photo from the private post-images bucket. Renders nothing until it loads. */
 export function PostImage({ path, localUri }: { path: string | null; localUri?: string | null }) {
@@ -36,7 +37,7 @@ export function PostImage({ path, localUri }: { path: string | null; localUri?: 
     >
       {url ? (
         <Image
-          source={{ uri: url }}
+          source={cachedImageSource(url)}
           style={{ width: '100%', height: '100%' }}
           contentFit="cover"
           accessibilityLabel="Post photo"

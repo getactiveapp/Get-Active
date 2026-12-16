@@ -159,6 +159,7 @@ function SuspendForm({
                 accessibilityRole="radio"
                 accessibilityState={{ selected, checked: selected }}
                 onPress={() => setDays(o.value)}
+                hitSlop={{ top: 6, bottom: 6 }}
                 style={{
                   paddingHorizontal: spacing.md,
                   paddingVertical: spacing.xs,

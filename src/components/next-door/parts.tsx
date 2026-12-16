@@ -16,6 +16,7 @@ import {
 } from '@/features/next-door';
 import { logger } from '@/lib/logger';
 import { palette, useTheme } from '@/theme';
+import { cachedImageSource } from '@/lib/signed-url';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -132,7 +133,7 @@ export function NextDoorHero({
     <View accessibilityRole="image" accessibilityLabel={`${title} image`} style={{ height }}>
       {uri ? (
         <Image
-          source={{ uri }}
+          source={cachedImageSource(uri)}
           style={{ width: '100%', height }}
           contentFit="cover"
           transition={150}

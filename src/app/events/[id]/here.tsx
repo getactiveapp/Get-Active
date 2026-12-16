@@ -9,9 +9,11 @@ import {
   currentFix,
   locationAccess,
   outcomeMessage,
+  requestLocationAccess,
   type CheckInResult,
 } from '@/features/attendance';
 import { formatEventTime, useCampus } from '@/features/events';
+import { openAppSettings } from '@/features/safety/device';
 import { logger } from '@/lib/logger';
 import { useTheme } from '@/theme';
 
@@ -19,7 +21,7 @@ type Step =
   | { kind: 'locating' }
   | { kind: 'verifying' }
   | { kind: 'done'; result: CheckInResult }
-  | { kind: 'error'; message: string; noLocation?: boolean };
+  | { kind: 'error'; message: string; noLocation?: boolean; title?: string; settings?: boolean };
 
 /**
  * Verification screen (spec §20): takes one fresh high-accuracy fix and asks the
@@ -36,12 +38,25 @@ export default function ImHereVerificationScreen() {
     if (!id) return;
     setStep({ kind: 'locating' });
     try {
-      const { access } = await locationAccess();
+      const current = await locationAccess();
+      let access = current.access;
+      // Opened straight from a notification or link: ask here instead of sending the member back.
+      if (access !== 'granted' && access !== 'services_off' && current.canAskAgain) {
+        access = await requestLocationAccess();
+      }
       if (access !== 'granted') {
+        const blocked = access !== 'services_off' && !(await locationAccess()).canAskAgain;
         setStep({
           kind: 'error',
-          message: 'Location is off for Get Active. Go back and allow location to use I’m Here.',
+          title: 'Location is off',
+          message:
+            access === 'services_off'
+              ? 'Location is turned off on this phone. Turn it on in your phone’s settings, then try again.'
+              : blocked
+                ? 'Location is blocked for Get Active. Allow it in Settings, then try again.'
+                : 'Allow location for Get Active to use I’m Here.',
           noLocation: true,
+          settings: access === 'services_off' || blocked,
         });
         return;
       }
@@ -117,7 +132,11 @@ export default function ImHereVerificationScreen() {
               color={ok ? colors.success : colors.danger}
             />
             <Text variant="title" style={{ textAlign: 'center' }} accessibilityRole="header">
-              {msg ? msg.title : 'Something went wrong'}
+              {msg
+                ? msg.title
+                : step.kind === 'error' && step.title
+                  ? step.title
+                  : 'Something went wrong'}
             </Text>
             <Text color="textMuted" style={{ textAlign: 'center' }}>
               {msg ? msg.message : step.kind === 'error' ? step.message : ''}
@@ -131,6 +150,9 @@ export default function ImHereVerificationScreen() {
         )}
       </View>
       {retryable ? <Button label="Try again" onPress={() => void run()} /> : null}
+      {step.kind === 'error' && step.settings ? (
+        <Button label="Open Settings" variant="outline" onPress={() => void openAppSettings()} />
+      ) : null}
       {manualOffered ? (
         <Button
           label="Check in without location"

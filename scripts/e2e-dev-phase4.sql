@@ -41,6 +41,9 @@ begin
   -- Mo stands in for an approved Active Member (party promoter).
   update public.profiles set account_type = 'active_member'
   where id = 'e2e00000-0000-4000-8000-0000000000a0';
+  -- Since Phase 12 an Active Member needs a paid membership to host events and lead organizations.
+  insert into public.active_member_memberships (user_id, university_id, provider_ref)
+  values ('e2e00000-0000-4000-8000-0000000000a0', csu, 'sub_e2e_mo');
   insert into public.university_admins (university_id, user_id)
   values (csu, 'e2e00000-0000-4000-8000-0000000000ad');
 end $$;

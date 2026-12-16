@@ -16,3 +16,17 @@ export async function signedUrl(bucket: string, path: string): Promise<string> {
   cache.set(key, { url: data.signedUrl, expiresAt: Date.now() + SIGNED_URL_SECONDS * 1000 });
   return data.signedUrl;
 }
+
+/**
+ * Image source for a signed URL with a cache key that doesn't change when the URL is re-signed
+ * (spec §50 "Image optimization"). Uploaded photos are never overwritten (every upload gets a new
+ * timestamped path), so the bucket path alone identifies the image and the phone's disk cache can
+ * reuse it across app launches instead of downloading it again with every new token.
+ */
+export function cachedImageSource(url: string): { uri: string; cacheKey: string } {
+  const marker = '/storage/v1/object/sign/';
+  const at = url.indexOf(marker);
+  if (at === -1) return { uri: url, cacheKey: url };
+  const path = url.slice(at + marker.length).split('?')[0];
+  return { uri: url, cacheKey: `supabase-storage/${path}` };
+}

@@ -6,6 +6,7 @@ import { Text } from '@/components/ui';
 import { avatarUrl } from '@/features/profile';
 import { logger } from '@/lib/logger';
 import { useTheme } from '@/theme';
+import { cachedImageSource } from '@/lib/signed-url';
 
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -55,7 +56,7 @@ export function Avatar({ path, name, size = 48 }: AvatarProps) {
       ]}
     >
       {url ? (
-        <Image source={{ uri: url }} style={shape} contentFit="cover" transition={150} />
+        <Image source={cachedImageSource(url)} style={shape} contentFit="cover" transition={150} />
       ) : (
         <Text variant="bodyStrong" style={{ color: palette.neutral[0], fontSize: size * 0.38 }}>
           {initials(name)}

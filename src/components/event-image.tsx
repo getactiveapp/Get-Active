@@ -6,6 +6,7 @@ import { View, type DimensionValue } from 'react-native';
 import { categoryIcon, eventImageUrl } from '@/features/events';
 import { logger } from '@/lib/logger';
 import { useTheme } from '@/theme';
+import { cachedImageSource } from '@/lib/signed-url';
 
 export interface EventImageProps {
   path: string | null;
@@ -59,7 +60,7 @@ export function EventImage({
     >
       {uri ? (
         <Image
-          source={{ uri }}
+          source={cachedImageSource(uri)}
           style={{ width: '100%', height: '100%' }}
           contentFit="cover"
           transition={150}

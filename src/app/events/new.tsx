@@ -36,9 +36,20 @@ export default function NewEventScreen() {
     interests.status === 'loading' ||
     interests.status === 'idle' ||
     orgs.status === 'loading' ||
-    orgs.status === 'idle'
+    orgs.status === 'idle' ||
+    // Wait for permissions too, so creators never see the locked screen while they load (Phase 14).
+    permissions.status === 'loading' ||
+    permissions.status === 'idle'
   ) {
     return <LoadingState />;
+  }
+  if (permissions.status === 'error') {
+    return (
+      <ErrorState
+        message={permissions.message}
+        retry={{ label: 'Try again', onPress: permissions.reload }}
+      />
+    );
   }
   if (interests.status === 'error') {
     return (

@@ -74,8 +74,13 @@ const { data: marked } = await ana.client.rpc('mark_all_notifications_read');
 check(marked === 1, 'mark all read');
 const { error: prefErr } = await ana.client
   .from('notification_preferences')
-  .upsert({ user_id: ana.user.id, category: 'event_reminders', in_app_enabled: false });
+  .upsert({ user_id: ana.user.id, category: 'posts', in_app_enabled: false });
 check(!prefErr, 'preference saved', prefErr?.message);
+// Event reminders stay on in the app (always-on since 1500).
+const { error: remindersOffErr } = await ana.client
+  .from('notification_preferences')
+  .upsert({ user_id: ana.user.id, category: 'event_reminders', in_app_enabled: false });
+check(!!remindersOffErr, 'event reminders cannot be turned off in the app');
 const { error: accountOffErr } = await ana.client
   .from('notification_preferences')
   .upsert({ user_id: ana.user.id, category: 'account', in_app_enabled: false });
@@ -174,10 +179,13 @@ const { data: hits, error: searchErr } = await ana.client.rpc('search_campus', {
 });
 check(
   !searchErr &&
-    hits?.length === 1 &&
-    hits[0].title === 'E2E Ben' &&
-    hits[0].subtitle === 'E2E Robotics',
+    hits?.some(
+      (h) => h.kind === 'active_member' && h.title === 'E2E Ben' && h.subtitle === 'E2E Robotics',
+    ) &&
+    // Since Phase 6 the approval also creates the organization profile, which search lists too.
+    hits?.every((h) => h.kind === 'active_member' || h.kind === 'organization'),
   'search finds the new Active Member by organization',
+  JSON.stringify(hits),
   searchErr?.message,
 );
 

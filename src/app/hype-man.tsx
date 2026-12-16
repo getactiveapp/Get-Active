@@ -242,7 +242,8 @@ function Chat({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="HYPE MAN chat options"
-              hitSlop={8}
+              // 22dp icon + 13dp on each side = 48dp touch target (Phase 14).
+              hitSlop={13}
               onPress={() => setMenuOpen(true)}
             >
               <Ionicons name="ellipsis-horizontal" size={22} color={colors.text} />

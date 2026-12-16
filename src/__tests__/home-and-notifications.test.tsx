@@ -118,6 +118,13 @@ describe('Home (Phase 3)', () => {
     expect(screen.getByText('Nothing posted yet')).toBeTruthy();
   });
 
+  it('asks the backend for permissions once when several parts of the app need them (Phase 14)', async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+    expect(await screen.findByText(/, Jo$/)).toBeTruthy();
+    const calls = rpc.mock.calls.filter(([name]) => name === 'my_permissions');
+    expect(calls).toHaveLength(1);
+  });
+
   it('keeps Become an Active Member and Interests under Settings on Profile', async () => {
     await renderRouter(routes, { initialUrl: '/profile' });
     expect(await screen.findByText('Settings')).toBeTruthy();

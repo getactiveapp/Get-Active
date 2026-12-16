@@ -234,6 +234,29 @@ describe('Dashboard and admin screens (Phase 10)', () => {
     expect(screen.queryByText('Dashboard')).toBeNull();
   });
 
+  it('a student opening /dashboard sees the locked message on the themed screen (Phase 14)', async () => {
+    setup({ me: sam, perms: MEMBER });
+    await renderRouter(routes, { initialUrl: '/dashboard' });
+    expect(await screen.findByText('Dashboard is for Faculty, Staff and admins')).toBeTruthy();
+  });
+
+  it('the Dashboard shows Try again, not the locked message, when permissions fail (Phase 14)', async () => {
+    setup({ me: stu, perms: STAFF });
+    const base = rpc.getMockImplementation()!;
+    let fail = true;
+    rpc.mockImplementation((name, ...rest) =>
+      name === 'my_permissions' && fail
+        ? Promise.resolve({ data: null, error: { message: 'Network request failed' } })
+        : base(name, ...rest),
+    );
+    await renderRouter(routes, { initialUrl: '/dashboard' });
+    expect(await screen.findByText('Try again')).toBeTruthy();
+    expect(screen.queryByText('Dashboard is for Faculty, Staff and admins')).toBeNull();
+    fail = false;
+    await fireEvent.press(screen.getByText('Try again'));
+    await waitFor(() => expect(screen.queryByText('Try again')).toBeNull());
+  });
+
   it('shows Staff their events but not university analytics or moderation', async () => {
     setup({
       me: stu,

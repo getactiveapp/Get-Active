@@ -7,7 +7,7 @@ import { Chip } from '@/components/chip';
 import { FeedList } from '@/components/feed-list';
 import { FriendFinderDiscover } from '@/components/friend-finder/discover';
 import { NearbyUniversitiesList } from '@/components/next-door/nearby-list';
-import { Button, EmptyState, LoadingState, Screen, Text } from '@/components/ui';
+import { Button, EmptyState, ErrorState, LoadingState, Screen, Text } from '@/components/ui';
 import { canUseFriendFinder } from '@/features/rbac';
 import { FEED_SCOPES, type FeedScope, newCountLabel, usePostViewer } from '@/features/social';
 import { useTheme } from '@/theme';
@@ -59,7 +59,8 @@ function HeaderIcon({
 
 function SocialBody({ section, onSection }: { section: Section; onSection: (s: Section) => void }) {
   const { colors, spacing, radius } = useTheme();
-  const { viewer, campus, permissions } = usePostViewer();
+  const { viewer, campus, permissions, permissionsLoading, permissionsError, reloadPermissions } =
+    usePostViewer();
   const [scope, setScope] = useState<FeedScope>('for_you');
   const [refreshKey, setRefreshKey] = useState(0);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -146,8 +147,13 @@ function SocialBody({ section, onSection }: { section: Section; onSection: (s: S
         </View>
       }
     >
-      {campus.loading ? (
+      {campus.loading || permissionsLoading ? (
         <LoadingState />
+      ) : permissionsError ? (
+        <ErrorState
+          message={permissionsError}
+          retry={{ label: 'Try again', onPress: reloadPermissions }}
+        />
       ) : !viewer ? (
         <EmptyState
           icon="lock-closed-outline"

@@ -23,7 +23,7 @@ export function Toggle({
   locked = false,
   accessibilityHint,
 }: ToggleProps) {
-  const { colors, palette, radius, spacing } = useTheme();
+  const { colors, palette, radius, spacing, minTouchTarget } = useTheme();
   if (locked) {
     return (
       <View
@@ -59,6 +59,8 @@ export function Toggle({
       trackColor={{ true: colors.primary, false: colors.border }}
       thumbColor={palette.neutral[0]}
       ios_backgroundColor={colors.border}
+      // Android's native switch is ~27dp tall; keep the touch target at least 48dp (Phase 14).
+      style={{ minHeight: minTouchTarget, minWidth: minTouchTarget }}
     />
   );
 }

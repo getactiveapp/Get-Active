@@ -9,6 +9,11 @@ update public.profiles set username = 'e2e_ana' where id = 'e2e00000-0000-4000-8
 -- Usernames for Faculty / alumni officer checks (2800).
 update public.profiles set username = 'e2e_fay' where id = 'e2e00000-0000-4000-8000-00000000000f';
 update public.profiles set username = 'e2e_al' where id = 'e2e00000-0000-4000-8000-0000000000a1';
+-- Since Phase 12 officers need a paid Active Member membership. Ben's is created up front so it is
+-- in place when the script's application is approved (Mo's comes from the Phase 4 setup).
+insert into public.active_member_memberships (user_id, university_id, provider_ref)
+select id, university_id, 'sub_e2e_ben' from public.profiles
+where id = 'e2e00000-0000-4000-8000-00000000000b';
 
 -- == teardown == (the script removes uploaded logos and post photos through the Storage API first)
 -- delete from public.audit_log

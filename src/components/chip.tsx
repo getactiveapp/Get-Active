@@ -21,6 +21,8 @@ export function Chip({ label, selected, onPress, role = 'checkbox', disabled = f
       accessibilityLabel={label}
       onPress={onPress}
       disabled={disabled}
+      // 40 pt tall chips get a 48 pt touch area (Android 48 dp / iOS 44 pt guidance).
+      hitSlop={{ top: 4, bottom: 4 }}
       style={({ pressed }) => ({
         paddingHorizontal: spacing.md,
         paddingVertical: spacing.sm,
