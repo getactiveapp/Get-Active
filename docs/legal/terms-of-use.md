@@ -6,7 +6,7 @@ Last updated: [Effective date — to be set at launch]
 
 ## Agreement
 
-These Terms are an agreement between you and [LEGAL ENTITY NAME]. By creating an account or using Get Active you agree to them and to our Privacy Policy.
+These Terms are an agreement between you and Get Active. By creating an account or using Get Active you agree to them and to our Privacy Policy (https://getactiveapp.net/privacy). These Terms are also published at https://getactiveapp.net/terms.
 
 ## Eligibility and accounts
 
@@ -50,4 +50,4 @@ Get Active is provided “as is”. To the extent the law allows, we aren’t li
 
 ## Governing law and contact
 
-These Terms are governed by the laws of [GOVERNING LAW / JURISDICTION]. Contact: [CONTACT EMAIL].
+These Terms are governed by the laws of [GOVERNING LAW / JURISDICTION]. Contact: support@getactiveapp.net or https://getactiveapp.net/support.

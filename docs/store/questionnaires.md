@@ -34,7 +34,7 @@ Tracking: **No** (no third-party ads, no data broker sharing, no IDFA). All item
 
 ## Google Play Data safety
 
-- Data encrypted in transit: **Yes**. Users can request deletion: **Yes** (in-app + [DELETION REQUEST URL]).
+- Data encrypted in transit: **Yes**. Users can request deletion: **Yes** (in-app + https://getactiveapp.net/delete-account).
 - Data shared with third parties: providers acting on our behalf (Supabase, OpenAI, Stripe, Expo/FCM) count as
   **service providers, not "sharing"** under Google's definitions.
 

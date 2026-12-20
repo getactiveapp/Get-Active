@@ -167,3 +167,14 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
 6. Custom SMTP for PROD auth emails (the built-in sender is not for production).
 7. Leaked-password protection: needs the Pro plan.
 8. EAS production environment variables (PROD URL + anon key).
+
+## Step 1 details from Jalen (t82u, Dec 20, 2026, 11:29 AM ET)
+
+- Legal company name: **Get Active**
+- Support email: **support@getactiveapp.net**
+- Website for public legal, support and account deletion/management pages: **https://getactiveapp.net**
+  - Planned pages: https://getactiveapp.net/privacy, /terms, /support, /delete-account (not published yet).
+- Updated: src/config/support.ts (SUPPORT_EMAIL, SUPPORT_URL), src/features/legal/content.ts and regenerated
+  docs/legal/_.md, docs/store/{metadata,questionnaires,review-notes}.md, docs/auth-email-templates/_.html,
+  tests src/config/**tests**/support.test.ts and src/features/legal/**tests**/legal.test.tsx.
+- Still placeholders: governing law, minimum age, refund policy, effective date, hosted logo URL for emails.

@@ -3,9 +3,14 @@ import { describe, expect, it } from '@jest/globals';
 import { SUPPORT_EMAIL, supportEmail, supportUrl } from '@/config/support';
 
 describe('support contact config', () => {
-  it('ships blank until Jalen sets a real address', () => {
-    expect(SUPPORT_EMAIL).toBe('');
-    expect(supportEmail()).toBeNull();
+  it('uses the support address and page Jalen confirmed (t82u)', () => {
+    expect(SUPPORT_EMAIL).toBe('support@getactiveapp.net');
+    expect(supportEmail()).toBe('support@getactiveapp.net');
+    expect(supportUrl()).toBe('https://getactiveapp.net/support');
+  });
+
+  it('treats a blank address as not set', () => {
+    expect(supportEmail('')).toBeNull();
   });
 
   it('treats blanks and placeholders as not set', () => {

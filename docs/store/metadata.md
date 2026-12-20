@@ -9,11 +9,11 @@
 | Primary category              | Social Networking (alt: Lifestyle / Education — decision)                                                  |                          |
 | Secondary category (Apple)    | Lifestyle                                                                                                  |                          |
 | Keywords (Apple, 100 chars)   | campus,college,university,events,student,check in,organizations,alumni,marketplace,greek                   | 100                      |
-| Support URL                   | [SUPPORT URL] (must be a live page with contact info — required by Apple 1.2/Google)                       |                          |
-| Marketing URL                 | [MARKETING URL] (optional)                                                                                 |                          |
-| Privacy Policy URL            | [PRIVACY POLICY URL] — host docs/legal/privacy-policy.md publicly; required by both stores                 |                          |
-| Account deletion URL (Google) | [DELETION REQUEST URL] — see review-notes.md                                                               |                          |
-| Copyright                     | [YEAR] [LEGAL ENTITY NAME]                                                                                 |                          |
+| Support URL                   | https://getactiveapp.net/support (must be a live page with contact info — required by Apple 1.2/Google)    |                          |
+| Marketing URL                 | https://getactiveapp.net (optional)                                                                        |                          |
+| Privacy Policy URL            | https://getactiveapp.net/privacy — host docs/legal/privacy-policy.md publicly; required by both stores     |                          |
+| Account deletion URL (Google) | https://getactiveapp.net/delete-account — see review-notes.md                                              |                          |
+| Copyright                     | [YEAR] Get Active                                                                                          |                          |
 
 ## Description (draft, ≤4000 chars)
 

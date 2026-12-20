@@ -2,12 +2,11 @@
  * Support contact (Phase 15, Apple guideline 1.2: apps with user-generated content must publish
  * contact information so users can reach the developer).
  *
- * TODO(Jalen): set SUPPORT_EMAIL to the real support address before launch. It is intentionally
- * blank: while it is empty the app shows "Support contact coming soon" instead of an email button.
- * Optionally set SUPPORT_URL to a public support page.
+ * Values confirmed by Jalen on Dec 20, 2026 (t82u). If SUPPORT_EMAIL is ever blank, the app shows
+ * "Support contact coming soon" instead of an email button.
  */
-export const SUPPORT_EMAIL = '';
-export const SUPPORT_URL = '';
+export const SUPPORT_EMAIL = 'support@getactiveapp.net';
+export const SUPPORT_URL = 'https://getactiveapp.net/support';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

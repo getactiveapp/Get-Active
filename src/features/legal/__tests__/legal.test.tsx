@@ -44,10 +44,19 @@ describe('legal documents', () => {
     expect(text).toContain('never your coordinates');
   });
 
-  it('leaves legal entity, contact and governing law blank for review', () => {
+  it('uses the confirmed legal entity, support email and website, and keeps the open blanks', () => {
     const all = JSON.stringify([PRIVACY_POLICY, TERMS_OF_USE]);
-    expect(all).toContain('[LEGAL ENTITY NAME]');
-    expect(all).toContain('[CONTACT EMAIL]');
-    expect(all).toContain('[GOVERNING LAW / JURISDICTION]');
+    expect(all).not.toContain('[LEGAL ENTITY NAME]');
+    expect(all).not.toContain('[CONTACT EMAIL]');
+    expect(all).toContain('support@getactiveapp.net');
+    expect(all).toContain('https://getactiveapp.net/delete-account');
+    for (const blank of [
+      '[GOVERNING LAW / JURISDICTION]',
+      '[Effective date — to be set at launch]',
+      '[Refund policy — to be decided.]',
+      '[13/16 — confirm with counsel]',
+    ]) {
+      expect(all).toContain(blank);
+    }
   });
 });

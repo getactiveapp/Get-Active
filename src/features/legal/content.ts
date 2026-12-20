@@ -2,8 +2,8 @@
  * Privacy Policy and Terms of Use shown in the app (Phase 15). docs/legal/*.md are generated from
  * this file (scripts/gen-legal-docs.mjs) so the app and the docs never drift apart.
  *
- * DRAFT: both documents must be reviewed by Jalen and a lawyer before launch. Blanks in [brackets]
- * (legal entity, contact email, governing law, effective date) are deliberately left unfilled.
+ * DRAFT: both documents must be reviewed by Jalen and a lawyer before launch. Legal entity, support email and website were confirmed by Jalen on Dec 20, 2026 (t82u).
+ * Blanks in [brackets] (governing law, minimum age, refund policy, effective date) are deliberately left unfilled.
  */
 export interface LegalSection {
   heading: string;
@@ -27,7 +27,7 @@ export const PRIVACY_POLICY: LegalDocument = {
     {
       heading: 'Who we are',
       paragraphs: [
-        'Get Active is a campus-life app operated by [LEGAL ENTITY NAME] ("we", "us"). Questions about this policy or your data: [CONTACT EMAIL].',
+        'Get Active is a campus-life app operated by Get Active ("we", "us"). Questions about this policy or your data: support@getactiveapp.net. This policy is also published at https://getactiveapp.net/privacy.',
         'This policy explains what Get Active collects, why, who we share it with, how long we keep it and the choices you have.',
       ],
     },
@@ -91,15 +91,15 @@ export const PRIVACY_POLICY: LegalDocument = {
       heading: 'Your choices and rights',
       paragraphs: [
         'Download my data: Profile → Privacy & safety → Download my data gives you a copy of your account data.',
-        'Delete your account: Profile → Delete account permanently deletes your account and the content tied to it. If you have an active paid subscription, the app asks you to cancel it first so you aren’t charged again. You can also request deletion at [DELETION REQUEST URL] or by emailing [CONTACT EMAIL].',
+        'Delete your account: Profile → Delete account permanently deletes your account and the content tied to it. If you have an active paid subscription, the app asks you to cancel it first so you aren’t charged again. You can also request deletion at https://getactiveapp.net/delete-account or by emailing support@getactiveapp.net.',
         'Notifications, location, camera and photos can be turned off at any time in the app or in your phone’s settings.',
-        'Depending on where you live you may have additional rights (for example to access, correct or object). Contact [CONTACT EMAIL].',
+        'Depending on where you live you may have additional rights (for example to access, correct or object). Contact support@getactiveapp.net.',
       ],
     },
     {
       heading: 'Security',
       paragraphs: [
-        'Data is encrypted in transit. Access is controlled by row-level security in the database, so members can only read what they are allowed to see. No system is perfectly secure; report security concerns to [CONTACT EMAIL].',
+        'Data is encrypted in transit. Access is controlled by row-level security in the database, so members can only read what they are allowed to see. No system is perfectly secure; report security concerns to support@getactiveapp.net.',
       ],
     },
     {
@@ -125,7 +125,7 @@ export const TERMS_OF_USE: LegalDocument = {
     {
       heading: 'Agreement',
       paragraphs: [
-        'These Terms are an agreement between you and [LEGAL ENTITY NAME]. By creating an account or using Get Active you agree to them and to our Privacy Policy.',
+        'These Terms are an agreement between you and Get Active. By creating an account or using Get Active you agree to them and to our Privacy Policy (https://getactiveapp.net/privacy). These Terms are also published at https://getactiveapp.net/terms.',
       ],
     },
     {
@@ -187,7 +187,7 @@ export const TERMS_OF_USE: LegalDocument = {
     {
       heading: 'Governing law and contact',
       paragraphs: [
-        'These Terms are governed by the laws of [GOVERNING LAW / JURISDICTION]. Contact: [CONTACT EMAIL].',
+        'These Terms are governed by the laws of [GOVERNING LAW / JURISDICTION]. Contact: support@getactiveapp.net or https://getactiveapp.net/support.',
       ],
     },
   ],
