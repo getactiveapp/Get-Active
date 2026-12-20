@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import { PostImage } from '@/components/post-image';
 import {
@@ -20,6 +20,7 @@ import {
   getPost,
   removePostEventLink,
   removePostImage,
+  submitPostForScreening,
   updatePostBody,
   uploadPostImage,
   validatePostBody,
@@ -66,6 +67,34 @@ function EditForm({ post }: { post: PostWithContext }) {
       if (unlinkEvent && post.event_id) await removePostEventLink(post.id);
       if (imageUri) await uploadPostImage(post, imageUri);
       else if (removeImage) await removePostImage(post);
+      const contentChanged =
+        body.trim() !== post.body || Boolean(imageUri) || (removeImage && Boolean(post.image_path));
+      if (contentChanged || post.moderation_status !== 'published') {
+        // Edited text or photos go back through the pre-publish safety check.
+        let outcome: { status: string; message: string | null } | null = null;
+        try {
+          outcome = await submitPostForScreening(post.id);
+        } catch (checkError) {
+          logger.warn('Post safety check failed', checkError);
+        }
+        if (!outcome) {
+          Alert.alert(
+            'Changes saved, not published yet',
+            'We couldn’t finish the safety check, so your post isn’t visible to others yet. Open it and tap “Run safety check” to try again.',
+          );
+        } else if (outcome.status === 'pending_review') {
+          Alert.alert(
+            'Post sent for review',
+            'A University Admin will take a quick look at your post before it goes live. Only you can see it for now.',
+          );
+        } else if (outcome.status === 'rejected') {
+          Alert.alert(
+            'Post not published',
+            outcome.message ??
+              'Your post wasn’t published because it may not follow the community rules. Edit it and try again.',
+          );
+        }
+      }
       router.back();
     } catch (e) {
       logger.warn('Saving post failed', e);

@@ -8,10 +8,16 @@ import { Avatar } from '@/components/avatar';
 import { LinkedText } from '@/components/linked-text';
 import { OrgLogo } from '@/components/org-logo';
 import { PostImage } from '@/components/post-image';
-import { Badge, Card, Notice, Text } from '@/components/ui';
+import { Badge, Button, Card, Notice, Text } from '@/components/ui';
 import { authErrorMessage } from '@/features/auth';
 import { formatEventDay, formatEventTime } from '@/features/events';
-import { deletePost, postAge, type PostWithContext } from '@/features/posts';
+import {
+  deletePost,
+  postAge,
+  postModerationNotice,
+  submitPostForScreening,
+  type PostWithContext,
+} from '@/features/posts';
 import { blockMember, hidePost, likePost, sharePostOutside, unlikePost } from '@/features/social';
 import { logger } from '@/lib/logger';
 import { useTheme } from '@/theme';
@@ -30,6 +36,8 @@ export interface PostCardProps {
   canEdit: boolean;
   canDelete: boolean;
   onDeleted: () => void;
+  /** Called after the author re-runs the safety check, so the screen can reload. */
+  onModerationChange?: () => void;
   /** Enables the like / share bar and the hide / report / block menu. */
   viewer?: PostViewer;
   /** After the member hides the post or blocks its author (defaults to onDeleted). */
@@ -44,6 +52,7 @@ export function PostCard({
   canEdit,
   canDelete,
   onDeleted,
+  onModerationChange,
   viewer,
   onHidden,
   reason,
@@ -166,6 +175,24 @@ export function PostCard({
   if (canDelete) menuActions.push({ text: 'Delete', destructive: true, onPress: confirmDelete });
 
   const showMenu = canEdit || canDelete || (viewer && !isAuthor);
+  const moderation = post.moderation_status !== 'published' ? postModerationNotice(post) : null;
+  const [checking, setChecking] = useState(false);
+  const [checkError, setCheckError] = useState<string | null>(null);
+  async function runCheck() {
+    setChecking(true);
+    setCheckError(null);
+    try {
+      await submitPostForScreening(post.id);
+      onModerationChange?.();
+    } catch (e) {
+      logger.warn('Post safety check failed', e);
+      setCheckError(
+        'We couldn’t finish the safety check. Your post stays hidden from others. Try again.',
+      );
+    } finally {
+      setChecking(false);
+    }
+  }
   const barButton = {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
@@ -181,6 +208,26 @@ export function PostCard({
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
             {post.under_review_at ? <Badge label="Under review" tone="yellow" /> : null}
             {reason && reason !== 'Next Door' ? <Badge label={reason} tone="brand" /> : null}
+          </View>
+        ) : null}
+        {moderation ? (
+          <View style={{ gap: spacing.sm }}>
+            <Notice
+              tone={moderation.tone === 'danger' ? 'error' : 'info'}
+              title={moderation.title}
+              message={moderation.message}
+            />
+            {isAuthor && post.moderation_status === 'screening' ? (
+              <Button
+                label="Run safety check"
+                variant="outline"
+                size="md"
+                fullWidth={false}
+                loading={checking}
+                onPress={() => void runCheck()}
+              />
+            ) : null}
+            {checkError ? <Notice tone="error" message={checkError} /> : null}
           </View>
         ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>

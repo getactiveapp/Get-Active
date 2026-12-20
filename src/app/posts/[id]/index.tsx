@@ -46,6 +46,7 @@ export default function PostScreen() {
           canModerate: permissions.has('posts.moderate'),
         })}
         onDeleted={leave}
+        onModerationChange={post.reload}
       />
     </Screen>
   );

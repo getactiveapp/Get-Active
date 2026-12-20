@@ -236,6 +236,10 @@ function RootNavigator() {
             options={{ headerShown: true, title: 'Moderation hub' }}
           />
           <Stack.Screen
+            name="admin/post-review"
+            options={{ headerShown: true, title: 'Posts waiting for review' }}
+          />
+          <Stack.Screen
             name="admin/members/index"
             options={{ headerShown: true, title: 'Members and roles' }}
           />
