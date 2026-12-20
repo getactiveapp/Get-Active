@@ -200,3 +200,26 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
 - Verified: cron get-active-storage-cleanup active (*/10 * * * *); function returns 401 for missing and wrong token;
   PROD has 0 users, 0 profiles, 0 storage objects, 0 queued. Migration history table not edited.
 - No other PROD settings changed (no Resend, no auth settings).
+
+## Pre-publish safety check for posts (approved t82s670; built Dec 20, 2026)
+
+- Migration 20261207006300_post_prepublish_moderation.sql: **DEV version 20261220164538**. PROD: not applied (needs approval).
+- Edge Function post-submit deployed to **DEV** (v1, ACTIVE, verify_jwt on). PROD: not deployed (needs approval).
+- Posts get moderation_status (screening / pending_review / published / rejected). New and edited posts start as
+  screening and are hidden from other members (RLS + can_view_post + user_can_view_post); author and moderators see them.
+  Posts published before the migration stay published.
+- Flow (same as The Yard): app saves the post, uploads the photo, calls post-submit, which runs post_submit_screening
+  (author only, banned-term screen private.yard_screen), then OpenAI moderation (text + photo) and the classifier, then
+  post_finish_screening (service role only): published / held / rejected. Any check failure holds the post for review.
+- Admin: Moderation hub, "Posts waiting for review" (/admin/post-review), backed by post_review_queue() and
+  moderate_held_post() (reject needs a reason; decisions audited as post.review_approved / post.review_rejected).
+- Tests: supabase/tests/phase15_post_moderation_test.sql (local suite; older test files use tests/legacy_publish.sql),
+  src/**tests**/post-moderation.test.ts.
+
+### PROD rollout (waiting for Jalen's approval)
+
+1. Apply 20261207006300_post_prepublish_moderation.sql to PROD (lqtbkuqvoiiljmnoixei).
+2. Deploy post-submit (index.ts + lib/moderation.ts) to PROD with verify_jwt on.
+3. Confirm PROD has HYPE_MAN_API_KEY, HYPE_MAN_PROVIDER=openai and HYPE_MAN_MODEL (same secrets yard-submit uses).
+4. Release the app build that calls post-submit. Old app builds would leave new posts hidden in screening; posts stuck
+   over 10 minutes show in the admin queue for a decision.
