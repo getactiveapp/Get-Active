@@ -2,11 +2,12 @@
  * Support contact (Phase 15, Apple guideline 1.2: apps with user-generated content must publish
  * contact information so users can reach the developer).
  *
- * Values confirmed by Jalen on Dec 20, 2026 (t82u). If SUPPORT_EMAIL is ever blank, the app shows
+ * Support email and website confirmed by Jalen on Dec 20, 2026 (t100u, t102u), replacing the old
+ * domain. If SUPPORT_EMAIL is ever blank, the app shows
  * "Support contact coming soon" instead of an email button.
  */
-export const SUPPORT_EMAIL = 'support@getactiveapp.net';
-export const SUPPORT_URL = 'https://getactiveapp.net/support';
+export const SUPPORT_EMAIL = 'Getactive.engage@gmail.com';
+export const SUPPORT_URL = 'https://getactive-app.merlin.site/support';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

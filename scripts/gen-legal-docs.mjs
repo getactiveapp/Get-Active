@@ -1,9 +1,11 @@
 // Generates docs/legal/*.md from src/features/legal/content.ts (node --experimental-strip-types).
 import { writeFileSync } from 'node:fs';
-const { PRIVACY_POLICY, TERMS_OF_USE } = await import('../src/features/legal/content.ts');
+const { PRIVACY_POLICY, TERMS_OF_USE, REFUND_POLICY } =
+  await import('../src/features/legal/content.ts');
 for (const [file, doc] of [
   ['privacy-policy.md', PRIVACY_POLICY],
   ['terms-of-use.md', TERMS_OF_USE],
+  ['refund-policy.md', REFUND_POLICY],
 ]) {
   const md = [
     '# ' + doc.title + ' (DRAFT)',

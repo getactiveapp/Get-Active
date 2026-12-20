@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { LegalDocumentView, PRIVACY_POLICY, TERMS_OF_USE } from '@/features/legal';
+import { LegalDocumentView, PRIVACY_POLICY, REFUND_POLICY, TERMS_OF_USE } from '@/features/legal';
 import { ThemeProvider } from '@/theme';
 
 const metrics = {
@@ -11,7 +11,7 @@ const metrics = {
 };
 
 describe('legal documents', () => {
-  it.each([PRIVACY_POLICY, TERMS_OF_USE])(
+  it.each([PRIVACY_POLICY, TERMS_OF_USE, REFUND_POLICY])(
     '$title renders every section with the draft notice',
     async (doc) => {
       await render(
@@ -44,19 +44,37 @@ describe('legal documents', () => {
     expect(text).toContain('never your coordinates');
   });
 
-  it('uses the confirmed legal entity, support email and website, and keeps the open blanks', () => {
-    const all = JSON.stringify([PRIVACY_POLICY, TERMS_OF_USE]);
+  it('uses the confirmed legal entity, support email and website, and keeps only the effective date open', () => {
+    const all = JSON.stringify([PRIVACY_POLICY, TERMS_OF_USE, REFUND_POLICY]);
     expect(all).not.toContain('[LEGAL ENTITY NAME]');
     expect(all).not.toContain('[CONTACT EMAIL]');
-    expect(all).toContain('support@getactiveapp.net');
-    expect(all).toContain('https://getactiveapp.net/delete-account');
+    expect(all).not.toContain('getactiveapp.net');
+    expect(all).not.toContain('[Insert');
+    expect(all).toContain('Getactive.engage@gmail.com');
+    expect(all).toContain('https://getactive-app.merlin.site/delete-account');
+    expect(all).toContain('[Effective date — to be set at launch]');
     for (const blank of [
       '[GOVERNING LAW / JURISDICTION]',
-      '[Effective date — to be set at launch]',
       '[Refund policy — to be decided.]',
       '[13/16 — confirm with counsel]',
     ]) {
-      expect(all).toContain(blank);
+      expect(all).not.toContain(blank);
     }
+  });
+
+  it('reflects Ohio law, the 17+ minimum age and the official refund policy', () => {
+    expect(JSON.stringify(TERMS_OF_USE)).toContain('governed by Ohio state law');
+    expect(JSON.stringify(TERMS_OF_USE)).toContain('at least 17 years old');
+    expect(JSON.stringify(TERMS_OF_USE)).toContain(
+      'https://getactive-app.merlin.site/refund-policy',
+    );
+    expect(JSON.stringify(PRIVACY_POLICY)).toContain('at least 17 years old');
+    const headings = REFUND_POLICY.sections.map((s) => s.heading);
+    for (let i = 1; i <= 16; i++) {
+      expect(headings.some((h) => h.startsWith(i + '. '))).toBe(true);
+    }
+    const refund = JSON.stringify(REFUND_POLICY);
+    expect(refund).toContain('Support Email: Getactive.engage@gmail.com');
+    expect(refund).toContain('Where students lives come alive.');
   });
 });

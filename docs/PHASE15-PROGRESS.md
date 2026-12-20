@@ -223,3 +223,21 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
 3. Confirm PROD has HYPE_MAN_API_KEY, HYPE_MAN_PROVIDER=openai and HYPE_MAN_MODEL (same secrets yard-submit uses).
 4. Release the app build that calls post-submit. Old app builds would leave new posts hidden in screening; posts stuck
    over 10 minutes show in the admin queue for a decision.
+
+## Legal, refund policy, website and support email (t89u, t100u, t102u; Dec 20, 2026)
+
+- Governing law: **Ohio state law** (Jalen, t89u). Terms and Privacy Policy now say so.
+- Minimum age: **17+** (Jalen, t89u). Privacy Policy (Children), Terms (Eligibility) and store questionnaires say 17+.
+- Official **Refund, Cancellation & Billing Policy** from Jalen (t89u) added in full: src/features/legal/content.ts
+  (REFUND_POLICY), generated docs/legal/refund-policy.md, in-app screen /legal/refund-policy, linked from the legal links
+  (sign-up, Privacy & safety, Help & support). Terms "Paid memberships" point to it.
+  Its [Insert Website URL] / [Insert Official Support Email] blanks are filled with the values below; the
+  [Insert Effective Date] / [Insert Date] blanks use the same "[Effective date — to be set at launch]" placeholder as the other documents.
+- Website: **https://getactive-app.merlin.site** (Jalen, t100u). getactiveapp.net expired and is no longer used.
+  Pages: /privacy, /terms, /refund-policy, /support, /delete-account (drafts in docs/legal/, not published yet).
+- Support email: **Getactive.engage@gmail.com** (Jalen, t102u), for now until a custom domain is set up.
+- Updated: src/config/support.ts, legal content + generated docs, docs/store/{metadata,questionnaires,review-notes}.md,
+  docs/auth-email-templates/*.html, new docs/legal/support.md and docs/legal/delete-account.md, tests.
+- App Store Connect: Apple ID 6849899840, Team ID 37N9BQ48VB added to eas.json submit.production.ios; SKU get-active-ios;
+  App Store listing name "Get Active - Campus" (home-screen name stays Get Active). See docs/store/metadata.md.
+- Still open: effective date, hosted logo URL for emails, counsel review of the legal drafts.

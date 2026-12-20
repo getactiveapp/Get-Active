@@ -3,10 +3,10 @@ import { describe, expect, it } from '@jest/globals';
 import { SUPPORT_EMAIL, supportEmail, supportUrl } from '@/config/support';
 
 describe('support contact config', () => {
-  it('uses the support address and page Jalen confirmed (t82u)', () => {
-    expect(SUPPORT_EMAIL).toBe('support@getactiveapp.net');
-    expect(supportEmail()).toBe('support@getactiveapp.net');
-    expect(supportUrl()).toBe('https://getactiveapp.net/support');
+  it('uses the support address and page Jalen confirmed (t102u)', () => {
+    expect(SUPPORT_EMAIL).toBe('Getactive.engage@gmail.com');
+    expect(supportEmail()).toBe('Getactive.engage@gmail.com');
+    expect(supportUrl()).toBe('https://getactive-app.merlin.site/support');
   });
 
   it('treats a blank address as not set', () => {

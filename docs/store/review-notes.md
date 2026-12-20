@@ -9,7 +9,7 @@ Apple requires: (1) filtering objectionable material, (2) reporting + timely res
 
 - Filtering: OpenAI moderation on HYPE MAN and Yard text; profanity/report pipeline. **Gap to check:** posts/comments filtering before publish.
 - Report: yes (posts, members, Yard, events) with University Admin review queues. Blocking: yes (Blocked members).
-- Contact info: ✅ Help & support in the app shows support@getactiveapp.net and https://getactiveapp.net/support (confirmed by Jalen, t82u). The support page itself still has to be published.
+- Contact info: ✅ Help & support in the app shows Getactive.engage@gmail.com and https://getactive-app.merlin.site/support (confirmed by Jalen, t102u). The support page itself still has to be published.
 - Apple also expects users to agree to terms with zero tolerance for objectionable content: sign-up now links Terms (this PR).
 
 ## AI (HYPE MAN)
@@ -47,7 +47,7 @@ moderation exist. Disclose in App Privacy (user content sent to a third-party AI
 | Deletes the account and associated data                                        | ⚠️ DB rows: all FKs to auth.users/profiles cascade or set null (checked on DEV). **Storage files (photos) are NOT deleted** — DEV has 5 yard-photos objects whose owner no longer exists. Fix next run: server-side cleanup (Edge Function or storage cleanup on delete), DEV first. |
 | Active subscriptions handled                                                   | ✅ deletion blocked until Stripe subscription is set to cancel (prevents further charges)                                                                                                                                                                                            |
 | Google: in-app path                                                            | ✅                                                                                                                                                                                                                                                                                   |
-| Google: **web link** to request deletion (entered in Play Console Data safety) | ❌ No hosted page yet — domain confirmed: https://getactiveapp.net/delete-account (t82u); page still to be published with instructions + a request form or email. Decision.                                                                                                          |
+| Google: **web link** to request deletion (entered in Play Console Data safety) | ❌ No hosted page yet — website confirmed: https://getactive-app.merlin.site/delete-account (t100u); draft page: docs/legal/delete-account.md; page still to be published with instructions + a request form or email. Decision.                                                     |
 | Disclose retention of any data kept after deletion                             | ✅ privacy draft (audit log entries, Stripe records 90 days)                                                                                                                                                                                                                         |
 
 ## Reviewer notes / demo account

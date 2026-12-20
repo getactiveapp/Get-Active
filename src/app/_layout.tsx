@@ -304,12 +304,16 @@ function RootNavigator() {
         <Stack.Protected guard={access === 'auth'}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
-        {/* Privacy Policy and Terms must be readable signed in or out (store review, §55). */}
+        {/* Privacy Policy, Terms and Refund Policy must be readable signed in or out (store review, §55). */}
         <Stack.Screen
           name="legal/privacy"
           options={{ headerShown: true, title: 'Privacy Policy' }}
         />
         <Stack.Screen name="legal/terms" options={{ headerShown: true, title: 'Terms of Use' }} />
+        <Stack.Screen
+          name="legal/refund-policy"
+          options={{ headerShown: true, title: 'Refund Policy' }}
+        />
         <Stack.Screen
           name="help-support"
           options={{ headerShown: true, title: 'Help & support' }}

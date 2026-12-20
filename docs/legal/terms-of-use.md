@@ -6,11 +6,11 @@ Last updated: [Effective date — to be set at launch]
 
 ## Agreement
 
-These Terms are an agreement between you and Get Active. By creating an account or using Get Active you agree to them and to our Privacy Policy (https://getactiveapp.net/privacy). These Terms are also published at https://getactiveapp.net/terms.
+These Terms are an agreement between you and Get Active. By creating an account or using Get Active you agree to them and to our Privacy Policy (https://getactive-app.merlin.site/privacy). These Terms are also published at https://getactive-app.merlin.site/terms.
 
 ## Eligibility and accounts
 
-You must be a current student, faculty or staff member, or an alumnus/alumna of a participating university, and old enough to agree to these Terms. Keep your password secure; you are responsible for activity on your account. One person, one account.
+You must be a current student, faculty or staff member, or an alumnus/alumna of a participating university, and at least 17 years old. Keep your password secure; you are responsible for activity on your account. One person, one account.
 
 ## Community rules
 
@@ -38,7 +38,7 @@ HYPE MAN gives AI-generated answers that may be incomplete or wrong. Don’t rel
 
 ## Paid memberships
 
-Active Alum and Active Member are paid subscriptions processed by Stripe. Prices are shown before you buy. Subscriptions renew until cancelled; you can cancel at any time and keep access until the end of the paid period. [Refund policy — to be decided.]
+Active Alum and Active Member are paid subscriptions processed by Stripe. Prices are shown before you buy. Subscriptions renew until cancelled; you can cancel at any time and keep access until the end of the paid period. Refunds, cancellations and billing are governed by our Refund, Cancellation & Billing Policy (https://getactive-app.merlin.site/refund-policy), which is part of these Terms.
 
 ## Ending your account
 
@@ -50,4 +50,4 @@ Get Active is provided “as is”. To the extent the law allows, we aren’t li
 
 ## Governing law and contact
 
-These Terms are governed by the laws of [GOVERNING LAW / JURISDICTION]. Contact: support@getactiveapp.net or https://getactiveapp.net/support.
+These Terms are governed by Ohio state law. Contact: Getactive.engage@gmail.com or https://getactive-app.merlin.site/support.
