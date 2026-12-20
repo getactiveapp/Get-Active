@@ -178,3 +178,25 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
   docs/legal/_.md, docs/store/{metadata,questionnaires,review-notes}.md, docs/auth-email-templates/_.html,
   tests src/config/**tests**/support.test.ts and src/features/legal/**tests**/legal.test.tsx.
 - Still placeholders: governing law, minimum age, refund policy, effective date, hosted logo URL for emails.
+
+## More confirmed decisions (t82s670, Dec 20, 2026, 11:31 AM ET)
+
+- iOS bundle ID **Active.Get.Get-Active** and Android package **com.getactive.app** confirmed; TODO(Jalen) markers removed in app.config.ts.
+- Launch version **1.0.0** (app.config.ts version updated from 0.1.0).
+- **US-only App Store launch with Stripe web checkout** confirmed.
+- **Keep Android automatic check-in (background location) for v1** confirmed (Play background-location declaration + demo video needed).
+- **Use the AI safety check for user posts (like The Yard)**: decided, NOT built in this run; planned for the next run.
+- Resend key swap / PROD auth settings: not approved, not touched.
+
+## PROD photo-cleanup rollout (approved by Jalen, t83u, Dec 20, 2026, 11:30 AM ET)
+
+| Migration file                                      | DEV version    | PROD version       |
+| --------------------------------------------------- | -------------- | ------------------ |
+| 20261207006100_account_deletion_storage_cleanup.sql | 20261216192801 | **20261220163158** |
+| 20261207006200_storage_cleanup_safeupdate_fix.sql   | 20261216204013 | **20261220163212** |
+
+- Edge Function account-storage-cleanup deployed to PROD (v1, ACTIVE, verify_jwt off).
+- PROD private.storage_cleanup_config.project_url = https://lqtbkuqvoiiljmnoixei.supabase.co.
+- Verified: cron get-active-storage-cleanup active (*/10 * * * *); function returns 401 for missing and wrong token;
+  PROD has 0 users, 0 profiles, 0 storage objects, 0 queued. Migration history table not edited.
+- No other PROD settings changed (no Resend, no auth settings).

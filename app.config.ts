@@ -58,10 +58,9 @@ assertSupabaseTarget(variant, process.env.EXPO_PUBLIC_SUPABASE_URL);
  * (legacy-ios/Get Active.xcodeproj) so the App Store record can be reused.
  * Android package names cannot contain hyphens, so Android uses com.getactive.app.
  */
-// TODO(Jalen): CONFIRM before the first store build. Must match the App ID in the Apple
-// Developer account (and the Play Console package below). Store IDs can't change after release.
+// Confirmed by Jalen on Dec 20, 2026 (t82s670). Store IDs can't change after release.
 const IOS_BUNDLE_ID = 'Active.Get.Get-Active';
-// TODO(Jalen): CONFIRM the Play Console package name (permanent once published).
+// Confirmed by Jalen on Dec 20, 2026 (t82s670).
 const ANDROID_PACKAGE = 'com.getactive.app';
 
 const suffix: Record<AppVariant, { name: string; id: string; scheme: string }> = {
@@ -75,7 +74,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: `Get Active${suffix[variant].name}`,
   slug: 'get-active',
   owner: process.env.EXPO_OWNER || undefined,
-  version: '0.1.0',
+  version: '1.0.0', // launch version confirmed by Jalen (t82s670)
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: suffix[variant].scheme,
