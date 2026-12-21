@@ -203,8 +203,8 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
 
 ## Pre-publish safety check for posts (approved t82s670; built Dec 20, 2026)
 
-- Migration 20261207006300_post_prepublish_moderation.sql: **DEV version 20261220164538**. PROD: not applied (needs approval).
-- Edge Function post-submit deployed to **DEV** (v1, ACTIVE, verify_jwt on). PROD: not deployed (needs approval).
+- Migration 20261207006300_post_prepublish_moderation.sql: **DEV version 20261220164538**. PROD: applied Dec 21, 2026 as **PROD version 20261221203445** (approved t128u).
+- Edge Function post-submit deployed to **DEV** (v1, ACTIVE, verify_jwt on). PROD: deployed Dec 21, 2026 (v1, ACTIVE, verify_jwt on; approved t128u).
 - Posts get moderation_status (screening / pending_review / published / rejected). New and edited posts start as
   screening and are hidden from other members (RLS + can_view_post + user_can_view_post); author and moderators see them.
   Posts published before the migration stay published.
@@ -216,7 +216,7 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
 - Tests: supabase/tests/phase15_post_moderation_test.sql (local suite; older test files use tests/legacy_publish.sql),
   src/**tests**/post-moderation.test.ts.
 
-### PROD rollout (waiting for Jalen's approval)
+### PROD rollout (approved by Jalen, t128u; done Dec 21, 2026)
 
 1. Apply 20261207006300_post_prepublish_moderation.sql to PROD (lqtbkuqvoiiljmnoixei).
 2. Deploy post-submit (index.ts + lib/moderation.ts) to PROD with verify_jwt on.
@@ -250,3 +250,29 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
   and the docs/auth-email-templates HTML files. Pages stay /privacy, /terms, /refund-policy, /support, /delete-account (drafts, not published yet).
 - Support email unchanged: **Getactive.engage@gmail.com**.
 - At the time of this update, HTTPS on www.getactiveapp.net was not live yet (TLS handshake failed; Merlin was still issuing the certificate).
+
+## PROD post safety check rollout (approved by Jalen, t128u, Dec 21, 2026: "If it can be pushed go for it")
+
+| Migration file                                | DEV version    | PROD version       |
+| --------------------------------------------- | -------------- | ------------------ |
+| 20261207006300_post_prepublish_moderation.sql | 20261220164538 | **20261221203445** |
+
+- Edge Function post-submit (index.ts + lib/moderation.ts, 2 files in one deploy) deployed to PROD (lqtbkuqvoiiljmnoixei):
+  **v1, ACTIVE, verify_jwt on**, matching DEV (v1, ACTIVE, verify_jwt on). Both deployed files match the repo exactly.
+- Verified on PROD:
+  - list_migrations records post_prepublish_moderation as 20261221203445 (63 migrations). Migration history table not edited.
+  - posts has the 7 new columns (moderation_status default 'published', screening, rejection_reason, moderation_note,
+    moderation_reviewed_by, moderation_reviewed_at, screening_submitted_at) and index posts_moderation_queue_idx.
+  - RPCs public.post_submit_screening, public.post_finish_screening, public.post_review_queue, public.moderate_held_post
+    and helper private.post_rejection_message exist; trigger posts_notify_published exists.
+  - Grants: post_finish_screening is service_role only; the other three RPCs are authenticated (anon cannot execute).
+  - Policy "Members see posts they may see" now requires moderation_status = 'published' for other members.
+  - PROD still has 0 posts.
+  - Smoke check: POST to PROD post-submit with no Authorization header -> 401 (UNAUTHORIZED_NO_AUTH_HEADER); with an
+    invalid JWT -> 401 (UNAUTHORIZED_INVALID_JWT_FORMAT); OPTIONS -> 200.
+- Secrets: post-submit reads SUPABASE_URL, SUPABASE_ANON_KEY (or SUPABASE_PUBLISHABLE_KEY), SUPABASE_SERVICE_ROLE_KEY and
+  the moderation config (YARD_MODERATION_API_KEY + YARD_MODERATION_MODEL, or HYPE_MAN_PROVIDER/HYPE_MAN_API_KEY/HYPE_MAN_MODEL).
+  PROD has SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, HYPE_MAN_API_KEY, HYPE_MAN_PROVIDER and HYPE_MAN_MODEL;
+  the three HYPE_MAN_* secrets have the same stored digests on PROD and DEV, so PROD uses the same moderation config as DEV.
+  No secrets were changed or printed.
+- Still to do: release the app build that calls post-submit (step 4 above). No other PROD settings changed.
