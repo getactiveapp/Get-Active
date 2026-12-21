@@ -17,7 +17,13 @@ import {
 import { authErrorMessage } from '@/features/auth';
 import { eventPhase, listHostedEvents, useCampus } from '@/features/events';
 import { listOrganizationEvents, myOrganizations } from '@/features/organizations';
-import { POST_MAX_LENGTH, createPost, uploadPostImage, validatePostBody } from '@/features/posts';
+import {
+  POST_MAX_LENGTH,
+  createPost,
+  submitPostForScreening,
+  uploadPostImage,
+  validatePostBody,
+} from '@/features/posts';
 import { PhotoPermissionError, pickPhoto } from '@/features/profile';
 import { usePermissions } from '@/features/rbac';
 import { logger } from '@/lib/logger';
@@ -113,6 +119,34 @@ export default function NewPostScreen() {
           logger.warn('Post photo upload failed', imageError);
           Alert.alert('Posted', 'The photo didn’t upload. You can add it from Edit.');
         }
+      }
+      // Pre-publish safety check: the post stays hidden from others until it passes.
+      let outcome: { status: string; message: string | null } | null = null;
+      try {
+        outcome = await submitPostForScreening(post.id);
+      } catch (checkError) {
+        logger.warn('Post safety check failed', checkError);
+      }
+      if (!outcome) {
+        Alert.alert(
+          'Post saved, not published yet',
+          'We couldn’t finish the safety check, so your post isn’t visible to others yet. Open it and tap “Run safety check” to try again.',
+        );
+      } else if (outcome.status === 'pending_review') {
+        Alert.alert(
+          'Post sent for review',
+          'A University Admin will take a quick look at your post before it goes live. Only you can see it for now.',
+        );
+      } else if (outcome.status === 'rejected') {
+        Alert.alert(
+          'Post not published',
+          outcome.message ??
+            'Your post wasn’t published because it may not follow the community rules. Edit it and try again.',
+        );
+      }
+      if (outcome && outcome.status !== 'published') {
+        router.replace(`/posts/${post.id}`);
+        return;
       }
       if (router.canGoBack()) router.back();
       else if (selectedOrg) router.replace(`/organizations/${selectedOrg.id}`);

@@ -14,7 +14,8 @@ for f in migrations/*.sql; do
   "${PSQL[@]}" -f "$f"
 done
 "${PSQL[@]}" -f seed.sql
-for t in tests/rls_test.sql tests/auth_test.sql tests/home_test.sql tests/events_test.sql tests/events_followup_test.sql tests/featured_test.sql tests/attendance_test.sql tests/organizations_test.sql tests/social_test.sql tests/next_door_test.sql tests/hype_man_test.sql tests/yard_test.sql tests/admin_test.sql tests/alumni_test.sql tests/notifications_test.sql tests/stripe_test.sql tests/active_member_stripe_test.sql tests/safety_test.sql tests/phase14_test.sql; do
+"${PSQL[@]}" -f tests/legacy_publish.sql
+for t in tests/rls_test.sql tests/auth_test.sql tests/home_test.sql tests/events_test.sql tests/events_followup_test.sql tests/featured_test.sql tests/attendance_test.sql tests/organizations_test.sql tests/social_test.sql tests/next_door_test.sql tests/hype_man_test.sql tests/yard_test.sql tests/admin_test.sql tests/alumni_test.sql tests/notifications_test.sql tests/stripe_test.sql tests/active_member_stripe_test.sql tests/safety_test.sql tests/phase14_test.sql tests/phase15_storage_cleanup_test.sql tests/phase15_post_moderation_test.sql; do
   echo "running $t"
   "${PSQL[@]}" -t -f "$t" >/dev/null
 done

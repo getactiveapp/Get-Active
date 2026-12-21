@@ -152,6 +152,11 @@ function ProfileDetails() {
         onPress={() => router.push('/privacy-safety')}
       />
       <Button
+        label="Help & support"
+        variant="outline"
+        onPress={() => router.push('/help-support')}
+      />
+      <Button
         label="Blocked members"
         variant="outline"
         onPress={() => router.push('/blocked-members')}

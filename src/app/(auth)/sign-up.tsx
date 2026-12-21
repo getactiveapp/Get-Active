@@ -1,3 +1,4 @@
+import { LegalLinks } from '@/features/legal';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -238,6 +239,10 @@ export default function SignUpScreen() {
       />
 
       {formError ? <Notice tone="error" message={formError} /> : null}
+      <Text variant="caption" color="textMuted">
+        By creating an account you agree to the Terms of Use and acknowledge the Privacy Policy.
+      </Text>
+      <LegalLinks />
       <Button label="Create account" loading={submitting} onPress={() => void submit()} />
       <Button
         label="Already have an account? Sign in"

@@ -185,3 +185,108 @@ export async function removePostImage(post: Pick<Post, 'id' | 'image_path'>) {
 export function postImageUrl(path: string): Promise<string> {
   return signedUrl(POST_IMAGE_BUCKET, path);
 }
+
+// ---------- Pre-publish safety check (Phase 15) ----------
+
+export const POST_SUBMIT_FUNCTION = 'post-submit';
+
+export type PostModerationStatus = 'screening' | 'pending_review' | 'published' | 'rejected';
+
+export interface PostScreeningResult {
+  status: PostModerationStatus;
+  message: string | null;
+}
+
+/**
+ * Runs the safety check (Edge Function post-submit) on a post that is waiting in "screening":
+ * new posts, and posts whose text or photo was edited. The post is published, held for a
+ * University Admin, or rejected. If the call fails the post stays hidden from other members.
+ */
+export async function submitPostForScreening(id: string): Promise<PostScreeningResult> {
+  const { data, error } = await client().functions.invoke(POST_SUBMIT_FUNCTION, {
+    body: { post_id: id },
+  });
+  if (error) {
+    const context = (error as { context?: unknown }).context;
+    if (context && typeof (context as Response).json === 'function') {
+      let body: { error?: string } = {};
+      try {
+        body = (await (context as Response).json()) as { error?: string };
+      } catch {
+        // fall through to the generic message
+      }
+      if (body.error) throw new Error(body.error);
+    }
+    throw error;
+  }
+  return data as PostScreeningResult;
+}
+
+export interface PostReviewRow {
+  post_id: string;
+  body: string;
+  image_path: string | null;
+  moderation_status: string;
+  author_id: string;
+  author_name: string;
+  organization_name: string | null;
+  queue_reason: string;
+  screening: unknown;
+  rejection_reason: string | null;
+  submitted_at: string | null;
+  created_at: string;
+}
+
+/** Posts held for review (moderators only; the database checks the permission). */
+export async function listPostReviewQueue(): Promise<PostReviewRow[]> {
+  const { data, error } = await client().rpc('post_review_queue');
+  if (error) throw error;
+  return (data ?? []) as PostReviewRow[];
+}
+
+/** Approve (publish) or reject a held post. Rejecting needs a reason; both are audited. */
+export async function moderateHeldPost(
+  postId: string,
+  action: 'approve' | 'reject',
+  note: string,
+): Promise<string> {
+  const { data, error } = await client().rpc('moderate_held_post', {
+    p_post_id: postId,
+    p_action: action,
+    p_note: note.trim() || undefined,
+  });
+  if (error) throw error;
+  return data as string;
+}
+
+/** Plain-language status for the author (and moderators) when a post isn't live. */
+export function postModerationNotice(
+  post: Pick<Post, 'moderation_status' | 'rejection_reason'>,
+): { title: string; message: string; tone: 'yellow' | 'danger' } | null {
+  switch (post.moderation_status) {
+    case 'screening':
+      return {
+        title: 'Checking your post',
+        message:
+          'Your post is getting a quick safety check. Only you can see it until it’s published. If it stays here, open it and tap “Run safety check”.',
+        tone: 'yellow',
+      };
+    case 'pending_review':
+      return {
+        title: 'Waiting for review',
+        message:
+          'A University Admin will take a quick look at your post before it goes live. Only you can see it for now.',
+        tone: 'yellow',
+      };
+    case 'rejected':
+      return {
+        title: 'Not published',
+        message:
+          post.rejection_reason ??
+          'Your post wasn’t published because it may not follow the community rules. Edit it and try again.',
+        tone: 'danger',
+      };
+    default:
+      return null;
+  }
+}

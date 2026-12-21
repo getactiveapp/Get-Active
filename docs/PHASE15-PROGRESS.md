@@ -1,0 +1,278 @@
+# Phase 15 — Production & Store Launch (progress)
+
+Branch `phase-15-launch`, stacked on `splash-screen` (PR #17). **No PROD writes were made in this phase.**
+
+Blocked until Jalen has them: Apple Developer + Google Play Console accounts, confirmed bundle id/package,
+APNs key / FCM credentials, Stripe live key, first University Admin, paid map/weather plans.
+So TestFlight, Play testing and submission are not started.
+
+## Done
+
+- **Env separation guard** (app.config.ts): `production` builds fail to configure unless
+  EXPO_PUBLIC_SUPABASE_URL is the PROD project; development/preview builds fail if they point at PROD.
+  URL + anon key come only from EAS environment variables (see "EAS environment variables" below).
+- **Bundle id / package** marked `TODO(Jalen): CONFIRM` in app.config.ts (values unchanged:
+  iOS `Active.Get.Get-Active` from the legacy Swift app, Android `com.getactive.app`).
+- **Dev-only UI**: the welcome screen's "Preview app shell (development only)" button and the dev
+  preview session are already gated on `isDevelopment` (APP_VARIANT=development via Constants extra);
+  they can't render in preview/production builds. Verified in code (src/app/(auth)/welcome.tsx,
+  src/features/auth/session-provider.tsx).
+- **Privacy Policy + Terms of Use drafts**: source src/features/legal/content.ts; generated
+  docs/legal/privacy-policy.md and docs/legal/terms-of-use.md (`node --experimental-strip-types scripts/gen-legal-docs.mjs`).
+  In-app screens /legal/privacy and /legal/terms (readable signed in or out), linked from sign-up and
+  Profile → Privacy & safety. Tests: src/features/legal/**tests**/legal.test.tsx.
+
+## Version / build numbers
+
+eas.json uses `appVersionSource: remote` and `autoIncrement` on production: EAS owns iOS buildNumber /
+Android versionCode; marketing version is `version: '0.1.0'` in app.config.ts (bump to 1.0.0 for launch — decision).
+
+## EAS environment variables to create (Jalen / EAS dashboard — values are public client values)
+
+| EAS environment                                                                                                                               | EXPO_PUBLIC_SUPABASE_URL                 | EXPO_PUBLIC_SUPABASE_ANON_KEY |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ----------------------------- |
+| development, preview                                                                                                                          | https://vewkyqyamwawyxflxiln.supabase.co | DEV anon key                  |
+| production                                                                                                                                    | https://lqtbkuqvoiiljmnoixei.supabase.co | PROD anon key                 |
+| Plus EAS_PROJECT_ID / EXPO_OWNER after `eas init`. Server secrets (OpenAI, Stripe, service role) stay in Supabase Edge Function secrets only. |
+
+## Permission strings (reviewed, accurate to behaviour)
+
+- Location when in use: I'm Here check-in; exact location not saved (server stores result, distance, accuracy only).
+- Location always (iOS AlwaysAndWhenInUse/Always; Android ACCESS_BACKGROUND_LOCATION): optional auto check-in via OS
+  region monitoring of RSVP'd venues only. `isIosBackgroundLocationEnabled: false` (no continuous updates).
+  **Verify on a real iPhone** that expo-location geofencing fires without the UIBackgroundModes `location` entry.
+- Camera / Photos: profile picture and The Yard listing photos (posts/events photos also use the picker — consider
+  widening the wording to "posts, events and The Yard"; see decisions).
+- Notifications: iOS has no usage string (system prompt); Android 13 POST_NOTIFICATIONS. In-app pre-prompt explains it.
+- Microphone and motion: disabled.
+
+## Deletion audit (details in docs/store/review-notes.md)
+
+- In-app deletion: OK (Apple 5.1.1(v), Google in-app path). DB data cascades (checked FKs on DEV, read-only).
+- GAP: uploaded photos in Storage are not deleted with the account (DEV: 5 yard-photos objects with no owner — the Phase 9
+  leftovers, untouched). Fix next run with a server-side cleanup, DEV first.
+- GAP: Google needs a public web page to request deletion — needs a domain/support site.
+
+## Auth (DEV) review
+
+- Leaked-password protection: **not available** — org "Get active" is on the **Free** plan; Supabase docs: "Leaked password
+  protection is available on the Pro Plan and above." Not enabled on DEV or PROD.
+- The Management API auth-config endpoint returned **403** for the current token, so hosted DEV redirect URLs / templates
+  couldn't be read this run. Repo config (supabase/config.jsonc): site_url `getactive-dev://`, redirect allow-list
+  `getactive-dev://**, getactive-preview://**, getactive://**`, OTP 6 digits / 1 h, secure password + email change on.
+- Branded templates (red/black/white, link + 6-digit code, logo slot for a hosted G+A image): docs/auth-email-templates/.
+  Not applied anywhere.
+
+## PROD changes prepared (NOT applied — need Jalen's explicit approval)
+
+1. Auth → URL configuration: Site URL `getactive://`; redirect allow-list `getactive://**` only (remove dev/preview schemes on PROD).
+2. Auth → Email templates: paste docs/auth-email-templates/{confirmation,recovery,email_change}.html with subjects from
+   supabase/config.jsonc, after filling [LEGAL ENTITY NAME]/[CONTACT EMAIL] and the hosted logo URL.
+3. Custom SMTP (sender e.g. no-reply@[domain]) — Supabase's built-in mailer is rate-limited and not for production.
+4. Leaked-password protection ON — requires upgrading to Pro (cost decision).
+5. EAS "production" environment variables (PROD URL + anon key) — EAS dashboard, not Supabase.
+
+## Left for next run
+
+- Storage cleanup on account deletion (DEV migration/Edge Function + tests), then PROD with approval.
+- Hosted pages: privacy policy, terms, support/contact, account-deletion request (need domain decision).
+- Contact info inside the app (Apple 1.2) once [CONTACT EMAIL] is decided.
+- Android background-location prominent-disclosure check + Play declaration video; verify iOS geofencing on a device.
+- Screenshots of the new Privacy/Terms screens (emulator not run this time) and store screenshots.
+- TestFlight / Play internal testing / submission once accounts exist.
+
+## Run 2 — account deletion storage cleanup
+
+- Migration `supabase/migrations/20261207006100_account_deletion_storage_cleanup.sql`: BEFORE DELETE trigger on
+  auth.users queues the account's Storage files (uploaded by it, in its personal folders, referenced by its avatar /
+  posts / Yard listings, or in folders of events/orgs that disappear with it) into `private.storage_deletion_queue`,
+  then asks the Edge Function to run. pg_cron `get-active-storage-cleanup` retries every 10 minutes.
+- Edge Function `supabase/functions/account-storage-cleanup/index.ts` (verify_jwt off; requires the random
+  `x-cleanup-token` known only to the database) removes the files through the Storage API.
+- Tests: `supabase/tests/phase15_storage_cleanup_test.sql` (added to run-local.sh). Local DB suite passes.
+- DEV: migration applied, version **20261216192801**; function deployed (v1, ACTIVE); project_url set on DEV.
+  Smoke test: wrong/missing token → 401; correct token → 200 {"removed":0,"failed":0}; 5 orphan photos untouched.
+- PROD: NOT applied. Needs approval for the migration, the function deploy (verify_jwt off) and setting
+  `private.storage_cleanup_config.project_url = 'https://lqtbkuqvoiiljmnoixei.supabase.co'`.
+
+## Run 2 — Help & support
+
+- `src/config/support.ts`: `SUPPORT_EMAIL = ''` and `SUPPORT_URL = ''` (TODO Jalen). Blank/placeholder → no email button.
+- `src/app/help-support.tsx`: contact card ("Support contact coming soon." while unset), pointer to the existing
+  Report buttons (report flows unchanged), Privacy/Terms links, version. Reachable signed in or out.
+- Linked from Profile and Privacy & safety. Tests: `src/config/__tests__/support.test.ts`.
+
+## Run 2 — pre-publish filtering (posts / comments)
+
+- Posts: the app inserts straight into `public.posts` (`src/features/posts/api.ts`). `private.guard_post_write`
+  checks permission, daily limit and audience only. **No text or image screening before publishing.** Moderation is
+  after the fact: Report buttons, University Admin review/removal, blocks.
+- Comments: there is no comments feature in the app or database (only likes), so nothing to filter.
+- The Yard: text screen in the database + yard-submit Edge Function (OpenAI moderation of text and photos) before
+  publishing. HYPE MAN: OpenAI moderation on every question/answer.
+- Gap: posts (text and images) publish unscreened. Apple 1.2 asks for "a method for filtering objectionable material".
+  Proposed options are listed in the report (not built in this run).
+
+## Run 2 — Android background location disclosure
+
+- Source: Google Play, "Permissions and APIs that Access Sensitive Information" (answer 9799150), fetched this run.
+  Disclosure must be in-app, in normal use, name the data, explain use/sharing, not be only in the privacy policy.
+- Before: the Automatic check-in card (Attendance) said "...without opening the app". Now it says "Get Active collects
+  your location data to check you in automatically ... even when the app is closed or not in use" (`src/components/auto-check-in-card.tsx`).
+- Note: the card lives on Attendance (Profile → Attendance history). Google's video must show the path.
+
+## Run 2 — screenshots
+
+Saved in /workspace/screenshots-getactive/phase15/. Usable (light): light-privacy.png, light-signup-form.png,
+light-signup-agreement.png (shows the agreement line and Privacy/Terms links).
+Covered by an Android "Process system isn't responding" dialog (emulator slow; moved to blocked-by-system-dialog/):
+welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken (stopped on the time check).
+
+## Run 3
+
+- CI: bumped the 6 Expo patch versions with npx expo install --fix; expo-doctor 20/20; both CI jobs green.
+  #16 (phase-14-testing) and #17 (splash-screen) still have the old versions, so expo-doctor fails there too if rerun (not changed).
+- Deletion end-to-end on DEV: throwaway student account created (signup API failed: "Error sending confirmation email",
+  so the confirmed user was inserted directly, then signed in with password). Avatar uploaded via Storage API as the user
+  and set on the profile. delete_my_account: user/profile gone, avatar queued. The immediate trigger call did not reach
+  the Edge Function (queue attempts stayed 0); calling private.request_storage_cleanup() removed it
+  (200, removed 1). 5 old orphan Yard photos still present. The 2 audit rows from the test were removed.
+- Screenshots: light welcome/Terms/Help & support retaken; dark Privacy/Terms/Help & support/sign-up agreement taken
+  using Profile > Appearance > Dark (the emulator runs Android 7.1, which has no system dark mode).
+
+## Run 4
+
+- Root cause of the missing automatic cleanup call: API sessions (PostgREST, role authenticator) preload the
+  "safeupdate" library, which rejects UPDATE without WHERE. private.request_storage_cleanup() updated the queue with
+  no WHERE, so the call failed with 21000 "UPDATE requires a WHERE clause", and the trigger swallowed the error.
+  Diagnosed by logging inside the function on DEV (diag table dropped by the fix migration).
+- Fix: supabase/migrations/20261207006200_storage_cleanup_safeupdate_fix.sql (adds WHERE true), DEV version 20261216204013.
+- Retry job: pg_cron get-active-storage-cleanup (every 10 min, runs as postgres, no safeupdate) cleared the 2 queued
+  test avatars on its own at 20:40 UTC (3:40 PM ET), response 200 removed 2. Running the job command directly also
+  cleared a queued item.
+- End to end after the fix: throwaway user + avatar + delete_my_account via the API -> cleanup response 200 removed 1
+  at the moment of deletion (20:40:25 UTC), queue empty, only the 5 old orphan Yard photos remain.
+- Sign-up email error on DEV: auth log 20:07:03 UTC (3:07 PM ET): 535 "Authentication credentials invalid" while
+  sending the confirmation email. Not a rate limit: the SMTP login was rejected. No auth settings changed.
+- CI: cherry-picked the Expo bump onto phase-14-testing (6da6689) and splash-screen (3f8aaf0).
+
+## PROD changes prepared (NOT applied, need Jalen's approval), updated
+
+1. Migration 20261207006100_account_deletion_storage_cleanup.sql AND 20261207006200_storage_cleanup_safeupdate_fix.sql
+   (apply both, in that order).
+2. Deploy Edge Function account-storage-cleanup to PROD (verify_jwt off; it checks its own token).
+3. Set private.storage_cleanup_config.project_url = 'https://lqtbkuqvoiiljmnoixei.supabase.co' on PROD.
+4. Auth URL configuration on PROD: Site URL getactive://, allow-list getactive://** only.
+5. Branded auth email templates (docs/auth-email-templates/), after filling blanks and a hosted logo URL.
+6. Custom SMTP for PROD auth emails (the built-in sender is not for production).
+7. Leaked-password protection: needs the Pro plan.
+8. EAS production environment variables (PROD URL + anon key).
+
+## Step 1 details from Jalen (t82u, Dec 20, 2026, 11:29 AM ET)
+
+- Legal company name: **Get Active**
+- Support email: **support@getactiveapp.net**
+- Website for public legal, support and account deletion/management pages: **https://getactiveapp.net**
+  - Planned pages: https://getactiveapp.net/privacy, /terms, /support, /delete-account (not published yet).
+- Updated: src/config/support.ts (SUPPORT_EMAIL, SUPPORT_URL), src/features/legal/content.ts and regenerated
+  docs/legal/_.md, docs/store/{metadata,questionnaires,review-notes}.md, the docs/auth-email-templates HTML files,
+  tests src/config/**tests**/support.test.ts and src/features/legal/**tests**/legal.test.tsx.
+- Still placeholders: governing law, minimum age, refund policy, effective date, hosted logo URL for emails.
+
+## More confirmed decisions (t82s670, Dec 20, 2026, 11:31 AM ET)
+
+- iOS bundle ID **Active.Get.Get-Active** and Android package **com.getactive.app** confirmed; TODO(Jalen) markers removed in app.config.ts.
+- Launch version **1.0.0** (app.config.ts version updated from 0.1.0).
+- **US-only App Store launch with Stripe web checkout** confirmed.
+- **Keep Android automatic check-in (background location) for v1** confirmed (Play background-location declaration + demo video needed).
+- **Use the AI safety check for user posts (like The Yard)**: decided, NOT built in this run; planned for the next run.
+- Resend key swap / PROD auth settings: not approved, not touched.
+
+## PROD photo-cleanup rollout (approved by Jalen, t83u, Dec 20, 2026, 11:30 AM ET)
+
+| Migration file                                      | DEV version    | PROD version       |
+| --------------------------------------------------- | -------------- | ------------------ |
+| 20261207006100_account_deletion_storage_cleanup.sql | 20261216192801 | **20261220163158** |
+| 20261207006200_storage_cleanup_safeupdate_fix.sql   | 20261216204013 | **20261220163212** |
+
+- Edge Function account-storage-cleanup deployed to PROD (v1, ACTIVE, verify_jwt off).
+- PROD private.storage_cleanup_config.project_url = https://lqtbkuqvoiiljmnoixei.supabase.co.
+- Verified: cron get-active-storage-cleanup active (*/10 * * * *); function returns 401 for missing and wrong token;
+  PROD has 0 users, 0 profiles, 0 storage objects, 0 queued. Migration history table not edited.
+- No other PROD settings changed (no Resend, no auth settings).
+
+## Pre-publish safety check for posts (approved t82s670; built Dec 20, 2026)
+
+- Migration 20261207006300_post_prepublish_moderation.sql: **DEV version 20261220164538**. PROD: applied Dec 21, 2026 as **PROD version 20261221203445** (approved t128u).
+- Edge Function post-submit deployed to **DEV** (v1, ACTIVE, verify_jwt on). PROD: deployed Dec 21, 2026 (v1, ACTIVE, verify_jwt on; approved t128u).
+- Posts get moderation_status (screening / pending_review / published / rejected). New and edited posts start as
+  screening and are hidden from other members (RLS + can_view_post + user_can_view_post); author and moderators see them.
+  Posts published before the migration stay published.
+- Flow (same as The Yard): app saves the post, uploads the photo, calls post-submit, which runs post_submit_screening
+  (author only, banned-term screen private.yard_screen), then OpenAI moderation (text + photo) and the classifier, then
+  post_finish_screening (service role only): published / held / rejected. Any check failure holds the post for review.
+- Admin: Moderation hub, "Posts waiting for review" (/admin/post-review), backed by post_review_queue() and
+  moderate_held_post() (reject needs a reason; decisions audited as post.review_approved / post.review_rejected).
+- Tests: supabase/tests/phase15_post_moderation_test.sql (local suite; older test files use tests/legacy_publish.sql),
+  src/**tests**/post-moderation.test.ts.
+
+### PROD rollout (approved by Jalen, t128u; done Dec 21, 2026)
+
+1. Apply 20261207006300_post_prepublish_moderation.sql to PROD (lqtbkuqvoiiljmnoixei).
+2. Deploy post-submit (index.ts + lib/moderation.ts) to PROD with verify_jwt on.
+3. Confirm PROD has HYPE_MAN_API_KEY, HYPE_MAN_PROVIDER=openai and HYPE_MAN_MODEL (same secrets yard-submit uses).
+4. Release the app build that calls post-submit. Old app builds would leave new posts hidden in screening; posts stuck
+   over 10 minutes show in the admin queue for a decision.
+
+## Legal, refund policy, website and support email (t89u, t100u, t102u; Dec 20, 2026)
+
+- Governing law: **Ohio state law** (Jalen, t89u). Terms and Privacy Policy now say so.
+- Minimum age: **17+** (Jalen, t89u). Privacy Policy (Children), Terms (Eligibility) and store questionnaires say 17+.
+- Official **Refund, Cancellation & Billing Policy** from Jalen (t89u) added in full: src/features/legal/content.ts
+  (REFUND_POLICY), generated docs/legal/refund-policy.md, in-app screen /legal/refund-policy, linked from the legal links
+  (sign-up, Privacy & safety, Help & support). Terms "Paid memberships" point to it.
+  Its [Insert Website URL] / [Insert Official Support Email] blanks are filled with the values below; the
+  [Insert Effective Date] / [Insert Date] blanks use the same "[Effective date — to be set at launch]" placeholder as the other documents.
+- Website: **https://getactive-app.merlin.site** (Jalen, t100u). getactiveapp.net expired and is no longer used.
+  Pages: /privacy, /terms, /refund-policy, /support, /delete-account (drafts in docs/legal/, not published yet).
+- Support email: **Getactive.engage@gmail.com** (Jalen, t102u), for now until a custom domain is set up.
+- Updated: src/config/support.ts, legal content + generated docs, docs/store/{metadata,questionnaires,review-notes}.md,
+  docs/auth-email-templates/*.html, new docs/legal/support.md and docs/legal/delete-account.md, tests.
+- App Store Connect: Apple ID 6849899840, Team ID 37N9BQ48VB added to eas.json submit.production.ios; SKU get-active-ios;
+  App Store listing name "Get Active - Campus" (home-screen name stays Get Active). See docs/store/metadata.md.
+- Still open: effective date, hosted logo URL for emails, counsel review of the legal drafts.
+
+## Custom domain for the website (t122u; Dec 21, 2026)
+
+- Website: **https://www.getactiveapp.net** (Jalen, t122u). The domain was renewed on Dec 21, 2026 and connected to the Merlin site.
+  This replaces the temporary https://getactive-app.merlin.site address from Dec 20 (t100u) everywhere: app support links,
+  in-app legal text + generated docs/legal markdown files, docs/legal/{support,delete-account}.md, docs/store/{metadata,questionnaires,review-notes}.md,
+  and the docs/auth-email-templates HTML files. Pages stay /privacy, /terms, /refund-policy, /support, /delete-account (drafts, not published yet).
+- Support email unchanged: **Getactive.engage@gmail.com**.
+- At the time of this update, HTTPS on www.getactiveapp.net was not live yet (TLS handshake failed; Merlin was still issuing the certificate).
+
+## PROD post safety check rollout (approved by Jalen, t128u, Dec 21, 2026: "If it can be pushed go for it")
+
+| Migration file                                | DEV version    | PROD version       |
+| --------------------------------------------- | -------------- | ------------------ |
+| 20261207006300_post_prepublish_moderation.sql | 20261220164538 | **20261221203445** |
+
+- Edge Function post-submit (index.ts + lib/moderation.ts, 2 files in one deploy) deployed to PROD (lqtbkuqvoiiljmnoixei):
+  **v1, ACTIVE, verify_jwt on**, matching DEV (v1, ACTIVE, verify_jwt on). Both deployed files match the repo exactly.
+- Verified on PROD:
+  - list_migrations records post_prepublish_moderation as 20261221203445 (63 migrations). Migration history table not edited.
+  - posts has the 7 new columns (moderation_status default 'published', screening, rejection_reason, moderation_note,
+    moderation_reviewed_by, moderation_reviewed_at, screening_submitted_at) and index posts_moderation_queue_idx.
+  - RPCs public.post_submit_screening, public.post_finish_screening, public.post_review_queue, public.moderate_held_post
+    and helper private.post_rejection_message exist; trigger posts_notify_published exists.
+  - Grants: post_finish_screening is service_role only; the other three RPCs are authenticated (anon cannot execute).
+  - Policy "Members see posts they may see" now requires moderation_status = 'published' for other members.
+  - PROD still has 0 posts.
+  - Smoke check: POST to PROD post-submit with no Authorization header -> 401 (UNAUTHORIZED_NO_AUTH_HEADER); with an
+    invalid JWT -> 401 (UNAUTHORIZED_INVALID_JWT_FORMAT); OPTIONS -> 200.
+- Secrets: post-submit reads SUPABASE_URL, SUPABASE_ANON_KEY (or SUPABASE_PUBLISHABLE_KEY), SUPABASE_SERVICE_ROLE_KEY and
+  the moderation config (YARD_MODERATION_API_KEY + YARD_MODERATION_MODEL, or HYPE_MAN_PROVIDER/HYPE_MAN_API_KEY/HYPE_MAN_MODEL).
+  PROD has SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, HYPE_MAN_API_KEY, HYPE_MAN_PROVIDER and HYPE_MAN_MODEL;
+  the three HYPE_MAN_* secrets have the same stored digests on PROD and DEV, so PROD uses the same moderation config as DEV.
+  No secrets were changed or printed.
+- Still to do: release the app build that calls post-submit (step 4 above). No other PROD settings changed.

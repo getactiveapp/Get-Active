@@ -2100,6 +2100,13 @@ export type Database = {
           like_count: number;
           organization_id: string | null;
           share_count: number;
+          moderation_note: string | null;
+          moderation_reviewed_at: string | null;
+          moderation_reviewed_by: string | null;
+          moderation_status: string;
+          rejection_reason: string | null;
+          screening: Json;
+          screening_submitted_at: string | null;
           under_review_at: string | null;
           university_id: string;
           updated_at: string;
@@ -2117,6 +2124,13 @@ export type Database = {
           like_count?: number;
           organization_id?: string | null;
           share_count?: number;
+          moderation_note?: string | null;
+          moderation_reviewed_at?: string | null;
+          moderation_reviewed_by?: string | null;
+          moderation_status?: string;
+          rejection_reason?: string | null;
+          screening?: Json;
+          screening_submitted_at?: string | null;
           under_review_at?: string | null;
           university_id: string;
           updated_at?: string;
@@ -2133,6 +2147,13 @@ export type Database = {
           like_count?: number;
           organization_id?: string | null;
           share_count?: number;
+          moderation_note?: string | null;
+          moderation_reviewed_at?: string | null;
+          moderation_reviewed_by?: string | null;
+          moderation_status?: string;
+          rejection_reason?: string | null;
+          screening?: Json;
+          screening_submitted_at?: string | null;
           under_review_at?: string | null;
           university_id?: string;
           updated_at?: string;
@@ -3851,6 +3872,10 @@ export type Database = {
           user_id: string;
         }[];
       };
+      moderate_held_post: {
+        Args: { p_action: string; p_note?: string; p_post_id: string };
+        Returns: string;
+      };
       my_event_analytics: { Args: Record<PropertyKey, never>; Returns: Json };
       my_organization_limits: {
         Args: Record<PropertyKey, never>;
@@ -4002,6 +4027,27 @@ export type Database = {
       reinstate_attendance: {
         Args: { p_attendance_id: string; p_reason: string };
         Returns: undefined;
+      };
+      post_review_queue: {
+        Args: never;
+        Returns: {
+          author_id: string;
+          author_name: string;
+          body: string;
+          created_at: string;
+          image_path: string | null;
+          moderation_status: string;
+          organization_name: string | null;
+          post_id: string;
+          queue_reason: string;
+          rejection_reason: string | null;
+          screening: Json;
+          submitted_at: string | null;
+        }[];
+      };
+      post_submit_screening: {
+        Args: { p_post_id: string };
+        Returns: Json;
       };
       report_content: {
         Args: {

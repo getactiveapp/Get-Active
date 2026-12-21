@@ -51,6 +51,15 @@ export default function ModerationHubScreen() {
           />
         ))}
       </View>
+      {data.data.queues.content_reports !== null &&
+      data.data.queues.content_reports !== undefined ? (
+        <NavRow
+          icon="shield-outline"
+          label="Posts waiting for review"
+          hint="Approve or reject posts held by the safety check"
+          onPress={() => router.push('/admin/post-review' as never)}
+        />
+      ) : null}
       <Text variant="caption" color="textMuted">
         Decisions are recorded in the audit log with your name and reason.
       </Text>
