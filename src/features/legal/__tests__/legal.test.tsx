@@ -48,10 +48,10 @@ describe('legal documents', () => {
     const all = JSON.stringify([PRIVACY_POLICY, TERMS_OF_USE, REFUND_POLICY]);
     expect(all).not.toContain('[LEGAL ENTITY NAME]');
     expect(all).not.toContain('[CONTACT EMAIL]');
-    expect(all).not.toContain('getactiveapp.net');
+    expect(all).not.toContain('merlin.site');
     expect(all).not.toContain('[Insert');
     expect(all).toContain('Getactive.engage@gmail.com');
-    expect(all).toContain('https://getactive-app.merlin.site/delete-account');
+    expect(all).toContain('https://www.getactiveapp.net/delete-account');
     expect(all).toContain('[Effective date — to be set at launch]');
     for (const blank of [
       '[GOVERNING LAW / JURISDICTION]',
@@ -65,9 +65,7 @@ describe('legal documents', () => {
   it('reflects Ohio law, the 17+ minimum age and the official refund policy', () => {
     expect(JSON.stringify(TERMS_OF_USE)).toContain('governed by Ohio state law');
     expect(JSON.stringify(TERMS_OF_USE)).toContain('at least 17 years old');
-    expect(JSON.stringify(TERMS_OF_USE)).toContain(
-      'https://getactive-app.merlin.site/refund-policy',
-    );
+    expect(JSON.stringify(TERMS_OF_USE)).toContain('https://www.getactiveapp.net/refund-policy');
     expect(JSON.stringify(PRIVACY_POLICY)).toContain('at least 17 years old');
     const headings = REFUND_POLICY.sections.map((s) => s.heading);
     for (let i = 1; i <= 16; i++) {

@@ -6,7 +6,7 @@ Last updated: [Effective date — to be set at launch]
 
 ## Agreement
 
-These Terms are an agreement between you and Get Active. By creating an account or using Get Active you agree to them and to our Privacy Policy (https://getactive-app.merlin.site/privacy). These Terms are also published at https://getactive-app.merlin.site/terms.
+These Terms are an agreement between you and Get Active. By creating an account or using Get Active you agree to them and to our Privacy Policy (https://www.getactiveapp.net/privacy). These Terms are also published at https://www.getactiveapp.net/terms.
 
 ## Eligibility and accounts
 
@@ -38,7 +38,7 @@ HYPE MAN gives AI-generated answers that may be incomplete or wrong. Don’t rel
 
 ## Paid memberships
 
-Active Alum and Active Member are paid subscriptions processed by Stripe. Prices are shown before you buy. Subscriptions renew until cancelled; you can cancel at any time and keep access until the end of the paid period. Refunds, cancellations and billing are governed by our Refund, Cancellation & Billing Policy (https://getactive-app.merlin.site/refund-policy), which is part of these Terms.
+Active Alum and Active Member are paid subscriptions processed by Stripe. Prices are shown before you buy. Subscriptions renew until cancelled; you can cancel at any time and keep access until the end of the paid period. Refunds, cancellations and billing are governed by our Refund, Cancellation & Billing Policy (https://www.getactiveapp.net/refund-policy), which is part of these Terms.
 
 ## Ending your account
 
@@ -50,4 +50,4 @@ Get Active is provided “as is”. To the extent the law allows, we aren’t li
 
 ## Governing law and contact
 
-These Terms are governed by Ohio state law. Contact: Getactive.engage@gmail.com or https://getactive-app.merlin.site/support.
+These Terms are governed by Ohio state law. Contact: Getactive.engage@gmail.com or https://www.getactiveapp.net/support.

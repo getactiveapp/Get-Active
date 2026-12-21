@@ -3,8 +3,8 @@
  * this file (scripts/gen-legal-docs.mjs) so the app and the docs never drift apart.
  *
  * DRAFT: the documents must be reviewed by Jalen and a lawyer before launch. Legal entity confirmed by Jalen on Dec 20, 2026 (t82u).
- * Website https://getactive-app.merlin.site and support email Getactive.engage@gmail.com confirmed by Jalen on Dec 20, 2026
- * (t100u, t102u); they replace the old domain that expired.
+ * Support email Getactive.engage@gmail.com confirmed by Jalen on Dec 20, 2026 (t100u, t102u).
+ * Website updated to https://www.getactiveapp.net on Dec 21, 2026 (t122u), replacing the temporary Merlin address.
  * Governing law (Ohio state law), minimum age (17+) and the official Refund, Cancellation & Billing Policy were provided by Jalen on Dec 20, 2026 (t89u).
  * The effective date is deliberately left unfilled until launch.
  */
@@ -30,7 +30,7 @@ export const PRIVACY_POLICY: LegalDocument = {
     {
       heading: 'Who we are',
       paragraphs: [
-        'Get Active is a campus-life app operated by Get Active ("we", "us"). Questions about this policy or your data: Getactive.engage@gmail.com. This policy is also published at https://getactive-app.merlin.site/privacy.',
+        'Get Active is a campus-life app operated by Get Active ("we", "us"). Questions about this policy or your data: Getactive.engage@gmail.com. This policy is also published at https://www.getactiveapp.net/privacy.',
         'This policy explains what Get Active collects, why, who we share it with, how long we keep it and the choices you have.',
       ],
     },
@@ -94,7 +94,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       heading: 'Your choices and rights',
       paragraphs: [
         'Download my data: Profile → Privacy & safety → Download my data gives you a copy of your account data.',
-        'Delete your account: Profile → Delete account permanently deletes your account and the content tied to it. If you have an active paid subscription, the app asks you to cancel it first so you aren’t charged again. You can also request deletion at https://getactive-app.merlin.site/delete-account or by emailing Getactive.engage@gmail.com.',
+        'Delete your account: Profile → Delete account permanently deletes your account and the content tied to it. If you have an active paid subscription, the app asks you to cancel it first so you aren’t charged again. You can also request deletion at https://www.getactiveapp.net/delete-account or by emailing Getactive.engage@gmail.com.',
         'Notifications, location, camera and photos can be turned off at any time in the app or in your phone’s settings.',
         'Depending on where you live you may have additional rights (for example to access, correct or object). Contact Getactive.engage@gmail.com.',
       ],
@@ -120,7 +120,7 @@ export const PRIVACY_POLICY: LegalDocument = {
     {
       heading: 'Governing law and contact',
       paragraphs: [
-        'This policy is governed by Ohio state law. Questions: Getactive.engage@gmail.com or https://getactive-app.merlin.site/support.',
+        'This policy is governed by Ohio state law. Questions: Getactive.engage@gmail.com or https://www.getactiveapp.net/support.',
       ],
     },
   ],
@@ -134,7 +134,7 @@ export const TERMS_OF_USE: LegalDocument = {
     {
       heading: 'Agreement',
       paragraphs: [
-        'These Terms are an agreement between you and Get Active. By creating an account or using Get Active you agree to them and to our Privacy Policy (https://getactive-app.merlin.site/privacy). These Terms are also published at https://getactive-app.merlin.site/terms.',
+        'These Terms are an agreement between you and Get Active. By creating an account or using Get Active you agree to them and to our Privacy Policy (https://www.getactiveapp.net/privacy). These Terms are also published at https://www.getactiveapp.net/terms.',
       ],
     },
     {
@@ -178,7 +178,7 @@ export const TERMS_OF_USE: LegalDocument = {
     {
       heading: 'Paid memberships',
       paragraphs: [
-        'Active Alum and Active Member are paid subscriptions processed by Stripe. Prices are shown before you buy. Subscriptions renew until cancelled; you can cancel at any time and keep access until the end of the paid period. Refunds, cancellations and billing are governed by our Refund, Cancellation & Billing Policy (https://getactive-app.merlin.site/refund-policy), which is part of these Terms.',
+        'Active Alum and Active Member are paid subscriptions processed by Stripe. Prices are shown before you buy. Subscriptions renew until cancelled; you can cancel at any time and keep access until the end of the paid period. Refunds, cancellations and billing are governed by our Refund, Cancellation & Billing Policy (https://www.getactiveapp.net/refund-policy), which is part of these Terms.',
       ],
     },
     {
@@ -196,7 +196,7 @@ export const TERMS_OF_USE: LegalDocument = {
     {
       heading: 'Governing law and contact',
       paragraphs: [
-        'These Terms are governed by Ohio state law. Contact: Getactive.engage@gmail.com or https://getactive-app.merlin.site/support.',
+        'These Terms are governed by Ohio state law. Contact: Getactive.engage@gmail.com or https://www.getactiveapp.net/support.',
       ],
     },
   ],
@@ -213,7 +213,7 @@ export const REFUND_POLICY: LegalDocument = {
         'Effective Date: [Effective date — to be set at launch]',
         'Last Updated: [Effective date — to be set at launch]',
         'Company: Get Active',
-        'Website: https://getactive-app.merlin.site',
+        'Website: https://www.getactiveapp.net',
       ],
     },
     {
@@ -458,7 +458,7 @@ export const REFUND_POLICY: LegalDocument = {
       paragraphs: [
         'Customers who have questions about billing, subscriptions, cancellations, or refund requests may contact Get Active through its designated customer support channels.',
         'Company: Get Active',
-        'Website: https://getactive-app.merlin.site',
+        'Website: https://www.getactiveapp.net',
         'Support Email: Getactive.engage@gmail.com',
         'In-App Support: Available through the Get Active application, if enabled.',
         'Please include relevant transaction information when submitting billing inquiries to help expedite the review process.',

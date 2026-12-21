@@ -175,7 +175,7 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
 - Website for public legal, support and account deletion/management pages: **https://getactiveapp.net**
   - Planned pages: https://getactiveapp.net/privacy, /terms, /support, /delete-account (not published yet).
 - Updated: src/config/support.ts (SUPPORT_EMAIL, SUPPORT_URL), src/features/legal/content.ts and regenerated
-  docs/legal/_.md, docs/store/{metadata,questionnaires,review-notes}.md, docs/auth-email-templates/_.html,
+  docs/legal/_.md, docs/store/{metadata,questionnaires,review-notes}.md, the docs/auth-email-templates HTML files,
   tests src/config/**tests**/support.test.ts and src/features/legal/**tests**/legal.test.tsx.
 - Still placeholders: governing law, minimum age, refund policy, effective date, hosted logo URL for emails.
 
@@ -241,3 +241,12 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
 - App Store Connect: Apple ID 6849899840, Team ID 37N9BQ48VB added to eas.json submit.production.ios; SKU get-active-ios;
   App Store listing name "Get Active - Campus" (home-screen name stays Get Active). See docs/store/metadata.md.
 - Still open: effective date, hosted logo URL for emails, counsel review of the legal drafts.
+
+## Custom domain for the website (t122u; Dec 21, 2026)
+
+- Website: **https://www.getactiveapp.net** (Jalen, t122u). The domain was renewed on Dec 21, 2026 and connected to the Merlin site.
+  This replaces the temporary https://getactive-app.merlin.site address from Dec 20 (t100u) everywhere: app support links,
+  in-app legal text + generated docs/legal markdown files, docs/legal/{support,delete-account}.md, docs/store/{metadata,questionnaires,review-notes}.md,
+  and the docs/auth-email-templates HTML files. Pages stay /privacy, /terms, /refund-policy, /support, /delete-account (drafts, not published yet).
+- Support email unchanged: **Getactive.engage@gmail.com**.
+- At the time of this update, HTTPS on www.getactiveapp.net was not live yet (TLS handshake failed; Merlin was still issuing the certificate).

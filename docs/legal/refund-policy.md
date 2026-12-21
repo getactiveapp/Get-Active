@@ -12,7 +12,7 @@ Last Updated: [Effective date — to be set at launch]
 
 Company: Get Active
 
-Website: https://getactive-app.merlin.site
+Website: https://www.getactiveapp.net
 
 ## 1. PURPOSE OF THIS POLICY
 
@@ -374,7 +374,7 @@ Customers who have questions about billing, subscriptions, cancellations, or ref
 
 Company: Get Active
 
-Website: https://getactive-app.merlin.site
+Website: https://www.getactiveapp.net
 
 Support Email: Getactive.engage@gmail.com
 

@@ -10,14 +10,14 @@
 | Primary category              | Social Networking (alt: Lifestyle / Education — decision)                                                                                           |                          |
 | Secondary category (Apple)    | Lifestyle                                                                                                                                           |                          |
 | Keywords (Apple, 100 chars)   | campus,college,university,events,student,check in,organizations,alumni,marketplace,greek                                                            | 100                      |
-| Support URL                   | https://getactive-app.merlin.site/support (must be a live page with contact info — required by Apple 1.2/Google)                                    |                          |
-| Marketing URL                 | https://getactive-app.merlin.site (optional)                                                                                                        |                          |
-| Privacy Policy URL            | https://getactive-app.merlin.site/privacy — host docs/legal/privacy-policy.md publicly; required by both stores                                     |                          |
-| Account deletion URL (Google) | https://getactive-app.merlin.site/delete-account — see review-notes.md                                                                              |                          |
+| Support URL                   | https://www.getactiveapp.net/support (must be a live page with contact info — required by Apple 1.2/Google)                                         |                          |
+| Marketing URL                 | https://www.getactiveapp.net (optional)                                                                                                             |                          |
+| Privacy Policy URL            | https://www.getactiveapp.net/privacy — host docs/legal/privacy-policy.md publicly; required by both stores                                          |                          |
+| Account deletion URL (Google) | https://www.getactiveapp.net/delete-account — see review-notes.md                                                                                   |                          |
 | Copyright                     | [YEAR] Get Active                                                                                                                                   |                          |
 | Support email                 | Getactive.engage@gmail.com (confirmed by Jalen, t102u)                                                                                              |                          |
-| Terms of Use URL              | https://getactive-app.merlin.site/terms — host docs/legal/terms-of-use.md                                                                           |                          |
-| Refund Policy URL             | https://getactive-app.merlin.site/refund-policy — host docs/legal/refund-policy.md                                                                  |                          |
+| Terms of Use URL              | https://www.getactiveapp.net/terms — host docs/legal/terms-of-use.md                                                                                |                          |
+| Refund Policy URL             | https://www.getactiveapp.net/refund-policy — host docs/legal/refund-policy.md                                                                       |                          |
 
 ## Description (draft, ≤4000 chars)
 

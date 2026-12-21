@@ -6,7 +6,7 @@ describe('support contact config', () => {
   it('uses the support address and page Jalen confirmed (t102u)', () => {
     expect(SUPPORT_EMAIL).toBe('Getactive.engage@gmail.com');
     expect(supportEmail()).toBe('Getactive.engage@gmail.com');
-    expect(supportUrl()).toBe('https://getactive-app.merlin.site/support');
+    expect(supportUrl()).toBe('https://www.getactiveapp.net/support');
   });
 
   it('treats a blank address as not set', () => {

@@ -7,7 +7,7 @@
  * "Support contact coming soon" instead of an email button.
  */
 export const SUPPORT_EMAIL = 'Getactive.engage@gmail.com';
-export const SUPPORT_URL = 'https://getactive-app.merlin.site/support';
+export const SUPPORT_URL = 'https://www.getactiveapp.net/support';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

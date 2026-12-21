@@ -6,7 +6,7 @@ Last updated: [Effective date — to be set at launch]
 
 ## Who we are
 
-Get Active is a campus-life app operated by Get Active ("we", "us"). Questions about this policy or your data: Getactive.engage@gmail.com. This policy is also published at https://getactive-app.merlin.site/privacy.
+Get Active is a campus-life app operated by Get Active ("we", "us"). Questions about this policy or your data: Getactive.engage@gmail.com. This policy is also published at https://www.getactiveapp.net/privacy.
 
 This policy explains what Get Active collects, why, who we share it with, how long we keep it and the choices you have.
 
@@ -78,7 +78,7 @@ Audit log entries of administrative actions are kept for accountability; they re
 
 Download my data: Profile → Privacy & safety → Download my data gives you a copy of your account data.
 
-Delete your account: Profile → Delete account permanently deletes your account and the content tied to it. If you have an active paid subscription, the app asks you to cancel it first so you aren’t charged again. You can also request deletion at https://getactive-app.merlin.site/delete-account or by emailing Getactive.engage@gmail.com.
+Delete your account: Profile → Delete account permanently deletes your account and the content tied to it. If you have an active paid subscription, the app asks you to cancel it first so you aren’t charged again. You can also request deletion at https://www.getactiveapp.net/delete-account or by emailing Getactive.engage@gmail.com.
 
 Notifications, location, camera and photos can be turned off at any time in the app or in your phone’s settings.
 
@@ -98,4 +98,4 @@ We will update this policy when the app changes and tell you in the app about si
 
 ## Governing law and contact
 
-This policy is governed by Ohio state law. Questions: Getactive.engage@gmail.com or https://getactive-app.merlin.site/support.
+This policy is governed by Ohio state law. Questions: Getactive.engage@gmail.com or https://www.getactiveapp.net/support.
