@@ -2401,6 +2401,59 @@ export type Database = {
         };
         Relationships: [];
       };
+      app_owners: {
+        Row: {
+          granted_at: string;
+          granted_by: string | null;
+          id: string;
+          reason: string | null;
+          revoked_at: string | null;
+          revoked_by: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          granted_at?: string;
+          granted_by?: string | null;
+          id?: string;
+          reason?: string | null;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          user_id: string;
+        };
+        Update: {
+          granted_at?: string;
+          granted_by?: string | null;
+          id?: string;
+          reason?: string | null;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'app_owners_granted_by_fkey';
+            columns: ['granted_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'app_owners_revoked_by_fkey';
+            columns: ['revoked_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'app_owners_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       university_admins: {
         Row: {
           granted_at: string;
@@ -3442,6 +3495,7 @@ export type Database = {
           grant_count: number;
           id: string;
           is_admin: boolean;
+          is_owner: boolean;
           job_title: string;
           total_count: number;
           username: string;
@@ -3913,6 +3967,20 @@ export type Database = {
         Returns: {
           permission: string;
         }[];
+      };
+      my_roles: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          role: Database['public']['Enums']['app_role'];
+        }[];
+      };
+      owner_set_app_owner: {
+        Args: {
+          p_make: boolean;
+          p_reason: string;
+          p_user_id: string;
+        };
+        Returns: undefined;
       };
       my_post_likes: { Args: { p_post_ids: string[] }; Returns: string[] };
       next_door_events: {
@@ -4520,7 +4588,8 @@ export type Database = {
         | 'active_member'
         | 'alumni'
         | 'active_alum'
-        | 'university_admin';
+        | 'university_admin'
+        | 'owner';
       application_status: 'pending' | 'approved' | 'rejected' | 'withdrawn';
       attendance_status: 'verified' | 'revoked' | 'pending';
       connection_status: 'pending' | 'accepted' | 'declined';
@@ -4709,6 +4778,7 @@ export const Constants = {
         'alumni',
         'active_alum',
         'university_admin',
+        'owner',
       ],
       application_status: ['pending', 'approved', 'rejected', 'withdrawn'],
       attendance_status: ['verified', 'revoked', 'pending'],

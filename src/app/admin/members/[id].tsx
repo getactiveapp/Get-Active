@@ -25,6 +25,7 @@ import {
   grantLabel,
   grantPermission,
   revokePermission,
+  setAppOwner,
   setUniversityAdmin,
   setVerification,
   type MemberDetails,
@@ -37,6 +38,7 @@ import { useQuery } from '@/lib/use-query';
 import { useTheme } from '@/theme';
 
 type Action =
+  | { kind: 'owner'; make: boolean }
   | { kind: 'admin'; make: boolean }
   | { kind: 'type' }
   | { kind: 'verify'; verified: boolean }
@@ -55,6 +57,18 @@ function actionText(
   m: MemberDetails,
 ): { prompt: string; confirm: string; danger: boolean } {
   switch (a.kind) {
+    case 'owner':
+      return a.make
+        ? {
+            prompt: 'Why are you making them a Get Active Owner?',
+            confirm: 'Make Owner',
+            danger: false,
+          }
+        : {
+            prompt: 'Why are you removing their Owner role? (shared with them)',
+            confirm: 'Remove Owner role',
+            danger: true,
+          };
     case 'admin':
       return a.make
         ? {
@@ -105,6 +119,8 @@ function actionText(
 
 async function run(a: Action, m: MemberDetails, reason: string) {
   switch (a.kind) {
+    case 'owner':
+      return setAppOwner(m.id, a.make, reason);
     case 'admin':
       return setUniversityAdmin(m.id, a.make, reason);
     case 'type':
@@ -215,7 +231,8 @@ export default function MemberScreen() {
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
             <Badge label={ACCOUNT_TYPE_LABELS[m.accountType]} tone="neutral" />
-            {m.admin ? <Badge label="University Admin" tone="brand" /> : null}
+            {m.owner ? <Badge label="Owner" tone="brand" /> : null}
+            {m.admin ? <Badge label="University Admin" tone={m.owner ? 'dark' : 'brand'} /> : null}
             <Badge label={status.label} tone={status.tone} />
           </View>
           {m.jobTitle ? <Text>{m.jobTitle}</Text> : null}
@@ -244,7 +261,7 @@ export default function MemberScreen() {
         <StatTile label="Yard listings" value={String(m.counts.yardListings)} />
       </StatGrid>
 
-      {!m.isSelf && !m.admin ? (
+      {!m.isSelf && !m.admin && !m.owner ? (
         <Button
           label="Pause account…"
           variant="outline"
@@ -269,6 +286,19 @@ export default function MemberScreen() {
               This is your account. Another University Admin has to change your account type, access
               or verification.
             </Text>
+            {m.owner && action?.kind === 'owner' ? (
+              prompt('owner')
+            ) : m.owner && m.ownerCount > 1 ? (
+              <Button
+                label="Step down as Owner…"
+                variant="outline"
+                onPress={() => start({ kind: 'owner', make: false })}
+              />
+            ) : m.owner ? (
+              <Text variant="caption" color="textMuted">
+                You’re the only Owner, so you can’t step down until you appoint another.
+              </Text>
+            ) : null}
             {m.admin && action?.kind === 'admin' ? (
               prompt('admin')
             ) : m.admin && m.adminCount > 1 ? (
@@ -286,12 +316,57 @@ export default function MemberScreen() {
         </Card>
       ) : (
         <>
+          {m.viewerIsOwner || m.owner ? (
+            <Card>
+              <View style={{ gap: spacing.sm }}>
+                <Text variant="subheading">Owner</Text>
+                <Text variant="caption" color="textMuted">
+                  Owners have full access across Get Active, including all University Admin tools,
+                  without needing a school employee email.
+                </Text>
+                {m.owner ? (
+                  <Text>
+                    Owner since {day(m.owner.grantedAt)}
+                    {m.owner.grantedBy ? `, appointed by ${m.owner.grantedBy}` : ''}
+                  </Text>
+                ) : null}
+                {m.viewerIsOwner ? (
+                  action?.kind === 'owner' ? (
+                    prompt('owner')
+                  ) : m.owner ? (
+                    <Button
+                      label="Remove Owner role…"
+                      variant="outline"
+                      disabled={m.ownerCount <= 1}
+                      onPress={() => start({ kind: 'owner', make: false })}
+                    />
+                  ) : m.emailConfirmed ? (
+                    <Button
+                      label="Make Owner…"
+                      variant="outline"
+                      onPress={() => start({ kind: 'owner', make: true })}
+                    />
+                  ) : (
+                    <Text variant="caption" color="textMuted">
+                      This member must confirm their email before being made an Owner.
+                    </Text>
+                  )
+                ) : (
+                  <Text variant="caption" color="textMuted">
+                    Only another Owner can change this role.
+                  </Text>
+                )}
+              </View>
+            </Card>
+          ) : null}
+
           <Card>
             <View style={{ gap: spacing.sm }}>
               <Text variant="subheading">University Admin</Text>
               <Text variant="caption" color="textMuted">
-                Admins manage members, events, moderation, settings and the audit log. Only verified
-                Faculty or Staff can be admins, and your school always keeps at least one.
+                {m.viewerIsOwner
+                  ? 'Admins manage members, events, moderation, settings and the audit log. As an Owner, you can appoint any verified member or remove any University Admin.'
+                  : 'Admins manage members, events, moderation, settings and the audit log. Only verified Faculty or Staff can be admins, and your school always keeps at least one.'}
               </Text>
               {m.admin ? (
                 <Text>
@@ -305,11 +380,11 @@ export default function MemberScreen() {
                 <Button
                   label="Remove admin role…"
                   variant="outline"
-                  disabled={m.adminCount <= 1}
+                  disabled={m.adminCount <= 1 && !m.viewerIsOwner}
                   onPress={() => start({ kind: 'admin', make: false })}
                 />
               ) : m.verificationStatus === 'verified' &&
-                (m.accountType === 'faculty' || m.accountType === 'staff') ? (
+                (m.viewerIsOwner || m.accountType === 'faculty' || m.accountType === 'staff') ? (
                 <Button
                   label="Make University Admin…"
                   variant="outline"
@@ -317,7 +392,9 @@ export default function MemberScreen() {
                 />
               ) : (
                 <Text variant="caption" color="textMuted">
-                  Only verified Faculty or Staff can be appointed.
+                  {m.viewerIsOwner
+                    ? 'Only verified members can be appointed.'
+                    : 'Only verified Faculty or Staff can be appointed.'}
                 </Text>
               )}
             </View>
@@ -442,7 +519,7 @@ export default function MemberScreen() {
                   <Button
                     label="Remove verification…"
                     variant="danger"
-                    disabled={!!m.admin}
+                    disabled={!!m.admin || !!m.owner}
                     onPress={() => start({ kind: 'verify', verified: false })}
                   />
                 ) : (
@@ -452,9 +529,11 @@ export default function MemberScreen() {
                     onPress={() => start({ kind: 'verify', verified: true })}
                   />
                 )}
-                {m.admin && m.verificationStatus === 'verified' ? (
+                {(m.admin || m.owner) && m.verificationStatus === 'verified' ? (
                   <Text variant="caption" color="textMuted">
-                    Remove their admin role first.
+                    {m.owner
+                      ? 'Owners can’t have verification removed.'
+                      : 'Remove their admin role first.'}
                   </Text>
                 ) : null}
               </View>

@@ -83,6 +83,15 @@ export async function setUniversityAdmin(userId: string, make: boolean, reason: 
   if (error) throw error;
 }
 
+export async function setAppOwner(userId: string, make: boolean, reason: string) {
+  const { error } = await client().rpc('owner_set_app_owner', {
+    p_user_id: userId,
+    p_make: make,
+    p_reason: reason,
+  });
+  if (error) throw error;
+}
+
 export async function grantPermission(
   userId: string,
   permission: string,

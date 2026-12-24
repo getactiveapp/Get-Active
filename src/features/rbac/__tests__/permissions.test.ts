@@ -63,7 +63,10 @@ describe('role defaults (spec §9-§15)', () => {
 
   it('only Active Members, Faculty, Staff and Active Alum can post (spec §26)', () => {
     const posters = Object.entries(ROLE_PERMISSIONS)
-      .filter(([role, perms]) => role !== 'university_admin' && perms.includes('posts.create'))
+      .filter(
+        ([role, perms]) =>
+          role !== 'university_admin' && role !== 'owner' && perms.includes('posts.create'),
+      )
       .map(([role]) => role)
       .sort();
     expect(posters).toEqual(['active_alum', 'active_member', 'faculty', 'staff']);
@@ -79,7 +82,7 @@ describe('role defaults (spec §9-§15)', () => {
       .filter(([, perms]) => perms.includes('community.friend_finder'))
       .map(([role]) => role)
       .sort();
-    expect(withFriendFinder).toEqual(['active_member', 'student', 'university_admin']);
+    expect(withFriendFinder).toEqual(['active_member', 'owner', 'student', 'university_admin']);
     const withNextDoor = Object.entries(ROLE_PERMISSIONS)
       .filter(([, perms]) => perms.includes('community.next_door'))
       .map(([role]) => role)
@@ -89,6 +92,7 @@ describe('role defaults (spec §9-§15)', () => {
       'active_member',
       'alumni',
       'faculty',
+      'owner',
       'staff',
       'student',
       'university_admin',
@@ -104,6 +108,9 @@ describe('role defaults (spec §9-§15)', () => {
     expect(canUseFriendFinder('student', true)).toBe(true);
     expect(canUseFriendFinder('active_member', true)).toBe(true);
     expect(canUseFriendFinder('student', false)).toBe(false);
+    expect(canUseFriendFinder('alumni', true, true)).toBe(true);
+    expect(canUseFriendFinder('faculty', true, true)).toBe(true);
+    expect(canUseFriendFinder('alumni', false, true)).toBe(false);
     for (const t of ['faculty', 'staff', 'alumni', 'active_alum', null, undefined])
       expect(canUseFriendFinder(t, true)).toBe(false);
     // The database enforces the same account types.
@@ -124,5 +131,11 @@ describe('PermissionSet', () => {
 
   it('empty set fails closed', () => {
     expect(PermissionSet.empty().has('events.view')).toBe(false);
+  });
+});
+
+describe('owner role permissions', () => {
+  it('gives owner every permission in the catalog', () => {
+    expect(ROLE_PERMISSIONS.owner).toEqual(PERMISSIONS);
   });
 });

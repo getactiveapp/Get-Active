@@ -67,6 +67,7 @@ export const ACCOUNT_TYPE_LABELS: Record<AppRole, string> = {
   alumni: 'Alumni',
   active_alum: 'Active Alum',
   university_admin: 'University Admin',
+  owner: 'Owner',
 };
 
 const BASE: readonly Permission[] = [
@@ -118,17 +119,22 @@ export const ROLE_PERMISSIONS: Record<AppRole, readonly Permission[]> = {
   alumni: ALUMNI_BASE,
   active_alum: [...ALUMNI_BASE, ...CREATOR],
   university_admin: PERMISSIONS,
+  owner: PERMISSIONS,
 };
 
 /** Account types that can use Friend Finder; the database refuses everyone else, even admins. */
 export const FRIEND_FINDER_ACCOUNT_TYPES: readonly string[] = ['student', 'active_member'];
 
-/** Show Friend Finder only to Students and Active Members who hold the permission. */
+/** Show Friend Finder to Students, Active Members, and Owners who hold the permission. */
 export function canUseFriendFinder(
   accountType: string | null | undefined,
   hasPermission: boolean,
+  isOwner = false,
 ): boolean {
-  return hasPermission && !!accountType && FRIEND_FINDER_ACCOUNT_TYPES.includes(accountType);
+  return (
+    hasPermission &&
+    (isOwner || (!!accountType && FRIEND_FINDER_ACCOUNT_TYPES.includes(accountType)))
+  );
 }
 
 /** Permissions an admin may grant to an individual (permissions.grantable in SQL). */

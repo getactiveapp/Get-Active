@@ -276,3 +276,17 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
   the three HYPE_MAN_* secrets have the same stored digests on PROD and DEV, so PROD uses the same moderation config as DEV.
   No secrets were changed or printed.
 - Still to do: release the app build that calls post-submit (step 4 above). No other PROD settings changed.
+
+## PROD Owner role rollout (approved by Jalen, t175u, Dec 24, 2026, 12:15 PM MST)
+
+| Migration file                                       | DEV version    | PROD version       |
+| ---------------------------------------------------- | -------------- | ------------------ |
+| 20261207006400_app_owner_role_enum.sql               | 20261224185138 | **20261224191527** |
+| 20261207006500_app_owners.sql                        | 20261224185140 | **20261224191529** |
+| 20261207006600_app_owners_rls_policy_consolidate.sql | 20261224185215 | **20261224191532** |
+| 20261207006700_owner_full_feature_access.sql         | 20261224190946 | **20261224191533** |
+| 20261207006800_owner_admin_management.sql            | 20261224191041 | **20261224191535** |
+
+- Applied to PROD (`lqtbkuqvoiiljmnoixei`) via Supabase MCP; migration history table not edited.
+- No Owner assigned to any account yet (0 accounts currently in PROD `auth.users`).
+- Draft PR #19 (`feat/owner-role` stacked on `phase-15-launch`) remains unmerged; `main` untouched.
