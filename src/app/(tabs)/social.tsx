@@ -8,7 +8,7 @@ import { FeedList } from '@/components/feed-list';
 import { FriendFinderDiscover } from '@/components/friend-finder/discover';
 import { NearbyUniversitiesList } from '@/components/next-door/nearby-list';
 import { Button, EmptyState, ErrorState, LoadingState, Screen, Text } from '@/components/ui';
-import { canUseFriendFinder } from '@/features/rbac';
+import { canUseFriendFinder, useMyRoles } from '@/features/rbac';
 import { FEED_SCOPES, type FeedScope, newCountLabel, usePostViewer } from '@/features/social';
 import { useTheme } from '@/theme';
 
@@ -67,11 +67,13 @@ function SocialBody({ section, onSection }: { section: Section; onSection: (s: S
   const [remaining, setRemaining] = useState(0);
   const onRemaining = useCallback((n: number) => setRemaining(n), []);
 
+  const roles = useMyRoles();
   const canPost = permissions.has('posts.create');
   const hasNextDoor = permissions.has('community.next_door');
   const hasFriendFinder = canUseFriendFinder(
     campus.profile?.account_type,
     permissions.has('community.friend_finder'),
+    roles.isOwner,
   );
   const canModerate = permissions.has('posts.moderate');
   const sections: { value: Section; label: string }[] = [

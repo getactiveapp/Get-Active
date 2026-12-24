@@ -134,6 +134,32 @@ begin
   perform set_config('request.jwt.claim.sub', v_owner_id::text, true);
   perform public.owner_set_app_owner(v_cofounder, false, 'Revoking test co-founder');
   assert not private.is_app_owner_user(v_cofounder), 'Founder2 should no longer be Owner';
-end $$;
+
+  -- Owner can add any verified member as University Admin and remove any University Admin (even the last one)
+  perform public.admin_set_university_admin(v_admin_id, false, 'Owner removing last admin');
+  assert not exists (select 1 from public.university_admins where user_id = v_admin_id and revoked_at is null),
+    'Owner must be able to remove any University Admin';
+  perform public.admin_set_university_admin(v_cofounder, true, 'Owner appointing verified alumni admin');
+  assert exists (select 1 from public.university_admins where user_id = v_cofounder and revoked_at is null),
+    'Owner must be able to appoint any verified member as University Admin';
+  perform public.admin_set_university_admin(v_cofounder, false, 'Owner removing appointed admin');
+
+  -- Owner can use Friend Finder end-to-end (settings, candidates, swipe, match, connections)
+  perform set_config('request.jwt.claim.sub', v_student_id::text, true);
+  insert into public.friend_finder_settings (user_id, university_id, discoverable, intro)
+  values (v_student_id, v_uni, true, 'Student');
+  perform set_config('request.jwt.claim.sub', v_owner_id::text, true);
+  insert into public.friend_finder_settings (user_id, university_id, discoverable, intro)
+  values (v_owner_id, v_uni, true, 'Founder');
+  assert exists (select 1 from public.friend_finder_candidates(10) where user_id = v_student_id),
+    'Owner must see students in Friend Finder';
+  perform public.friend_finder_swipe(v_student_id, 'like');
+  perform set_config('request.jwt.claim.sub', v_student_id::text, true);
+  perform public.friend_finder_swipe(v_owner_id, 'like');
+  perform set_config('request.jwt.claim.sub', v_owner_id::text, true);
+  assert exists (select 1 from public.my_connections() where user_id = v_student_id),
+    'Owner must see Friend Finder matches in my_connections()';
+  assert public.alumni_hub() is not null, 'Owner must access alumni_hub()';
+end $;
 
 rollback;

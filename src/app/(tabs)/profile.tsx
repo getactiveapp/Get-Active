@@ -123,7 +123,7 @@ function ProfileDetails() {
       </Card>
       <PausedNotice />
       <Button label="Edit profile" variant="outline" onPress={() => router.push('/edit-profile')} />
-      {p.account_type === 'alumni' || p.account_type === 'active_alum' ? (
+      {p.account_type === 'alumni' || p.account_type === 'active_alum' || roles.isOwner ? (
         <Button label="Alumni hub" onPress={() => router.push('/alumni')} />
       ) : null}
       <Button label="Your events" variant="outline" onPress={() => router.push('/events/mine')} />
@@ -152,7 +152,7 @@ function ProfileDetails() {
       <Text variant="subheading">Settings</Text>
       <AppearanceSetting />
       <Button label="Interests" variant="outline" onPress={() => router.push('/interests')} />
-      {canUseFriendFinder(p.account_type, perms.has('community.friend_finder')) ? (
+      {canUseFriendFinder(p.account_type, perms.has('community.friend_finder'), roles.isOwner) ? (
         <Button
           label="Friend Finder privacy"
           variant="outline"

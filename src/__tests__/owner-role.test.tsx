@@ -184,6 +184,8 @@ describe('Owner role — screens', () => {
       expect(screen.getByText('Founder One')).toBeTruthy();
       expect(screen.getByText('Owner')).toBeTruthy();
       expect(screen.getByText('Alumni')).toBeTruthy();
+      expect(screen.getByText('Friend Finder privacy')).toBeTruthy();
+      expect(screen.getByText('Alumni hub')).toBeTruthy();
     });
   });
 
@@ -342,5 +344,63 @@ describe('Owner role — screens', () => {
     });
     expect(screen.queryByText('Remove Owner role…')).toBeNull();
     expect(screen.queryByText('Pause account…')).toBeNull();
+  });
+
+  it('lets an Owner remove the last University Admin', async () => {
+    const adminCalls: unknown[] = [];
+    setup({
+      me: alumniProfile('owner1', 'Founder One'),
+      rpcData: {
+        admin_member: {
+          id: 'sole-admin',
+          display_name: 'Sole Faculty Admin',
+          username: 'soleadmin',
+          email: 'dean@centralstate.edu',
+          email_confirmed: true,
+          avatar_path: null,
+          account_type: 'faculty',
+          verification_status: 'verified',
+          verification_note: null,
+          job_title: 'Dean',
+          graduation_year: null,
+          created_at: '2026-12-01T00:00:00Z',
+          is_self: false,
+          viewer_is_owner: true,
+          owner: null,
+          owner_count: 1,
+          admin: { granted_at: '2026-12-01T00:00:00Z', granted_by: null },
+          admin_count: 1,
+          grants: [],
+          role_permissions: [],
+          yard_restriction: null,
+          organizations: [],
+          counts: { events_created: 0, posts: 0, check_ins: 0, yard_listings: 0 },
+          audit: [],
+        },
+      },
+      onRpc: (name, args) => {
+        if (name === 'admin_set_university_admin') adminCalls.push(args);
+      },
+    });
+
+    await renderRouter(routes, { initialUrl: '/admin/members/sole-admin' });
+
+    await waitFor(() => {
+      expect(screen.getByText('Sole Faculty Admin')).toBeTruthy();
+      expect(screen.getByText('Remove admin role…')).toBeTruthy();
+    });
+
+    await fireEvent.press(screen.getByText('Remove admin role…'));
+    await fireEvent.changeText(
+      screen.getByLabelText('Why are you removing their admin role? (shared with them)'),
+      'Rotating campus admins',
+    );
+    await fireEvent.press(screen.getByText('Remove admin role'));
+
+    await waitFor(() => {
+      expect(adminCalls).toEqual([
+        { p_user_id: 'sole-admin', p_make: false, p_reason: 'Rotating campus admins' },
+      ]);
+    });
   });
 });

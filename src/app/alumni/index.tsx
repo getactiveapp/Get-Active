@@ -15,7 +15,7 @@ import {
 import { fetchAlumniHub, isAlumniAccount, type AlumniHubEvent } from '@/features/alumni';
 import { formatEventWhen, useCampus } from '@/features/events';
 import { useMyProfile } from '@/features/profile';
-import { ACCOUNT_TYPE_LABELS } from '@/features/rbac';
+import { ACCOUNT_TYPE_LABELS, useMyRoles } from '@/features/rbac';
 import { useQuery } from '@/lib/use-query';
 import { useTheme } from '@/theme';
 
@@ -28,10 +28,10 @@ export default function AlumniHubScreen() {
   const { spacing } = useTheme();
   const profile = useMyProfile();
   const campus = useCampus();
+  const roles = useMyRoles();
   const me = profile.status === 'ready' ? profile.profile : null;
-  const allowed = me
-    ? isAlumniAccount(me.account_type) && me.verification_status === 'verified'
-    : false;
+  const isAllowedRole = Boolean(me && (isAlumniAccount(me.account_type) || roles.isOwner));
+  const allowed = Boolean(me && isAllowedRole && me.verification_status === 'verified');
   const hub = useQuery(
     allowed ? `alumni-hub:${me?.id}:${me?.account_type}` : null,
     fetchAlumniHub,
@@ -42,7 +42,7 @@ export default function AlumniHubScreen() {
   if (profile.status === 'idle' || profile.status === 'loading' || campus.loading) {
     return <LoadingState />;
   }
-  if (!me || !isAlumniAccount(me.account_type)) {
+  if (!me || !isAllowedRole) {
     return (
       <Screen edges={['left', 'right']}>
         <EmptyState

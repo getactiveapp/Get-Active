@@ -148,9 +148,14 @@ platform-level **Owner** role (`public.app_owners`, `app_role = 'owner'`).
   ```
   This automatically verifies the founder's profile (even if pending as Alumni), grants all
   permissions and University Admin capabilities across the app, and writes an audit record.
+- **Full feature & admin access:** Owners hold every permission in the catalog, can use Friend
+  Finder, Next Door, The Yard, Alumni Hub/Network, Organizations, Analytics, Audit Log, and all
+  University Admin queues regardless of their `account_type`, and can add any verified member as
+  a University Admin or remove any University Admin (even the last one).
 - **Adding co-founders in-app:** Once an Owner is active, they can grant or revoke the Owner role
   for another confirmed member in **Dashboard → Members & roles** (audited via
-  `owner_set_app_owner`). The last remaining Owner cannot step down or be removed from the app.
+  `owner_set_app_owner`). Owners cannot grant Owner to themselves, and the last remaining Owner
+  cannot step down or be removed from the app.
 - **Revoking via SQL:**
   ```sql
   select private.revoke_app_owner_by_email('founder@example.com', 'Reason for removal');

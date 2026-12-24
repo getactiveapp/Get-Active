@@ -364,8 +364,9 @@ export default function MemberScreen() {
             <View style={{ gap: spacing.sm }}>
               <Text variant="subheading">University Admin</Text>
               <Text variant="caption" color="textMuted">
-                Admins manage members, events, moderation, settings and the audit log. Only verified
-                Faculty or Staff can be admins, and your school always keeps at least one.
+                {m.viewerIsOwner
+                  ? 'Admins manage members, events, moderation, settings and the audit log. As an Owner, you can appoint any verified member or remove any University Admin.'
+                  : 'Admins manage members, events, moderation, settings and the audit log. Only verified Faculty or Staff can be admins, and your school always keeps at least one.'}
               </Text>
               {m.admin ? (
                 <Text>
@@ -379,11 +380,11 @@ export default function MemberScreen() {
                 <Button
                   label="Remove admin role…"
                   variant="outline"
-                  disabled={m.adminCount <= 1}
+                  disabled={m.adminCount <= 1 && !m.viewerIsOwner}
                   onPress={() => start({ kind: 'admin', make: false })}
                 />
               ) : m.verificationStatus === 'verified' &&
-                (m.accountType === 'faculty' || m.accountType === 'staff') ? (
+                (m.viewerIsOwner || m.accountType === 'faculty' || m.accountType === 'staff') ? (
                 <Button
                   label="Make University Admin…"
                   variant="outline"
@@ -391,7 +392,9 @@ export default function MemberScreen() {
                 />
               ) : (
                 <Text variant="caption" color="textMuted">
-                  Only verified Faculty or Staff can be appointed.
+                  {m.viewerIsOwner
+                    ? 'Only verified members can be appointed.'
+                    : 'Only verified Faculty or Staff can be appointed.'}
                 </Text>
               )}
             </View>

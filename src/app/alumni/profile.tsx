@@ -28,6 +28,7 @@ import {
 } from '@/features/alumni';
 import { authErrorMessage } from '@/features/auth';
 import { useMyProfile } from '@/features/profile';
+import { useMyRoles } from '@/features/rbac';
 import { logger } from '@/lib/logger';
 import { useQuery } from '@/lib/use-query';
 import { useTheme } from '@/theme';
@@ -35,16 +36,18 @@ import { useTheme } from '@/theme';
 /** Spec §13/§14 "Create an alumni / Active Alum profile": degree, city, work and network privacy. */
 export default function AlumniProfileScreen() {
   const profile = useMyProfile();
+  const roles = useMyRoles();
   const me = profile.status === 'ready' ? profile.profile : null;
+  const canEditAlumni = Boolean(me && (isAlumniAccount(me.account_type) || roles.isOwner));
   const existing = useQuery(
-    me && isAlumniAccount(me.account_type) ? `alumni-profile:${me.id}` : null,
+    canEditAlumni && me ? `alumni-profile:${me.id}` : null,
     () => fetchMyAlumniProfile(me?.id ?? ''),
     'We couldn’t load your alumni profile.',
     // Keep the form mounted (and its "Saved." notice) while the saved row reloads.
     { keepPrevious: true },
   );
   if (profile.status === 'idle' || profile.status === 'loading') return <LoadingState />;
-  if (!me || !isAlumniAccount(me.account_type)) {
+  if (!me || !canEditAlumni) {
     return (
       <Screen edges={['left', 'right']}>
         <EmptyState

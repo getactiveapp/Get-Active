@@ -108,6 +108,9 @@ describe('role defaults (spec §9-§15)', () => {
     expect(canUseFriendFinder('student', true)).toBe(true);
     expect(canUseFriendFinder('active_member', true)).toBe(true);
     expect(canUseFriendFinder('student', false)).toBe(false);
+    expect(canUseFriendFinder('alumni', true, true)).toBe(true);
+    expect(canUseFriendFinder('faculty', true, true)).toBe(true);
+    expect(canUseFriendFinder('alumni', false, true)).toBe(false);
     for (const t of ['faculty', 'staff', 'alumni', 'active_alum', null, undefined])
       expect(canUseFriendFinder(t, true)).toBe(false);
     // The database enforces the same account types.
