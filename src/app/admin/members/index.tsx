@@ -23,7 +23,7 @@ import type { AdminMemberRow } from '@/types/database';
 const FILTERS: { key: string; label: string; filters: MemberFilters }[] = [
   { key: 'all', label: 'All', filters: {} },
   { key: 'pending', label: 'Waiting', filters: { status: 'pending' } },
-  { key: 'admins', label: 'Admins', filters: { adminsOnly: true } },
+  { key: 'admins', label: 'Admins & Owners', filters: { adminsOnly: true } },
   { key: 'faculty', label: 'Faculty', filters: { accountType: 'faculty' } },
   { key: 'staff', label: 'Staff', filters: { accountType: 'staff' } },
   { key: 'student', label: 'Students', filters: { accountType: 'student' } },
@@ -134,7 +134,10 @@ function MemberRow({ m }: { m: AdminMemberRow }) {
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
           <Badge label={ACCOUNT_TYPE_LABELS[m.account_type]} tone="neutral" />
-          {m.is_admin ? <Badge label="University Admin" tone="brand" /> : null}
+          {m.is_owner ? <Badge label="Owner" tone="brand" /> : null}
+          {m.is_admin ? (
+            <Badge label="University Admin" tone={m.is_owner ? 'dark' : 'brand'} />
+          ) : null}
           <Badge label={status.label} tone={status.tone} />
           {m.grant_count ? <Badge label={`+${m.grant_count} access`} tone="dark" /> : null}
         </View>

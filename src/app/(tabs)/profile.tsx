@@ -18,7 +18,12 @@ import { Avatar } from '@/components/avatar';
 import { DeleteAccountButton } from '@/features/account';
 import { useSession } from '@/features/auth';
 import { useMyProfile } from '@/features/profile';
-import { ACCOUNT_TYPE_LABELS, canUseFriendFinder, usePermissions } from '@/features/rbac';
+import {
+  ACCOUNT_TYPE_LABELS,
+  canUseFriendFinder,
+  useMyRoles,
+  usePermissions,
+} from '@/features/rbac';
 import { getAccountStanding, suspensionEndText } from '@/features/safety';
 import { useQuery } from '@/lib/use-query';
 import { useTheme } from '@/theme';
@@ -51,6 +56,7 @@ function ProfileDetails() {
   const { spacing } = useTheme();
   const profile = useMyProfile();
   const permissions = usePermissions();
+  const roles = useMyRoles();
 
   if (profile.status === 'idle' || profile.status === 'loading') {
     return <LoadingState message="Loading your profile…" />;
@@ -88,7 +94,14 @@ function ProfileDetails() {
             </View>
           </View>
           <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
-            <Badge label={ACCOUNT_TYPE_LABELS[p.account_type]} />
+            {roles.isOwner ? <Badge label="Owner" tone="brand" /> : null}
+            {!roles.isOwner && roles.isUniversityAdmin ? (
+              <Badge label="University Admin" tone="dark" />
+            ) : null}
+            <Badge
+              label={ACCOUNT_TYPE_LABELS[p.account_type]}
+              tone={roles.isOwner ? 'neutral' : 'brand'}
+            />
             <Badge label={verification.label} tone={verification.tone} />
           </View>
           {p.job_title ? <Text>{p.job_title}</Text> : null}

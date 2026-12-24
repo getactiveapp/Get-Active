@@ -2,7 +2,16 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { NavRow, StatGrid, StatTile } from '@/components/admin/parts';
-import { Button, Card, EmptyState, ErrorState, LoadingState, Screen, Text } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  Screen,
+  Text,
+} from '@/components/ui';
 import {
   QUEUE_KEYS,
   QUEUE_META,
@@ -88,9 +97,11 @@ export default function DashboardScreen() {
   const o = overview.data;
   const visibleQueues = QUEUE_KEYS.filter((k) => o.queues[k] !== null);
   const waiting = openQueueTotal(o.queues);
-  const role = o.isUniversityAdmin
-    ? 'University Admin'
-    : ACCOUNT_TYPE_LABELS[profile.profile.account_type];
+  const role = o.isOwner
+    ? 'Owner'
+    : o.isUniversityAdmin
+      ? 'University Admin'
+      : ACCOUNT_TYPE_LABELS[profile.profile.account_type];
   const canSeeEvents = o.isUniversityAdmin || o.universityAnalytics;
   const canAnnounce = perms.permissions.has('announcements.send');
 
@@ -104,7 +115,10 @@ export default function DashboardScreen() {
       }}
     >
       <View style={{ gap: spacing.xxs }}>
-        <Text variant="title">Dashboard</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <Text variant="title">Dashboard</Text>
+          {o.isOwner ? <Badge label="Owner" tone="brand" /> : null}
+        </View>
         <Text color="textMuted">{role}</Text>
       </View>
 

@@ -134,3 +134,24 @@ These are project settings, not migrations, so they aren't applied by `db push`:
   465), username, password or API key, a sender address on a domain you control (for
   example `no-reply@getactive.app`), and that domain's SPF, DKIM (and ideally DMARC) DNS
   records. Then raise the email rate limit in Authentication → Rate Limits.
+
+## Owner role (founders)
+
+Founders who are no longer students and do not use a school employee email can hold the
+platform-level **Owner** role (`public.app_owners`, `app_role = 'owner'`).
+
+- **Sign-up:** A founder signs up with their own email (for example as **Alumni**) and confirms
+  their email address. Users can never grant themselves Owner.
+- **Bootstrap assignment (operator / SQL Editor only):**
+  ```sql
+  select private.grant_app_owner_by_email('founder@example.com', 'Founder owner assignment');
+  ```
+  This automatically verifies the founder's profile (even if pending as Alumni), grants all
+  permissions and University Admin capabilities across the app, and writes an audit record.
+- **Adding co-founders in-app:** Once an Owner is active, they can grant or revoke the Owner role
+  for another confirmed member in **Dashboard → Members & roles** (audited via
+  `owner_set_app_owner`). The last remaining Owner cannot step down or be removed from the app.
+- **Revoking via SQL:**
+  ```sql
+  select private.revoke_app_owner_by_email('founder@example.com', 'Reason for removal');
+  ```

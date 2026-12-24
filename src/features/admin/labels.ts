@@ -107,6 +107,7 @@ export function grantLabel(permission: Permission | string): string {
 
 export const AUDIT_CATEGORIES: { key: string | null; label: string }[] = [
   { key: null, label: 'All' },
+  { key: 'owner', label: 'Owners' },
   { key: 'admin', label: 'Admins' },
   { key: 'permission', label: 'Permissions' },
   { key: 'account', label: 'Accounts' },
@@ -133,6 +134,8 @@ const AUDIT_LABELS: Record<string, string> = {
   'account.verification_restored': 'Verification restored',
   'admin.appointed': 'University Admin appointed',
   'admin.removed': 'University Admin removed',
+  'owner.appointed': 'Owner appointed',
+  'owner.removed': 'Owner removed',
   'affiliation.approved': 'Account verified',
   'affiliation.rejected': 'Account declined',
   'application.approved': 'Active Member application approved',

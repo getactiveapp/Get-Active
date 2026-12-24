@@ -67,6 +67,7 @@ export const ACCOUNT_TYPE_LABELS: Record<AppRole, string> = {
   alumni: 'Alumni',
   active_alum: 'Active Alum',
   university_admin: 'University Admin',
+  owner: 'Owner',
 };
 
 const BASE: readonly Permission[] = [
@@ -118,6 +119,7 @@ export const ROLE_PERMISSIONS: Record<AppRole, readonly Permission[]> = {
   alumni: ALUMNI_BASE,
   active_alum: [...ALUMNI_BASE, ...CREATOR],
   university_admin: PERMISSIONS,
+  owner: PERMISSIONS,
 };
 
 /** Account types that can use Friend Finder; the database refuses everyone else, even admins. */

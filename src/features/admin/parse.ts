@@ -37,6 +37,7 @@ export type QueueKey = (typeof QUEUE_KEYS)[number];
 
 export interface DashboardOverview {
   isUniversityAdmin: boolean;
+  isOwner: boolean;
   universityAnalytics: boolean;
   myEvents: {
     upcoming: number;
@@ -58,6 +59,7 @@ export function parseOverview(raw: Json): DashboardOverview {
   >;
   return {
     isUniversityAdmin: o.is_university_admin === true,
+    isOwner: o.is_owner === true,
     universityAnalytics: o.university_analytics === true,
     myEvents: my
       ? {
@@ -305,6 +307,9 @@ export interface MemberDetails {
   graduationYear: number | null;
   createdAt: string;
   isSelf: boolean;
+  viewerIsOwner: boolean;
+  owner: { grantedAt: string; grantedBy: string | null } | null;
+  ownerCount: number;
   admin: { grantedAt: string; grantedBy: string | null } | null;
   adminCount: number;
   grants: MemberGrant[];
@@ -318,6 +323,7 @@ export interface MemberDetails {
 
 export function parseMember(raw: Json): MemberDetails {
   const m = obj(raw);
+  const owner = m.owner && typeof m.owner === 'object' ? obj(m.owner) : null;
   const admin = m.admin && typeof m.admin === 'object' ? obj(m.admin) : null;
   const yr =
     m.yard_restriction && typeof m.yard_restriction === 'object' ? obj(m.yard_restriction) : null;
@@ -336,6 +342,9 @@ export function parseMember(raw: Json): MemberDetails {
     graduationYear: optNum(m.graduation_year),
     createdAt: str(m.created_at),
     isSelf: m.is_self === true,
+    viewerIsOwner: m.viewer_is_owner === true,
+    owner: owner ? { grantedAt: str(owner.granted_at), grantedBy: optStr(owner.granted_by) } : null,
+    ownerCount: num(m.owner_count),
     admin: admin ? { grantedAt: str(admin.granted_at), grantedBy: optStr(admin.granted_by) } : null,
     adminCount: num(m.admin_count),
     grants: arr(m.grants).map((g) => {
