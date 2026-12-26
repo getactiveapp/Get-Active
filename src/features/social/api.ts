@@ -263,6 +263,69 @@ export async function listConnections(): Promise<Connection[]> {
   return data ?? [];
 }
 
+export interface ConnectionUpcomingEvent {
+  id: string;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  location_name: string;
+}
+
+export interface ConnectionWithEvents {
+  connection_id: string;
+  user_id: string;
+  display_name: string;
+  username: string | null;
+  avatar_path: string | null;
+  account_type: Connection['account_type'];
+  major: string | null;
+  graduation_year: number | null;
+  connected_at: string;
+  upcoming_events: ConnectionUpcomingEvent[];
+}
+
+function parseUpcomingEvents(raw: unknown): ConnectionUpcomingEvent[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ConnectionUpcomingEvent[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const r = item as Record<string, unknown>;
+    if (
+      typeof r.id === 'string' &&
+      typeof r.title === 'string' &&
+      typeof r.starts_at === 'string' &&
+      typeof r.ends_at === 'string'
+    ) {
+      out.push({
+        id: r.id,
+        title: r.title,
+        starts_at: r.starts_at,
+        ends_at: r.ends_at,
+        location_name: typeof r.location_name === 'string' ? r.location_name : '',
+      });
+    }
+  }
+  return out;
+}
+
+/** Mutual Friend Finder connections along with the published upcoming events each is going to. */
+export async function listConnectionsWithEvents(): Promise<ConnectionWithEvents[]> {
+  const { data, error } = await client().rpc('my_connections_with_events');
+  if (error) throw error;
+  return (data ?? []).map((row) => ({
+    connection_id: row.connection_id,
+    user_id: row.user_id,
+    display_name: row.display_name,
+    username: row.username ?? null,
+    avatar_path: row.avatar_path ?? null,
+    account_type: row.account_type,
+    major: row.major ?? null,
+    graduation_year: row.graduation_year ?? null,
+    connected_at: row.connected_at,
+    upcoming_events: parseUpcomingEvents(row.upcoming_events),
+  }));
+}
+
 // --- Moderation ----------------------------------------------------------------------
 
 export async function listOpenReports(): Promise<OpenReport[]> {

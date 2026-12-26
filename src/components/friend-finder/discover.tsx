@@ -67,25 +67,50 @@ export function FriendFinderDiscover({ me, refreshKey, onRemaining }: DiscoverPr
   // Stops the top-up after a failure or when the server has nothing new to add.
   const [stalled, setStalled] = useState(false);
 
-  /** `queued` = cards already waiting; they're still unanswered, so ask past them. */
-  const fetchMore = useCallback(async (reset: boolean, queued = 0) => {
-    setFetching(true);
-    try {
-      const next = await loadCandidates(Math.min(50, (reset ? 0 : queued) + BATCH));
-      if (reset) seen.current = new Set();
-      const fresh = next.filter((c) => !seen.current.has(c.user_id));
-      fresh.forEach((c) => seen.current.add(c.user_id));
-      setQueue((q) => (reset ? fresh : [...q, ...fresh]));
-      setRemaining(next[0]?.remaining ?? 0);
-      setStalled(!reset && fresh.length === 0);
-    } catch (e) {
-      logger.warn('Loading Friend Finder cards failed', e);
-      setStalled(true);
-      setError('We couldn’t load more people. Pull to try again.');
-    } finally {
-      setFetching(false);
-    }
-  }, []);
+  /**
+   * `queued` = cards already waiting; ask past them so we keep a smooth buffer.
+   * When `allowWrap` is true and everyone in this pass has been seen, cycle back through
+   * passed profiles (the server ranks them by fewest/oldest passes) unless the only
+   * eligible person is the one just swiped.
+   */
+  const fetchMore = useCallback(
+    async (
+      reset: boolean,
+      queued = 0,
+      options?: { allowWrap?: boolean; excludeId?: string | null },
+    ) => {
+      setFetching(true);
+      try {
+        const next = await loadCandidates(Math.min(20, (reset ? 0 : queued) + BATCH));
+        if (reset) seen.current = new Set();
+        const fresh = next.filter((c) => !seen.current.has(c.user_id));
+
+        if (!reset && fresh.length === 0 && options?.allowWrap && next.length > 0) {
+          const canCycle =
+            next.length > 1 || (next.length === 1 && next[0]?.user_id !== options.excludeId);
+          if (canCycle) {
+            seen.current = new Set(next.map((c) => c.user_id));
+            setQueue(next);
+            setRemaining(next[0]?.remaining ?? 0);
+            setStalled(false);
+            return;
+          }
+        }
+
+        fresh.forEach((c) => seen.current.add(c.user_id));
+        setQueue((q) => (reset ? fresh : [...q, ...fresh]));
+        setRemaining(next[0]?.remaining ?? 0);
+        setStalled(!reset && fresh.length === 0);
+      } catch (e) {
+        logger.warn('Loading Friend Finder cards failed', e);
+        setStalled(true);
+        setError('We couldn’t load more people. Pull to try again.');
+      } finally {
+        setFetching(false);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -118,8 +143,13 @@ export function FriendFinderDiscover({ me, refreshKey, onRemaining }: DiscoverPr
       const { result } = await swipe(person.user_id, decision);
       setRemaining((r) => Math.max(0, r - 1));
       if (result === 'matched') setMatch(person);
-      // Keep a small buffer so the next card is always ready.
-      if (left < 3 && remaining - 1 > left && !stalled && !fetching) void fetchMore(false, left);
+      // When the queue empties, fetch the next batch or wrap around to deprioritized passes.
+      if (left === 0 && !fetching) {
+        void fetchMore(false, 0, { allowWrap: true, excludeId: person.user_id });
+      } else if (left < 3 && !stalled && !fetching) {
+        // Keep a small buffer so the next card is always ready.
+        void fetchMore(false, left);
+      }
     } catch (e) {
       logger.warn('Friend Finder swipe failed', e);
       // Put the card back so nothing is silently lost (e.g. the daily like limit).
