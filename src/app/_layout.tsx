@@ -1,4 +1,6 @@
-import { Stack } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Stack, router } from 'expo-router';
+import { Pressable } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -8,16 +10,41 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AutoCheckInSync } from '@/components/auto-check-in-sync';
 import { useRecordActivity } from '@/features/admin';
 import { SessionProvider, resolveAccess, useSession, type ProfileGate } from '@/features/auth';
-import { NotificationsProvider } from '@/features/notifications';
+import { NotificationBanner, NotificationsProvider } from '@/features/notifications';
 import { MyProfileProvider, useMyProfile } from '@/features/profile';
 import { PushSync } from '@/features/push';
 import { logger } from '@/lib/logger';
 import { SplashOverlay } from '@/features/splash/splash-overlay';
+import { Text } from '@/components/ui';
 import { ThemeProvider, useTheme } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
 export { ErrorBoundary } from '@/components/error-boundary';
+
+function goBackSafely() {
+  if (router.canGoBack()) {
+    router.back();
+  } else {
+    router.replace('/');
+  }
+}
+
+function SafeHeaderBackButton() {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Back"
+      hitSlop={10}
+      onPress={goBackSafely}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 2, paddingRight: 8 }}
+    >
+      <Ionicons name="chevron-back" size={22} color={colors.text} />
+      <Text variant="bodyStrong">Back</Text>
+    </Pressable>
+  );
+}
 
 function RootNavigator() {
   const { status, devPreview, recovery } = useSession();
@@ -58,6 +85,7 @@ function RootNavigator() {
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <AutoCheckInSync />
       <PushSync />
+      <NotificationBanner />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -307,16 +335,39 @@ function RootNavigator() {
         {/* Privacy Policy, Terms and Refund Policy must be readable signed in or out (store review, §55). */}
         <Stack.Screen
           name="legal/privacy"
-          options={{ headerShown: true, title: 'Privacy Policy' }}
+          options={{
+            headerShown: true,
+            title: 'Privacy Policy',
+            headerBackVisible: false,
+            headerLeft: () => <SafeHeaderBackButton />,
+          }}
         />
-        <Stack.Screen name="legal/terms" options={{ headerShown: true, title: 'Terms of Use' }} />
+        <Stack.Screen
+          name="legal/terms"
+          options={{
+            headerShown: true,
+            title: 'Terms of Use',
+            headerBackVisible: false,
+            headerLeft: () => <SafeHeaderBackButton />,
+          }}
+        />
         <Stack.Screen
           name="legal/refund-policy"
-          options={{ headerShown: true, title: 'Refund Policy' }}
+          options={{
+            headerShown: true,
+            title: 'Refund Policy',
+            headerBackVisible: false,
+            headerLeft: () => <SafeHeaderBackButton />,
+          }}
         />
         <Stack.Screen
           name="help-support"
-          options={{ headerShown: true, title: 'Help & support' }}
+          options={{
+            headerShown: true,
+            title: 'Help & support',
+            headerBackVisible: false,
+            headerLeft: () => <SafeHeaderBackButton />,
+          }}
         />
       </Stack>
       <SplashOverlay onShown={onSplashShown} />

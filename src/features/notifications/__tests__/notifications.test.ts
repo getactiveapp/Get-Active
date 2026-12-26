@@ -16,7 +16,20 @@ describe('notification links', () => {
     expect(notificationHref({ route: '/yard/offers/11111111-2222-4333-8444-555555555555' })).toBe(
       '/yard/offers/11111111-2222-4333-8444-555555555555',
     );
-    expect(notificationHref({ route: '/yard/review' })).toBeNull();
+    expect(notificationHref({ route: '/yard/review' })).toBe('/yard/review');
+    expect(notificationHref({ route: '/' })).toBe('/');
+    expect(notificationHref({ route: '/dashboard' })).toBe('/dashboard');
+    expect(notificationHref({ route: '/alumni/active-alum' })).toBe('/alumni/active-alum');
+    expect(notificationHref({ route: '/review-manual-check-ins' })).toBe(
+      '/review-manual-check-ins',
+    );
+    expect(notificationHref({ route: '/review-organization-contacts' })).toBe(
+      '/review-organization-contacts',
+    );
+    expect(notificationHref({ route: '/review-reports' })).toBe('/review-reports');
+    expect(notificationHref({ route: '/admin/post-review' })).toBe('/admin/post-review');
+    expect(notificationHref({ route: '/notifications' })).toBe('/notifications');
+    expect(notificationHref({ route: '/yard/unknown' })).toBeNull();
     expect(notificationHref({ route: '/yard/offers/x' })).toBeNull();
     expect(notificationHref({ route: '/review-accounts/../x' })).toBeNull();
     expect(notificationHref({})).toBeNull();

@@ -55,6 +55,11 @@ export default function AuthCallbackScreen() {
   return (
     <Screen scroll={false}>
       <ErrorState message={message} />
+      <Button
+        label="Enter confirmation code"
+        variant="outline"
+        onPress={() => router.replace('/verify-email')}
+      />
       <Button label="Back to sign in" onPress={() => router.replace('/sign-in')} />
     </Screen>
   );

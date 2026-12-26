@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 
 import { Text } from '@/components/ui';
+import { notificationHref } from '@/features/notifications/routes';
 import { useNow } from '@/lib/use-now';
 import { useTheme } from '@/theme';
 import type { Notification } from '@/types/database';
@@ -29,6 +30,7 @@ export function NotificationRow({
 }) {
   const { colors, spacing, radius } = useTheme();
   const unread = notification.read_at === null;
+  const hasDestination = notificationHref(notification.data) !== null;
   const now = useNow();
   return (
     <Pressable
@@ -61,7 +63,9 @@ export function NotificationRow({
           {timeAgo(notification.created_at, now)}
         </Text>
       </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      {hasDestination ? (
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      ) : null}
     </Pressable>
   );
 }

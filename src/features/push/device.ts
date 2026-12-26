@@ -7,7 +7,7 @@ import { Platform } from 'react-native';
 import { logger } from '@/lib/logger';
 import { palette } from '@/theme/colors';
 
-import { registerPushToken, unregisterPushToken } from './api';
+import { loadPushSettings, registerPushToken, unregisterPushToken } from './api';
 
 /**
  * Push on this phone:
@@ -20,6 +20,7 @@ import { registerPushToken, unregisterPushToken } from './api';
 export type DevicePushState = 'on' | 'off' | 'blocked' | 'unsupported' | 'not_configured';
 
 const TOKEN_KEY = 'ga.push-token';
+const AUTO_PROMPT_KEY_PREFIX = 'ga.push-prompted.';
 
 export class PushSetupError extends Error {}
 
@@ -68,7 +69,7 @@ async function fetchAndRegister(): Promise<void> {
   await SecureStore.setItemAsync(TOKEN_KEY, token);
 }
 
-/** Asks the phone for permission (only when the member taps "Turn on"), then registers. */
+/** Asks the phone for permission (when the member taps "Turn on"), then registers. */
 export async function enablePushOnDevice(): Promise<DevicePushState> {
   if (!platform()) return 'unsupported';
   if (!pushProjectId()) return 'not_configured';
@@ -82,6 +83,36 @@ export async function enablePushOnDevice(): Promise<DevicePushState> {
   return 'on';
 }
 
+/**
+ * Automatic post-sign-in push registration for verified members:
+ *  - Respects the member's Notification Settings master switch (push_enabled).
+ *  - If OS permission is already granted, refreshes the Expo push token.
+ *  - Otherwise, prompts once per member on this device and registers if granted.
+ */
+export async function ensurePushPermissionAndRegister(userId: string): Promise<DevicePushState> {
+  if (!platform()) return 'unsupported';
+  if (!pushProjectId()) return 'not_configured';
+
+  const settings = await loadPushSettings();
+  if (!settings.push_enabled) return 'off';
+
+  await configurePushChannel();
+  let permission = await Notifications.getPermissionsAsync();
+
+  if (!permission.granted) {
+    if (!permission.canAskAgain) return 'blocked';
+    const promptKey = `${AUTO_PROMPT_KEY_PREFIX}${userId}`;
+    const alreadyPrompted = await SecureStore.getItemAsync(promptKey);
+    if (alreadyPrompted) return 'off';
+    await SecureStore.setItemAsync(promptKey, '1');
+    permission = await Notifications.requestPermissionsAsync();
+    if (!permission.granted) return permission.canAskAgain ? 'off' : 'blocked';
+  }
+
+  await fetchAndRegister();
+  return 'on';
+}
+
 /** On sign-in / app start: refresh the registration if the phone already allows push. */
 export async function syncPushRegistration(): Promise<void> {
   if (!platform() || !pushProjectId()) return;
@@ -89,6 +120,16 @@ export async function syncPushRegistration(): Promise<void> {
   if (!permission.granted) return;
   await configurePushChannel();
   await fetchAndRegister();
+}
+
+/** Keeps the phone's app icon badge in sync with the live unread count. */
+export async function syncAppBadgeCount(unread: number): Promise<void> {
+  if (!platform()) return;
+  try {
+    await Notifications.setBadgeCountAsync(Math.max(0, Math.floor(unread)));
+  } catch (e) {
+    logger.warn('Updating app icon badge count failed', e);
+  }
 }
 
 /** Stop pushes to this phone (turning push off here, or signing out). */

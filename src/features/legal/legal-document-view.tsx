@@ -1,9 +1,18 @@
+import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { Notice, Screen, Text } from '@/components/ui';
+import { Button, Notice, Screen, Text } from '@/components/ui';
 import { useTheme } from '@/theme';
 
 import type { LegalDocument } from './content';
+
+export function leaveLegalScreen() {
+  if (router.canGoBack()) {
+    router.back();
+  } else {
+    router.replace('/');
+  }
+}
 
 /** Renders a Privacy Policy / Terms document. Available signed in or out (spec §55). */
 export function LegalDocumentView({ doc }: { doc: LegalDocument }) {
@@ -27,6 +36,9 @@ export function LegalDocumentView({ doc }: { doc: LegalDocument }) {
           ))}
         </View>
       ))}
+      <View style={{ paddingTop: spacing.md }}>
+        <Button label="Done" variant="outline" onPress={leaveLegalScreen} />
+      </View>
     </Screen>
   );
 }

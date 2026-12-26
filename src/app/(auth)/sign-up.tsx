@@ -103,6 +103,12 @@ export default function SignUpScreen() {
         return;
       }
       const result = await signUp(form);
+      if (result.alreadyExists) {
+        setFormError(
+          'An account with that email already exists. Try signing in or resetting your password instead.',
+        );
+        return;
+      }
       if (result.needsConfirmation) {
         router.replace({ pathname: '/verify-email', params: { email: form.email.trim() } });
       }
