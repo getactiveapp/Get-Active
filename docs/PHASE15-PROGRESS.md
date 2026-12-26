@@ -300,3 +300,13 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
 - Applied to PROD (`lqtbkuqvoiiljmnoixei`) via Supabase MCP; migration history table not edited.
 - Verified `private.push_body()` (Yard lock-screen text enabled; account/attendance remain private), `private.run_yard_reminders()`, `get-active-yard-reminders` cron job (`* * * * *`), and all 10 new triggers active.
 - Draft PR #20 (`feat/notifications-and-auth-polish` stacked on `feat/owner-role`) remains unmerged; `main` untouched.
+
+## PROD Friend Finder cycling & Profile Connections rollout (approved by Jalen, t206u, Dec 26, 2026, 9:20 AM MST)
+
+| Migration file                                                   | DEV version    | PROD version       |
+| ---------------------------------------------------------------- | -------------- | ------------------ |
+| 20261207007000_friend_finder_cycling_and_profile_connections.sql | 20261226071538 | **20261226162013** |
+
+- Applied to PROD (`lqtbkuqvoiiljmnoixei`) via Supabase MCP; migration history table not edited.
+- Verified `friend_finder_swipes.pass_count`, `friend_finder_swipes.last_passed_at`, `friend_finder_swipes_passes_idx`, `public.friend_finder_swipe()`, `public.friend_finder_candidates()`, and `public.my_connections_with_events()` live on PROD.
+- Draft PR #21 (`feat/friend-finder-cycling-and-connections` stacked on `feat/notifications-and-auth-polish`) remains unmerged; `main` untouched.
