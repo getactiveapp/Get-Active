@@ -5,6 +5,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { EventCard } from '@/components/event-card';
+import { CampusMapView } from '@/components/maps';
 import { InterestFilterSheet } from '@/components/interest-filter-sheet';
 import { Button, EmptyState, Input, LoadingState, Notice, Screen, Text } from '@/components/ui';
 import { authErrorMessage, useSession } from '@/features/auth';
@@ -13,6 +14,7 @@ import {
   EVENTS_PAGE_SIZE,
   EVENT_CATEGORIES,
   dateWindowRange,
+  formatEventWhen,
   searchEvents,
   useCampus,
   type DateWindow,
@@ -78,6 +80,7 @@ export default function EventsScreen() {
   const [window, setWindow] = useState<DateWindow>('upcoming');
   const [category, setCategory] = useState<string | null>(null);
   const [sort, setSort] = useState<EventSort>('soonest');
+  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [tags, setTags] = useState<string[]>([]);
   const [filterOpen, setFilterOpen] = useState(false);
   const [filterVersion, setFilterVersion] = useState(0);
@@ -269,21 +272,43 @@ export default function EventsScreen() {
         ))}
       </ScrollView>
       <View
-        style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm }}
-        accessibilityLabel="Sort"
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: spacing.sm,
+          flexWrap: 'wrap',
+        }}
+        accessibilityLabel="Sort and view"
       >
-        <Chip
-          role="radio"
-          label="Soonest"
-          selected={sort === 'soonest'}
-          onPress={() => setSort('soonest')}
-        />
-        <Chip
-          role="radio"
-          label="Most popular"
-          selected={sort === 'popular'}
-          onPress={() => setSort('popular')}
-        />
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <Chip
+            role="radio"
+            label="Soonest"
+            selected={sort === 'soonest'}
+            onPress={() => setSort('soonest')}
+          />
+          <Chip
+            role="radio"
+            label="Most popular"
+            selected={sort === 'popular'}
+            onPress={() => setSort('popular')}
+          />
+        </View>
+        <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+          <Chip
+            role="radio"
+            label="List"
+            selected={viewMode === 'list'}
+            onPress={() => setViewMode('list')}
+          />
+          <Chip
+            role="radio"
+            label="Map"
+            selected={viewMode === 'map'}
+            onPress={() => setViewMode('map')}
+          />
+        </View>
       </View>
 
       {!signedIn || first.status === 'loading' || first.status === 'idle' ? (
@@ -300,6 +325,46 @@ export default function EventsScreen() {
               : 'Nothing is scheduled at your university yet. Check back soon.'
           }
         />
+      ) : viewMode === 'map' ? (
+        (() => {
+          const pinned = rows.filter(
+            (e) => e.location_latitude != null && e.location_longitude != null,
+          );
+          const homeCampus =
+            campus.university?.latitude != null && campus.university?.longitude != null
+              ? {
+                  latitude: Number(campus.university.latitude),
+                  longitude: Number(campus.university.longitude),
+                  name: campus.university.name,
+                }
+              : null;
+          if (!pinned.length) {
+            return (
+              <EmptyState
+                icon="map-outline"
+                title="No event pins yet"
+                message="Events with a map pin will show up here. Switch to List to see all events."
+                action={{ label: 'View list', onPress: () => setViewMode('list') }}
+              />
+            );
+          }
+          return (
+            <CampusMapView
+              testID="events-map"
+              homeCampus={homeCampus}
+              items={pinned.map((e) => ({
+                id: e.id,
+                title: e.title,
+                subtitle: [e.location_name, e.location_address].filter(Boolean).join(' · '),
+                meta: formatEventWhen(e.starts_at, e.ends_at, campus.timeZone),
+                latitude: e.location_latitude as number,
+                longitude: e.location_longitude as number,
+                actionLabel: 'View event',
+                onAction: () => router.push(`/events/${e.id}`),
+              }))}
+            />
+          );
+        })()
       ) : (
         <View style={{ gap: spacing.sm }}>
           {rows.map((e) => (

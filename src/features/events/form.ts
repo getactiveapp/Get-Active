@@ -35,6 +35,8 @@ export interface EventFormValues {
   endsAt: Date | null;
   locationName: string;
   locationAddress: string;
+  locationLatitude?: number | null;
+  locationLongitude?: number | null;
   capacity: string;
   registrationRequired: boolean;
   ticketUrl: string;
@@ -58,6 +60,8 @@ export function emptyEventForm(): EventFormValues {
     endsAt: null,
     locationName: '',
     locationAddress: '',
+    locationLatitude: null,
+    locationLongitude: null,
     capacity: '',
     registrationRequired: false,
     ticketUrl: '',
@@ -77,6 +81,8 @@ export function eventToForm(event: Event): EventFormValues {
     endsAt: new Date(event.ends_at),
     locationName: event.location_name,
     locationAddress: event.location_address ?? '',
+    locationLatitude: event.location_latitude ?? null,
+    locationLongitude: event.location_longitude ?? null,
     capacity: event.capacity === null ? '' : String(event.capacity),
     registrationRequired: event.registration_required,
     ticketUrl: event.ticket_url ?? '',
@@ -184,6 +190,8 @@ export function validateEventForm(
       ends_at: endsAt.toISOString(),
       location_name: location,
       location_address: address,
+      location_latitude: values.locationLatitude ?? null,
+      location_longitude: values.locationLongitude ?? null,
       capacity,
       registration_required: values.registrationRequired,
       ticket_url: ticketUrl || null,

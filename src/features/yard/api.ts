@@ -181,6 +181,9 @@ export interface ListingDetail {
   under_review: boolean;
   auction_reopen_count: number;
   meetup_spot: SpotSummary | null;
+  meetup_place?: string | null;
+  meetup_latitude?: number | null;
+  meetup_longitude?: number | null;
   seller: {
     id: string;
     name: string;

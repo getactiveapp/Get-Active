@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
+import { LocationPinPicker } from '@/components/maps';
 import { Button, ChoiceList, Input, Notice, Text } from '@/components/ui';
 import { PhotoPermissionError, pickPhoto } from '@/features/profile';
 import {
@@ -66,6 +67,9 @@ function draftFrom(listing: YardListing | null): ListingDraft {
     bidIncrementCents: listing?.bid_increment_cents ?? 100,
     auctionHours: AUCTION_LENGTHS.find((a) => a.hours >= hours)?.hours ?? 168,
     meetupSpotId: listing?.meetup_spot_id ?? null,
+    meetupPlace: listing?.meetup_place ?? '',
+    meetupLatitude: listing?.meetup_latitude ?? null,
+    meetupLongitude: listing?.meetup_longitude ?? null,
     photoCount: listing?.photo_paths.length ?? 0,
   };
 }
@@ -76,13 +80,24 @@ export function YardListingForm({
   categories,
   spots,
   owner,
+  campus = null,
 }: {
   listing: YardListing | null;
   categories: readonly YardCategory[];
   spots: readonly YardMeetupSpot[];
   owner: { userId: string; universityId: string };
+  campus?: { latitude: number; longitude: number; boundaryM?: number | null } | null;
 }) {
   const { colors, radius, spacing } = useTheme();
+  const [pinMode, setPinMode] = useState(
+    Boolean(
+      !listing?.meetup_spot_id &&
+      listing?.meetup_latitude != null &&
+      listing?.meetup_longitude != null,
+    ),
+  );
+  const campusPoint = campus ? { latitude: campus.latitude, longitude: campus.longitude } : null;
+  const boundaryM = campus?.boundaryM ?? null;
   const [draft, setDraft] = useState<ListingDraft>(() => draftFrom(listing));
   const [photos, setPhotos] = useState<Photo[]>(
     () => listing?.photo_paths.map((path) => ({ path })) ?? [],
@@ -391,31 +406,79 @@ export function YardListingForm({
           </Text>
         ) : null}
       </View>
-      <View style={{ gap: spacing.xs }}>
+      <View style={{ gap: spacing.sm }}>
         <Text variant="label">Suggested meetup spot (optional)</Text>
-        {spots.length ? (
-          <View style={row}>
+        <View style={row}>
+          <Chip
+            role="radio"
+            label="Decide later"
+            selected={draft.meetupSpotId === null && !pinMode}
+            onPress={() => {
+              setPinMode(false);
+              set({
+                meetupSpotId: null,
+                meetupPlace: '',
+                meetupLatitude: null,
+                meetupLongitude: null,
+              });
+            }}
+          />
+          <Chip
+            role="radio"
+            label="Drop a map pin"
+            selected={pinMode}
+            onPress={() => {
+              setPinMode(true);
+              set({ meetupSpotId: null });
+            }}
+          />
+          {spots.map((s) => (
             <Chip
+              key={s.id}
               role="radio"
-              label="Decide later"
-              selected={draft.meetupSpotId === null}
-              onPress={() => set({ meetupSpotId: null })}
+              label={s.name}
+              selected={draft.meetupSpotId === s.id}
+              onPress={() => {
+                setPinMode(false);
+                set({
+                  meetupSpotId: s.id,
+                  meetupPlace: '',
+                  meetupLatitude: null,
+                  meetupLongitude: null,
+                });
+              }}
             />
-            {spots.map((s) => (
-              <Chip
-                key={s.id}
-                role="radio"
-                label={s.name}
-                selected={draft.meetupSpotId === s.id}
-                onPress={() => set({ meetupSpotId: s.id })}
-              />
-            ))}
+          ))}
+        </View>
+        {pinMode ? (
+          <View style={{ gap: spacing.sm }}>
+            <Input
+              label="Meetup place name (optional)"
+              value={draft.meetupPlace ?? ''}
+              onChangeText={(v) => set({ meetupPlace: v })}
+              placeholder="e.g., Student Center north steps"
+              maxLength={120}
+            />
+            <LocationPinPicker
+              testID="yard-listing-meetup-picker"
+              value={
+                draft.meetupLatitude != null && draft.meetupLongitude != null
+                  ? { latitude: draft.meetupLatitude, longitude: draft.meetupLongitude }
+                  : null
+              }
+              campus={campusPoint}
+              boundaryM={boundaryM}
+              allowClear
+              hint="Tap the map or drag the pin to show buyers where you prefer to meet on campus."
+              onChange={(pt) =>
+                set({
+                  meetupLatitude: pt?.latitude ?? null,
+                  meetupLongitude: pt?.longitude ?? null,
+                })
+              }
+            />
           </View>
-        ) : (
-          <Text variant="caption" color="textMuted">
-            No suggested spots yet. When you accept an offer you drop a pin anywhere on campus.
-          </Text>
-        )}
+        ) : null}
       </View>
       <Text variant="caption" color="textMuted">
         Listings are checked automatically before they go live (text and photos). Nothing illegal

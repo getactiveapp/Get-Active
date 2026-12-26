@@ -908,6 +908,8 @@ export type Database = {
           id: string;
           image_path: string | null;
           location_address: string | null;
+          location_latitude: number | null;
+          location_longitude: number | null;
           location_name: string;
           organization_id: string | null;
           published_at: string | null;
@@ -941,6 +943,8 @@ export type Database = {
           id?: string;
           image_path?: string | null;
           location_address?: string | null;
+          location_latitude?: number | null;
+          location_longitude?: number | null;
           location_name: string;
           organization_id?: string | null;
           published_at?: string | null;
@@ -973,6 +977,8 @@ export type Database = {
           id?: string;
           image_path?: string | null;
           location_address?: string | null;
+          location_latitude?: number | null;
+          location_longitude?: number | null;
           location_name?: string;
           organization_id?: string | null;
           published_at?: string | null;
@@ -2891,6 +2897,9 @@ export type Database = {
           id: string;
           kind: Database['public']['Enums']['yard_listing_kind'];
           meetup_spot_id: string | null;
+          meetup_latitude: number | null;
+          meetup_longitude: number | null;
+          meetup_place: string | null;
           moderation_note: string | null;
           opening_bid_cents: number | null;
           original_ends_at: string | null;
@@ -2930,6 +2939,9 @@ export type Database = {
           id?: string;
           kind: Database['public']['Enums']['yard_listing_kind'];
           meetup_spot_id?: string | null;
+          meetup_latitude?: number | null;
+          meetup_longitude?: number | null;
+          meetup_place?: string | null;
           moderation_note?: string | null;
           opening_bid_cents?: number | null;
           original_ends_at?: string | null;
@@ -2968,6 +2980,9 @@ export type Database = {
           id?: string;
           kind?: Database['public']['Enums']['yard_listing_kind'];
           meetup_spot_id?: string | null;
+          meetup_latitude?: number | null;
+          meetup_longitude?: number | null;
+          meetup_place?: string | null;
           moderation_note?: string | null;
           opening_bid_cents?: number | null;
           original_ends_at?: string | null;
@@ -4085,6 +4100,8 @@ export type Database = {
           id: string;
           image_path: string | null;
           location_address: string | null;
+          location_latitude: number | null;
+          location_longitude: number | null;
           location_name: string;
           organization_id: string | null;
           published_at: string | null;
@@ -4276,6 +4293,8 @@ export type Database = {
           id: string;
           image_path: string | null;
           location_address: string | null;
+          location_latitude: number | null;
+          location_longitude: number | null;
           location_name: string;
           organization_id: string | null;
           published_at: string | null;

@@ -47,6 +47,15 @@ export default function NewYardListingScreen() {
         categories={choices.data.categories}
         spots={choices.data.spots}
         owner={{ userId: profile.id, universityId: profile.university_id }}
+        campus={
+          campus.university?.latitude != null && campus.university?.longitude != null
+            ? {
+                latitude: Number(campus.university.latitude),
+                longitude: Number(campus.university.longitude),
+                boundaryM: campus.university.yard_boundary_m,
+              }
+            : null
+        }
       />
     </Screen>
   );

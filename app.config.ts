@@ -69,6 +69,11 @@ const suffix: Record<AppVariant, { name: string; id: string; scheme: string }> =
   production: { name: '', id: '', scheme: 'getactive' },
 };
 
+const androidGoogleMapsApiKey =
+  process.env.EXPO_PUBLIC_ANDROID_GOOGLE_MAPS_API_KEY ||
+  process.env.GOOGLE_MAPS_ANDROID_API_KEY ||
+  undefined;
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: `Get Active${suffix[variant].name}`,
@@ -100,6 +105,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-secure-store',
     'expo-font',
     'expo-image',
+    [
+      'react-native-maps',
+      // iOS uses Apple Maps by default ($0, no API key). Android uses Google Maps SDK for Android
+      // (free standard map loads) when an API key is provided via EAS/env.
+      androidGoogleMapsApiKey ? { androidGoogleMapsApiKey } : {},
+    ],
     [
       'expo-image-picker',
       {

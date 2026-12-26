@@ -121,6 +121,8 @@ export type EventFields = Pick<
   | 'ends_at'
   | 'location_name'
   | 'location_address'
+  | 'location_latitude'
+  | 'location_longitude'
   | 'capacity'
   | 'registration_required'
   | 'ticket_url'

@@ -7,6 +7,7 @@ import {
   NextDoorEventCard,
   UniversityAvatar,
 } from '@/components/next-door/parts';
+import { LocationMapPreview } from '@/components/maps';
 import { useNextDoorLikes } from '@/components/next-door/use-like';
 import { EmptyState, ErrorState, LoadingState, Notice, Screen, Text } from '@/components/ui';
 import { useCampus } from '@/features/events';
@@ -90,6 +91,15 @@ export default function NearbyUniversityScreen() {
           <DistanceLine miles={school.distance_miles} events={events.length} />
         </View>
       </View>
+      {Number.isFinite(school.latitude) && Number.isFinite(school.longitude) ? (
+        <LocationMapPreview
+          testID="next-door-school-map"
+          point={{ latitude: school.latitude, longitude: school.longitude }}
+          label={school.name}
+          subtitle={place || undefined}
+          height={165}
+        />
+      ) : null}
       <Text variant="heading">Upcoming Events</Text>
       {likes.error ? <Notice tone="error" message={likes.error} /> : null}
       {events.length ? (

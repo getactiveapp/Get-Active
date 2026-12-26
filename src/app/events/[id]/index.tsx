@@ -5,6 +5,7 @@ import { Alert, Linking, Platform, View } from 'react-native';
 
 import { EventImage } from '@/components/event-image';
 import { ImHereCard } from '@/components/im-here-card';
+import { LocationMapPreview } from '@/components/maps';
 import { LinkedText } from '@/components/linked-text';
 import { Toggle } from '@/components/toggle';
 import {
@@ -206,18 +207,40 @@ export default function EventDetailsScreen() {
           <Row icon="location-outline">
             <Text variant="bodyStrong">{ev.location_name}</Text>
             {ev.location_address ? <Text color="textMuted">{ev.location_address}</Text> : null}
-            <Button
-              label="Open in Maps"
-              variant="ghost"
-              size="md"
-              fullWidth={false}
-              onPress={() =>
-                void Linking.openURL(mapsUrl(ev, Platform.OS)).catch((e: unknown) => {
-                  logger.warn('Opening maps failed', e);
-                  setError('We couldn’t open a maps app on this phone.');
-                })
-              }
-            />
+            {ev.location_latitude != null && ev.location_longitude != null ? (
+              <LocationMapPreview
+                testID="event-detail-map"
+                point={{ latitude: ev.location_latitude, longitude: ev.location_longitude }}
+                label={ev.location_name}
+                subtitle={ev.location_address}
+                radiusM={fence?.radius_m ?? null}
+                height={180}
+                onOpenError={(msg) => setError(msg)}
+              />
+            ) : fence ? (
+              <LocationMapPreview
+                testID="event-detail-map"
+                point={{ latitude: fence.latitude, longitude: fence.longitude }}
+                label={ev.location_name}
+                subtitle={ev.location_address}
+                radiusM={fence.radius_m}
+                height={180}
+                onOpenError={(msg) => setError(msg)}
+              />
+            ) : (
+              <Button
+                label="Open in Maps"
+                variant="ghost"
+                size="md"
+                fullWidth={false}
+                onPress={() =>
+                  void Linking.openURL(mapsUrl(ev, Platform.OS)).catch((e: unknown) => {
+                    logger.warn('Opening maps failed', e);
+                    setError('We couldn’t open a maps app on this phone.');
+                  })
+                }
+              />
+            )}
           </Row>
           <Row icon="person-outline">
             <Text color="textMuted" variant="caption">

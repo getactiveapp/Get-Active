@@ -4,9 +4,12 @@ import { useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
-
+import { CampusMapView } from '@/components/maps';
 import { Button, EmptyState, LoadingState, Notice, Text } from '@/components/ui';
+import { useCampus } from '@/features/events';
 import {
+  countLabel,
+  distanceLabel,
   listNearbyUniversities,
   NEXT_DOOR_FILTERS,
   type NextDoorRadius,
@@ -17,9 +20,11 @@ import { useTheme } from '@/theme';
 
 import { NearbyUniversityCard } from './parts';
 
+type NextDoorViewMode = 'list' | 'map';
+
 /**
  * Next Door: events at neighboring universities, sorted by distance between the two campuses.
- * The list and counts come from next_door_universities(); nothing here is made up client-side.
+ * Members can browse participating schools in the existing list or interactively on a native map.
  */
 export function NearbyUniversitiesList({
   refreshKey,
@@ -31,7 +36,9 @@ export function NearbyUniversitiesList({
   canManage: boolean;
 }) {
   const { colors, spacing, radius } = useTheme();
+  const campus = useCampus();
   const [query, setQuery] = useState('');
+  const [viewMode, setViewMode] = useState<NextDoorViewMode>('list');
   // Everyone starts on All schools; the database applies the distance filter.
   const [miles, setMiles] = useState<NextDoorRadius>(null);
   const list = useQuery(
@@ -42,12 +49,45 @@ export function NearbyUniversitiesList({
   );
   const q = searchOpen ? query.trim().toLowerCase() : '';
 
+  const homeCampus =
+    campus.university?.latitude != null && campus.university?.longitude != null
+      ? {
+          latitude: Number(campus.university.latitude),
+          longitude: Number(campus.university.longitude),
+          name: campus.university.name,
+        }
+      : null;
+
   return (
     <View style={{ gap: spacing.md }}>
-      <View style={{ gap: spacing.xxs }}>
-        <Text variant="heading">Nearby Universities</Text>
-        <Text color="textMuted">Discover events at other campuses</Text>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: spacing.sm,
+        }}
+      >
+        <View style={{ gap: spacing.xxs, flex: 1 }}>
+          <Text variant="heading">Nearby Universities</Text>
+          <Text color="textMuted">Discover events at other campuses</Text>
+        </View>
+        <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+          <Chip
+            role="radio"
+            label="List"
+            selected={viewMode === 'list'}
+            onPress={() => setViewMode('list')}
+          />
+          <Chip
+            role="radio"
+            label="Map"
+            selected={viewMode === 'map'}
+            onPress={() => setViewMode('map')}
+          />
+        </View>
       </View>
+
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}>
         <View style={{ flexDirection: 'row', gap: spacing.sm, paddingRight: spacing.lg }}>
           {NEXT_DOOR_FILTERS.map((f) => (
@@ -61,6 +101,7 @@ export function NearbyUniversitiesList({
           ))}
         </View>
       </ScrollView>
+
       {searchOpen ? (
         <View
           style={{
@@ -86,6 +127,7 @@ export function NearbyUniversitiesList({
           />
         </View>
       ) : null}
+
       {list.status === 'idle' || list.status === 'loading' ? (
         <LoadingState />
       ) : list.status === 'error' ? (
@@ -126,6 +168,34 @@ export function NearbyUniversitiesList({
                 No schools match “{query.trim()}”.
               </Text>
             );
+
+          if (viewMode === 'map') {
+            return (
+              <CampusMapView
+                testID="next-door-map"
+                homeCampus={homeCampus}
+                items={shown.map((s) => {
+                  const place = [s.city, s.state].filter(Boolean).join(', ');
+                  const dist = distanceLabel(s.distance_miles);
+                  const meta = [dist, countLabel(s.event_count, 'event', 'events')]
+                    .filter(Boolean)
+                    .join(' · ');
+                  return {
+                    id: s.id,
+                    title: s.name,
+                    subtitle: place || null,
+                    meta: meta || null,
+                    badge: s.on_get_active ? 'On Get Active' : null,
+                    latitude: s.latitude,
+                    longitude: s.longitude,
+                    actionLabel: 'View school events',
+                    onAction: () => router.push(`/next-door/${s.id}`),
+                  };
+                })}
+              />
+            );
+          }
+
           return shown.map((s) => <NearbyUniversityCard key={s.id} school={s} />);
         })()
       )}

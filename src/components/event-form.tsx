@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Chip } from '@/components/chip';
+import { LocationPinPicker } from '@/components/maps';
 import { DateTimeField } from '@/components/date-time-field';
 import { TagPicker } from '@/components/tag-picker';
 import { Toggle } from '@/components/toggle';
@@ -11,6 +12,7 @@ import {
   EVENT_CATEGORIES,
   EVENT_LIMITS,
   audienceText,
+  useCampus,
   validateEventForm,
   type EventFields,
   type EventFormErrors,
@@ -59,6 +61,14 @@ export function EventForm({
   onSubmit,
 }: EventFormProps) {
   const { spacing } = useTheme();
+  const campus = useCampus();
+  const campusPoint =
+    campus.university?.latitude != null && campus.university?.longitude != null
+      ? {
+          latitude: Number(campus.university.latitude),
+          longitude: Number(campus.university.longitude),
+        }
+      : null;
   const [values, setValues] = useState<EventFormValues>(initial);
   const [errors, setErrors] = useState<EventFormErrors>({});
   const [imageUri, setImageUri] = useState<string | null>(null);
@@ -231,6 +241,27 @@ export function EventForm({
         error={errors.locationAddress}
         hint="Street address, used for directions in Maps and shown on the event page."
       />
+      <View style={{ gap: spacing.xs }}>
+        <Text variant="label">Pin on map (optional)</Text>
+        <LocationPinPicker
+          testID="event-form-pin-picker"
+          value={
+            values.locationLatitude != null && values.locationLongitude != null
+              ? { latitude: values.locationLatitude, longitude: values.locationLongitude }
+              : null
+          }
+          campus={campusPoint}
+          allowClear
+          hint="Tap the map or drag the pin so attendees see the exact spot on the event page."
+          onChange={(pt) => {
+            setValues((v) => ({
+              ...v,
+              locationLatitude: pt?.latitude ?? null,
+              locationLongitude: pt?.longitude ?? null,
+            }));
+          }}
+        />
+      </View>
       <Input
         label="Capacity (optional)"
         value={values.capacity}
