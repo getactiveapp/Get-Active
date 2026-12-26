@@ -290,3 +290,13 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
 - Applied to PROD (`lqtbkuqvoiiljmnoixei`) via Supabase MCP; migration history table not edited.
 - No Owner assigned to any account yet (0 accounts currently in PROD `auth.users`).
 - Draft PR #19 (`feat/owner-role` stacked on `phase-15-launch`) remains unmerged; `main` untouched.
+
+## PROD Notifications & alerts expansion rollout (approved by Jalen, t203u, Dec 25, 2026, 10:52 PM MST)
+
+| Migration file                                        | DEV version    | PROD version       |
+| ----------------------------------------------------- | -------------- | ------------------ |
+| 20261207006900_notifications_and_alerts_expansion.sql | 20261226054200 | **20261226055235** |
+
+- Applied to PROD (`lqtbkuqvoiiljmnoixei`) via Supabase MCP; migration history table not edited.
+- Verified `private.push_body()` (Yard lock-screen text enabled; account/attendance remain private), `private.run_yard_reminders()`, `get-active-yard-reminders` cron job (`* * * * *`), and all 10 new triggers active.
+- Draft PR #20 (`feat/notifications-and-auth-polish` stacked on `feat/owner-role`) remains unmerged; `main` untouched.
