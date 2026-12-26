@@ -310,3 +310,13 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
 - Applied to PROD (`lqtbkuqvoiiljmnoixei`) via Supabase MCP; migration history table not edited.
 - Verified `friend_finder_swipes.pass_count`, `friend_finder_swipes.last_passed_at`, `friend_finder_swipes_passes_idx`, `public.friend_finder_swipe()`, `public.friend_finder_candidates()`, and `public.my_connections_with_events()` live on PROD.
 - Draft PR #21 (`feat/friend-finder-cycling-and-connections` stacked on `feat/notifications-and-auth-polish`) remains unmerged; `main` untouched.
+
+## PROD Native Maps integration rollout (approved by Jalen, t210u, Dec 26, 2026, 10:15 AM MST)
+
+| Migration file                               | DEV version    | PROD version       |
+| -------------------------------------------- | -------------- | ------------------ |
+| 20261207007100_native_maps_location_pins.sql | 20261226165341 | **20261226171541** |
+
+- Applied to PROD (`lqtbkuqvoiiljmnoixei`) via Supabase MCP; migration history table not edited.
+- Verified `events.location_latitude`, `events.location_longitude`, `yard_listings.meetup_place`, `yard_listings.meetup_latitude`, `yard_listings.meetup_longitude`, all 3 coordinate/length constraints, `public.yard_listing()`, and `public.yard_browse()` live on PROD.
+- Draft PR #22 (`feat/native-maps-integration` stacked on `feat/friend-finder-cycling-and-connections`) remains unmerged; `main` untouched.
