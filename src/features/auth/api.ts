@@ -42,7 +42,7 @@ export async function checkSignUpEmail(form: SignUpForm): Promise<boolean> {
   return data === true;
 }
 
-export type SignUpResult = { needsConfirmation: boolean };
+export type SignUpResult = { needsConfirmation: boolean; alreadyExists?: boolean };
 
 export async function signUp(form: SignUpForm): Promise<SignUpResult> {
   const { data, error } = await client().auth.signUp({
@@ -51,6 +51,15 @@ export async function signUp(form: SignUpForm): Promise<SignUpResult> {
     options: { data: signUpMetadata(form), emailRedirectTo: authRedirectUrl() },
   });
   if (error) throw error;
+  // Supabase Auth returns a obfuscated user with empty identities when a confirmed
+  // account already exists for that email (and sends no new confirmation email).
+  if (
+    data.session === null &&
+    Array.isArray(data.user?.identities) &&
+    data.user.identities.length === 0
+  ) {
+    return { needsConfirmation: false, alreadyExists: true };
+  }
   return { needsConfirmation: data.session === null };
 }
 

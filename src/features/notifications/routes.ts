@@ -4,14 +4,23 @@ import type { Json } from '@/types/database';
 
 /** In-app destinations a notification may open. Anything else is ignored. */
 const ALLOWED_ROUTES = [
+  '/',
+  '/dashboard',
   '/profile',
   '/active-member',
+  '/alumni/active-alum',
   '/review-accounts',
   '/review-applications',
+  '/review-manual-check-ins',
+  '/review-organization-contacts',
+  '/review-reports',
+  '/admin/post-review',
   '/notification-settings',
+  '/notifications',
   '/attendance',
   '/friend-finder',
   '/yard/mine',
+  '/yard/review',
   '/events',
   '/announcements',
 ] as const;

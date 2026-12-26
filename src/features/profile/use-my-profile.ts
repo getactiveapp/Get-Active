@@ -20,7 +20,7 @@ type Settled =
 
 export type MyProfileState = { status: 'idle' } | { status: 'loading' } | Settled;
 
-export type MyProfile = MyProfileState & { reload: () => void };
+export type MyProfile = MyProfileState & { reload: () => void; refreshing: boolean };
 
 /** Loads the signed-in user's own profile row (RLS: users can always read their own). */
 function useMyProfileQuery(): MyProfile {
@@ -28,7 +28,9 @@ function useMyProfileQuery(): MyProfile {
   const userId = session?.user.id ?? null;
   const [nonce, setNonce] = useState(0);
   const requestKey = supabase && userId ? `${userId}:${nonce}` : null;
-  const [result, setResult] = useState<{ key: string; state: Settled } | null>(null);
+  const [result, setResult] = useState<{ userId: string; key: string; state: Settled } | null>(
+    null,
+  );
 
   useEffect(() => {
     const client = supabase;
@@ -53,7 +55,7 @@ function useMyProfileQuery(): MyProfile {
         } else {
           state = { status: 'ready', profile: data };
         }
-        setResult({ key: requestKey, state });
+        setResult({ userId, key: requestKey, state });
       });
     return () => {
       cancelled = true;
@@ -63,11 +65,18 @@ function useMyProfileQuery(): MyProfile {
   const reload = useCallback(() => setNonce((n) => n + 1), []);
 
   let state: MyProfileState;
-  if (!requestKey) state = { status: 'idle' };
-  else if (!result || result.key !== requestKey) state = { status: 'loading' };
-  else state = result.state;
+  let refreshing = false;
+  if (!requestKey || !userId) {
+    state = { status: 'idle' };
+  } else if (result && result.userId === userId) {
+    // Keep the last known profile state rendered while reload() is in flight to avoid a blank flash.
+    state = result.state;
+    refreshing = result.key !== requestKey;
+  } else {
+    state = { status: 'loading' };
+  }
 
-  return { ...state, reload };
+  return { ...state, reload, refreshing };
 }
 
 const MyProfileContext = createContext<MyProfile | null>(null);

@@ -3,18 +3,19 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 
 import { useSession } from '@/features/auth';
-import { markRead, notificationHref } from '@/features/notifications';
+import { markRead, notificationHref, useNotifications } from '@/features/notifications';
 import { useMyProfile } from '@/features/profile';
 import { logger } from '@/lib/logger';
 import type { Json } from '@/types/database';
 
-import { syncPushRegistration } from './device';
+import { ensurePushPermissionAndRegister, syncAppBadgeCount } from './device';
 
-// Pushes that arrive while the app is open show as a banner too (the in-app list updates live).
+// While the app is open, NotificationBanner renders live alerts immediately from Realtime,
+// so suppress the duplicate OS foreground banner while still playing sound & listing it.
 Notifications.setNotificationHandler({
   handleNotification: () =>
     Promise.resolve({
-      shouldShowBanner: true,
+      shouldShowBanner: false,
       shouldShowList: true,
       shouldPlaySound: true,
       shouldSetBadge: false,
@@ -33,13 +34,13 @@ function openFromPush(response: Notifications.NotificationResponse) {
 }
 
 /**
- * Keeps this phone's push registration current for the signed-in, verified member and opens
- * the right screen when a push is tapped. It never asks for permission by itself: members turn
- * push on from Notification settings.
+ * Prompts verified members for push permission once after sign-in, keeps the phone's push
+ * token current, syncs the app icon badge count, and opens the right screen when a push is tapped.
  */
 export function PushSync() {
   const { session } = useSession();
   const profile = useMyProfile();
+  const { unread } = useNotifications();
   const userId =
     profile.status === 'ready' && profile.profile.verification_status === 'verified'
       ? (session?.user.id ?? null)
@@ -47,10 +48,20 @@ export function PushSync() {
 
   useEffect(() => {
     if (!userId) return;
-    syncPushRegistration().catch((e: unknown) =>
-      logger.warn('Refreshing the push registration failed', e),
+    ensurePushPermissionAndRegister(userId).catch((e: unknown) =>
+      logger.warn('Setting up push notifications failed', e),
     );
   }, [userId]);
+
+  useEffect(() => {
+    if (!userId) {
+      void syncAppBadgeCount(0);
+      return;
+    }
+    if (unread !== null) {
+      void syncAppBadgeCount(unread);
+    }
+  }, [userId, unread]);
 
   useEffect(() => {
     if (!userId) return;

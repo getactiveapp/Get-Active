@@ -10,6 +10,9 @@ export function authErrorMessage(error: unknown): string {
     if (error.code === '42501') return 'You don’t have permission to do that.';
     if (error.message) return error.message;
   }
+  if (error instanceof Error && /pkce|code verifier/i.test(error.message)) {
+    return 'This link was opened on a different device or from an older email. Open the latest link on the same phone where you requested it, or enter the confirmation code from the email instead.';
+  }
   if (error instanceof Error && /network|fetch/i.test(error.message)) {
     return 'We couldn’t reach Get Active. Check your connection and try again.';
   }
@@ -38,7 +41,8 @@ function fromAuthError(error: AuthError): string {
     case 'flow_state_not_found':
     case 'flow_state_expired':
     case 'bad_code_verifier':
-      return 'Open the link on the same phone where you requested it, or enter the code from the email instead.';
+    case 'pkce_code_verifier_not_found':
+      return 'This link was opened on a different device or from an older email. Open the latest link on the same phone where you requested it, or enter the confirmation code from the email instead.';
     case 'unexpected_failure':
       return signupDatabaseMessage(error.message);
     case 'reauthentication_needed':
@@ -52,6 +56,9 @@ function fromAuthError(error: AuthError): string {
   if (error.status === 429) return 'Too many attempts. Wait a few minutes and try again.';
   if (/database error saving new user/i.test(error.message)) {
     return signupDatabaseMessage(error.message);
+  }
+  if (/pkce|code verifier/i.test(error.message)) {
+    return 'This link was opened on a different device or from an older email. Open the latest link on the same phone where you requested it, or enter the confirmation code from the email instead.';
   }
   if (error.name === 'AuthRetryableFetchError') {
     return 'We couldn’t reach Get Active. Check your connection and try again.';
