@@ -1202,6 +1202,8 @@ export type Database = {
         Row: {
           action: string;
           created_at: string;
+          last_passed_at: string | null;
+          pass_count: number;
           swiper_id: string;
           target_id: string;
           university_id: string;
@@ -1210,6 +1212,8 @@ export type Database = {
         Insert: {
           action: string;
           created_at?: string;
+          last_passed_at?: string | null;
+          pass_count?: number;
           swiper_id: string;
           target_id: string;
           university_id: string;
@@ -1217,6 +1221,8 @@ export type Database = {
         Update: {
           action?: string;
           created_at?: string;
+          last_passed_at?: string | null;
+          pass_count?: number;
           swiper_id?: string;
           target_id?: string;
           university_id?: string;
@@ -3924,6 +3930,21 @@ export type Database = {
           major: string;
           shared_events: string[];
           user_id: string;
+        }[];
+      };
+      my_connections_with_events: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          account_type: Database['public']['Enums']['account_type'];
+          avatar_path: string | null;
+          connected_at: string;
+          connection_id: string;
+          display_name: string;
+          graduation_year: number | null;
+          major: string | null;
+          upcoming_events: Json;
+          user_id: string;
+          username: string | null;
         }[];
       };
       moderate_held_post: {

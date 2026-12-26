@@ -15,6 +15,7 @@ import {
 import { appVariant, isDevelopment } from '@/config/env';
 import { AppearanceSetting } from '@/components/appearance-setting';
 import { Avatar } from '@/components/avatar';
+import { ProfileConnectionsSection } from '@/components/profile-connections';
 import { DeleteAccountButton } from '@/features/account';
 import { useSession } from '@/features/auth';
 import { useMyProfile } from '@/features/profile';
@@ -148,6 +149,9 @@ function ProfileDetails() {
           variant="outline"
           onPress={() => router.push('/attendance')}
         />
+      ) : null}
+      {canUseFriendFinder(p.account_type, perms.has('community.friend_finder'), roles.isOwner) ? (
+        <ProfileConnectionsSection />
       ) : null}
       <Text variant="subheading">Settings</Text>
       <AppearanceSetting />
