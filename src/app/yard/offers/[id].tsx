@@ -13,6 +13,7 @@ import {
   Screen,
   Text,
 } from '@/components/ui';
+import { LocationMapPreview } from '@/components/maps';
 import { YardPhoto } from '@/components/yard/yard-photo';
 import { currentFix, formatDistance, requestLocationAccess } from '@/features/attendance';
 import { formatEventDay, formatEventTime, useCampus } from '@/features/events';
@@ -165,10 +166,14 @@ export default function YardOfferScreen() {
           </Text>
           {o.meetup_spot ? (
             <>
-              <Text variant="bodyStrong">{o.meetup_spot.name}</Text>
-              {o.meetup_spot.details ? (
-                <Text color="textMuted">{o.meetup_spot.details}</Text>
-              ) : null}
+              <LocationMapPreview
+                testID="yard-offer-meetup-map"
+                point={{ latitude: o.meetup_spot.latitude, longitude: o.meetup_spot.longitude }}
+                label={o.meetup_spot.name}
+                subtitle={o.meetup_spot.details}
+                radiusM={o.meetup_spot.radius_m}
+                height={180}
+              />
               <Text variant="caption" color="textMuted">
                 Meetups happen on campus only. Check in when you’re on campus and within{' '}
                 {formatDistance(o.meetup_spot.radius_m)} of the pin. Your location is checked once

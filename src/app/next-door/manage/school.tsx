@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
+import { LocationPinPicker } from '@/components/maps';
 import { Button, ErrorState, Input, LoadingState, Notice, Screen, Text } from '@/components/ui';
 import { authErrorMessage } from '@/features/auth';
 import { useCampus } from '@/features/events';
@@ -58,6 +59,7 @@ function SchoolForm({
   universityId: string;
 }) {
   const { spacing } = useTheme();
+  const campus = useCampus();
   const [form, setForm] = useState(nearbyFormFrom(row));
   const [linked, setLinked] = useState<string | null>(row?.linked_university_id ?? null);
   const [errors, setErrors] = useState<NearbyFormErrors>({});
@@ -116,31 +118,39 @@ function SchoolForm({
           <Input label="State" value={form.state} onChangeText={set('state')} maxLength={40} />
         </View>
       </View>
-      <View style={{ flexDirection: 'row', gap: spacing.md }}>
-        <View style={{ flex: 1 }}>
-          <Input
-            label="Latitude"
-            value={form.latitude}
-            onChangeText={set('latitude')}
-            keyboardType="numbers-and-punctuation"
-            placeholder="39.7075"
-            error={errors.latitude}
-          />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Input
-            label="Longitude"
-            value={form.longitude}
-            onChangeText={set('longitude')}
-            keyboardType="numbers-and-punctuation"
-            placeholder="-83.8806"
-            error={errors.longitude}
-          />
-        </View>
+      <View style={{ gap: spacing.xs }}>
+        <Text variant="label">Campus location on map</Text>
+        <LocationPinPicker
+          testID="nearby-school-pin-picker"
+          value={
+            form.latitude.trim() !== '' &&
+            form.longitude.trim() !== '' &&
+            Number.isFinite(Number(form.latitude)) &&
+            Number.isFinite(Number(form.longitude))
+              ? { latitude: Number(form.latitude), longitude: Number(form.longitude) }
+              : null
+          }
+          campus={
+            campus.university?.latitude != null && campus.university?.longitude != null
+              ? {
+                  latitude: Number(campus.university.latitude),
+                  longitude: Number(campus.university.longitude),
+                }
+              : null
+          }
+          hint="Tap the map or drag the pin to mark this school’s campus. Distance in Next Door is measured from your campus to here."
+          onChange={(pt) => {
+            setForm((f) => ({
+              ...f,
+              latitude: pt ? pt.latitude.toFixed(6) : '',
+              longitude: pt ? pt.longitude.toFixed(6) : '',
+            }));
+          }}
+        />
+        {errors.latitude || errors.longitude ? (
+          <Notice tone="error" message={errors.latitude ?? errors.longitude ?? ''} />
+        ) : null}
       </View>
-      <Text variant="caption" color="textMuted">
-        The campus’s map coordinates. Distance in Next Door is measured from your campus to here.
-      </Text>
       <Input
         label="Website (optional)"
         value={form.websiteUrl}

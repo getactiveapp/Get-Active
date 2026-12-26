@@ -634,7 +634,7 @@ describe('Attendance (Phase 5)', () => {
     await renderRouter(routes, { initialUrl: `/events/${EVENT_ID}` });
     await fireEvent.press(await screen.findByText('Set check-in area'));
     await fireEvent.press(await screen.findByText('Use my current location'));
-    expect(await screen.findByText(/39\.71010, -83\.88010/)).toBeTruthy();
+    expect(await screen.findByTestId('location-pin-picker-marker')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('200 m'));
     await fireEvent.press(screen.getByText('Save check-in area'));
     expect(mockDb.current?.writes).toContainEqual(

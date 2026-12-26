@@ -196,6 +196,8 @@ describe('event form validation', () => {
       ends_at: '2026-12-10T02:00:00.000Z',
       location_name: 'Beacom Gym',
       location_address: '700 Wellington Ave, Chicago',
+      location_latitude: null,
+      location_longitude: null,
       capacity: 30,
       registration_required: false,
       ticket_url: null,

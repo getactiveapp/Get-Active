@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Linking, Platform, View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
+import { LocationPinPicker } from '@/components/maps';
 import {
   Button,
   Card,
@@ -14,7 +15,6 @@ import {
   Text,
 } from '@/components/ui';
 import {
-  currentFix,
   DEFAULT_OPENS_MINUTES,
   DEFAULT_RADIUS_M,
   formatDistance,
@@ -22,7 +22,6 @@ import {
   OPENS_CHOICES,
   RADIUS_CHOICES,
   removeGeofence,
-  requestLocationAccess,
   saveGeofence,
 } from '@/features/attendance';
 import { authErrorMessage } from '@/features/auth';
@@ -42,14 +41,7 @@ async function load(id: string) {
   return { event, fence, managedOrgIds: (managed ?? []).map((o) => o.id) };
 }
 
-function pinUrl(lat: number, lon: number, os: string) {
-  const ll = `${lat.toFixed(6)},${lon.toFixed(6)}`;
-  return os === 'ios'
-    ? `https://maps.apple.com/?ll=${ll}&q=Check-in%20area`
-    : `geo:${ll}?q=${ll}(Check-in%20area)`;
-}
-
-/** Hosts set where I'm Here works: a centre (from their phone at the venue) and a radius. */
+/** Hosts set where I'm Here works: an interactive map pin and live geofence radius circle. */
 export default function CheckInAreaScreen() {
   const { spacing } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -94,35 +86,25 @@ export default function CheckInAreaScreen() {
     );
   }
 
+  const eventPin =
+    event.location_latitude != null && event.location_longitude != null
+      ? { latitude: event.location_latitude, longitude: event.location_longitude, accuracy: null }
+      : null;
   const point =
     center ??
-    (fence ? { latitude: fence.latitude, longitude: fence.longitude, accuracy: null } : null);
+    (fence ? { latitude: fence.latitude, longitude: fence.longitude, accuracy: null } : eventPin);
   const r = radius ?? fence?.radius_m ?? DEFAULT_RADIUS_M;
   const o = opens ?? fence?.opens_minutes_before ?? DEFAULT_OPENS_MINUTES;
-  const dirty = center !== null || radius !== null || opens !== null;
+  const dirty =
+    center !== null || radius !== null || opens !== null || (fence === null && point !== null);
 
-  async function takeCurrentLocation() {
-    setBusy('locate');
-    setError(null);
-    try {
-      const access = await requestLocationAccess();
-      if (access !== 'granted') {
-        setError('Allow location for Get Active (While Using the App) to use your current spot.');
-        return;
-      }
-      const fix = await currentFix();
-      if (fix.mocked) {
-        setError('Your phone is reporting a simulated location. Turn it off and try again.');
-        return;
-      }
-      setCenter({ latitude: fix.latitude, longitude: fix.longitude, accuracy: fix.accuracy });
-    } catch (e) {
-      logger.warn('Reading location failed', e);
-      setError('We couldn’t read your location. Make sure Location is on and try again.');
-    } finally {
-      setBusy(null);
-    }
-  }
+  const campusPoint =
+    campus.university?.latitude != null && campus.university?.longitude != null
+      ? {
+          latitude: Number(campus.university.latitude),
+          longitude: Number(campus.university.longitude),
+        }
+      : null;
 
   async function save() {
     if (!point || !event) return;
@@ -155,47 +137,38 @@ export default function CheckInAreaScreen() {
     <Screen edges={['left', 'right']}>
       <Text variant="subheading">{event.title}</Text>
       <Text color="textMuted">
-        People who tapped I’m Going can check in with I’m Here when they’re inside this area during
-        the check-in window. Stand at the venue and use your current location as the centre.
+        People who tapped I’m Going can check in with I’m Here when they’re inside the red circle
+        during the check-in window. Tap the map, drag the pin, or use your current location at the
+        venue.
       </Text>
       {error ? <Notice tone="error" message={error} /> : null}
 
       <Card>
         <View style={{ gap: spacing.sm }}>
-          <Text variant="bodyStrong">Centre</Text>
-          {point ? (
-            <>
-              <Text color="textMuted" selectable>
-                {point.latitude.toFixed(5)}, {point.longitude.toFixed(5)}
-                {point.accuracy !== null ? ` (±${formatDistance(point.accuracy)})` : ''}
-              </Text>
-              {point.accuracy !== null && point.accuracy > 50 ? (
-                <Notice message="Your GPS is imprecise right now. Step outside and try again for a better centre." />
-              ) : null}
-              <Button
-                label="Check on map"
-                variant="ghost"
-                size="md"
-                fullWidth={false}
-                onPress={() =>
-                  void Linking.openURL(pinUrl(point.latitude, point.longitude, Platform.OS)).catch(
-                    (e: unknown) => {
-                      logger.warn('Opening maps failed', e);
-                      setError('We couldn’t open a maps app on this phone.');
-                    },
-                  )
-                }
-              />
-            </>
-          ) : (
-            <Text color="textMuted">Not set yet.</Text>
-          )}
-          <Button
-            label={point ? 'Use my current location instead' : 'Use my current location'}
-            variant="outline"
-            loading={busy === 'locate'}
-            onPress={() => void takeCurrentLocation()}
+          <Text variant="bodyStrong">Venue pin &amp; check-in radius</Text>
+          <LocationPinPicker
+            testID="check-in-area-pin-picker"
+            value={point ? { latitude: point.latitude, longitude: point.longitude } : null}
+            campus={campusPoint}
+            radiusM={r}
+            hint={
+              point
+                ? `Check-in radius: ${formatDistance(r)} around ${event.location_name}. Tap or drag to adjust.`
+                : 'Tap the venue on the map or use your current location to drop the check-in pin.'
+            }
+            onChange={(pt, meta) => {
+              if (pt) {
+                setCenter({
+                  latitude: pt.latitude,
+                  longitude: pt.longitude,
+                  accuracy: meta?.accuracy ?? null,
+                });
+              }
+            }}
           />
+          {point && point.accuracy !== null && point.accuracy > 50 ? (
+            <Notice message="Your GPS is imprecise right now. Drag the pin to the exact venue or step outside and try again." />
+          ) : null}
         </View>
       </Card>
 

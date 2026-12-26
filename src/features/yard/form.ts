@@ -207,6 +207,9 @@ export interface ListingDraft {
   bidIncrementCents: number;
   auctionHours: number;
   meetupSpotId: string | null;
+  meetupPlace?: string;
+  meetupLatitude?: number | null;
+  meetupLongitude?: number | null;
   photoCount: number;
 }
 
@@ -294,6 +297,9 @@ export function listingColumns(d: ListingDraft, now: number = Date.now()) {
     auction_ends_at:
       d.exchangeType === 'auction' ? new Date(now + d.auctionHours * 3600_000).toISOString() : null,
     meetup_spot_id: d.meetupSpotId,
+    meetup_place: d.meetupSpotId ? null : d.meetupPlace?.trim() || null,
+    meetup_latitude: d.meetupSpotId ? null : (d.meetupLatitude ?? null),
+    meetup_longitude: d.meetupSpotId ? null : (d.meetupLongitude ?? null),
   };
 }
 

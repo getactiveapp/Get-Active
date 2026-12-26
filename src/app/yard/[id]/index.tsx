@@ -14,6 +14,7 @@ import {
   Screen,
   Text,
 } from '@/components/ui';
+import { LocationMapPreview } from '@/components/maps';
 import { MeetupPlanner, type CampusArea } from '@/components/yard/meetup-planner';
 import { YardPhoto } from '@/components/yard/yard-photo';
 import { formatEventDay, formatEventTime, useCampus } from '@/features/events';
@@ -155,11 +156,25 @@ export default function YardListingScreen() {
         {l.seller.verified ? ' · Verified' : ''}
       </Text>
       {l.meetup_spot ? (
-        <Card>
+        <View style={{ gap: spacing.xs }}>
           <Text variant="label">Suggested meetup spot (on campus)</Text>
-          <Text variant="bodyStrong">{l.meetup_spot.name}</Text>
-          {l.meetup_spot.details ? <Text color="textMuted">{l.meetup_spot.details}</Text> : null}
-        </Card>
+          <LocationMapPreview
+            testID="yard-listing-meetup-map"
+            point={{ latitude: l.meetup_spot.latitude, longitude: l.meetup_spot.longitude }}
+            label={l.meetup_spot.name}
+            subtitle={l.meetup_spot.details}
+            radiusM={l.meetup_spot.radius_m}
+          />
+        </View>
+      ) : l.meetup_latitude != null && l.meetup_longitude != null ? (
+        <View style={{ gap: spacing.xs }}>
+          <Text variant="label">Suggested meetup spot (on campus)</Text>
+          <LocationMapPreview
+            testID="yard-listing-meetup-map"
+            point={{ latitude: l.meetup_latitude, longitude: l.meetup_longitude }}
+            label={l.meetup_place || 'Meetup pin on campus'}
+          />
+        </View>
       ) : null}
       {isAuction ? <AuctionPanel listing={l} now={now} reload={listing.reload} /> : null}
       {l.viewer.is_seller ? (
