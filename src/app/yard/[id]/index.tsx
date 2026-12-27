@@ -604,7 +604,7 @@ function SellerPanel({
       {l.status === 'active' || l.status === 'reserved' ? (
         <Button
           label="Withdraw listing"
-          variant="outline"
+          variant="ghost"
           loading={action.busy === 'withdraw'}
           onPress={() =>
             Alert.alert(

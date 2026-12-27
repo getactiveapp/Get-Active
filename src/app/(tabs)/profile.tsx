@@ -7,6 +7,8 @@ import {
   Card,
   EmptyState,
   ErrorState,
+  ListGroup,
+  ListRow,
   LoadingState,
   Notice,
   Screen,
@@ -83,6 +85,21 @@ function ProfileDetails() {
   const { profile: p } = profile;
   const verification = VERIFICATION_LABEL[p.verification_status];
   const perms = permissions.permissions;
+  const hasAlumniHub =
+    p.account_type === 'alumni' || p.account_type === 'active_alum' || roles.isOwner;
+  const friendFinderEnabled = canUseFriendFinder(
+    p.account_type,
+    perms.has('community.friend_finder'),
+    roles.isOwner,
+  );
+  const showActiveMember = p.account_type === 'student' || p.account_type === 'active_member';
+  const hasAdminTools =
+    perms.has('users.manage') ||
+    perms.has('roles.manage') ||
+    perms.has('applications.review_active_member') ||
+    perms.has('posts.moderate') ||
+    perms.has('moderation.manage');
+
   return (
     <>
       <Card>
@@ -123,120 +140,155 @@ function ProfileDetails() {
         </View>
       </Card>
       <PausedNotice />
-      <Button label="Edit profile" variant="outline" onPress={() => router.push('/edit-profile')} />
-      {p.account_type === 'alumni' || p.account_type === 'active_alum' || roles.isOwner ? (
+
+      {hasAlumniHub ? (
         <Button label="Alumni hub" onPress={() => router.push('/alumni')} />
-      ) : null}
-      <Button label="Your events" variant="outline" onPress={() => router.push('/events/mine')} />
-      <Button
-        label="Organizations"
-        variant="outline"
-        onPress={() => router.push('/organizations')}
-      />
-      {perms.has('posts.create') ? (
-        <Button label="New post" variant="outline" onPress={() => router.push('/posts/new')} />
-      ) : null}
-      {perms.has('analytics.view_own_events') ? (
-        <Button
-          label="Event analytics"
-          variant="outline"
-          onPress={() => router.push('/analytics')}
+      ) : (
+        <Button label="Edit profile" onPress={() => router.push('/edit-profile')} />
+      )}
+
+      <ListGroup title="Activity">
+        {hasAlumniHub ? (
+          <ListRow
+            label="Edit profile"
+            icon="create-outline"
+            onPress={() => router.push('/edit-profile')}
+          />
+        ) : null}
+        <ListRow
+          label="Your events"
+          icon="calendar-outline"
+          onPress={() => router.push('/events/mine')}
         />
-      ) : null}
-      {perms.has('attendance.view_own') ? (
-        <Button
-          label="Attendance history"
-          variant="outline"
-          onPress={() => router.push('/attendance')}
+        <ListRow
+          label="Organizations"
+          icon="people-outline"
+          onPress={() => router.push('/organizations')}
         />
+        {perms.has('posts.create') ? (
+          <ListRow
+            label="New post"
+            icon="add-circle-outline"
+            onPress={() => router.push('/posts/new')}
+          />
+        ) : null}
+        {perms.has('analytics.view_own_events') ? (
+          <ListRow
+            label="Event analytics"
+            icon="bar-chart-outline"
+            onPress={() => router.push('/analytics')}
+          />
+        ) : null}
+        {perms.has('attendance.view_own') ? (
+          <ListRow
+            label="Attendance history"
+            icon="checkmark-done-outline"
+            onPress={() => router.push('/attendance')}
+          />
+        ) : null}
+        {showActiveMember ? (
+          <ListRow
+            label={
+              p.account_type === 'active_member'
+                ? 'Active Member status'
+                : 'Become an Active Member'
+            }
+            icon="star-outline"
+            onPress={() => router.push('/active-member')}
+          />
+        ) : null}
+      </ListGroup>
+
+      {friendFinderEnabled ? <ProfileConnectionsSection /> : null}
+
+      <View style={{ gap: spacing.sm }}>
+        <Text variant="subheading">Settings</Text>
+        <AppearanceSetting />
+        <ListGroup>
+          <ListRow
+            label="Interests"
+            icon="sparkles-outline"
+            onPress={() => router.push('/interests')}
+          />
+          {friendFinderEnabled ? (
+            <ListRow
+              label="Friend Finder privacy"
+              icon="heart-outline"
+              onPress={() => router.push('/friend-finder/settings')}
+            />
+          ) : null}
+          <ListRow
+            label="Notification settings"
+            icon="notifications-outline"
+            onPress={() => router.push('/notification-settings')}
+          />
+          <ListRow
+            label="Privacy & safety"
+            icon="shield-checkmark-outline"
+            onPress={() => router.push('/privacy-safety')}
+          />
+          <ListRow
+            label="Blocked members"
+            icon="ban-outline"
+            onPress={() => router.push('/blocked-members')}
+          />
+          <ListRow
+            label="University announcements"
+            icon="megaphone-outline"
+            onPress={() => router.push('/announcements')}
+          />
+          <ListRow
+            label="Help & support"
+            icon="help-circle-outline"
+            onPress={() => router.push('/help-support')}
+          />
+          <ListRow
+            label="Change password"
+            icon="key-outline"
+            onPress={() => router.push('/update-password')}
+          />
+        </ListGroup>
+      </View>
+
+      {hasAdminTools ? (
+        <ListGroup title="Admin tools">
+          {perms.has('users.manage') ? (
+            <ListRow
+              label="Verify accounts"
+              icon="person-add-outline"
+              onPress={() => router.push('/review-accounts')}
+            />
+          ) : null}
+          {perms.has('roles.manage') ? (
+            <ListRow
+              label="Review manual check-ins"
+              icon="location-outline"
+              onPress={() => router.push('/review-manual-check-ins')}
+            />
+          ) : null}
+          {perms.has('applications.review_active_member') ? (
+            <ListRow
+              label="Review Active Member applications"
+              icon="document-text-outline"
+              onPress={() => router.push('/review-applications')}
+            />
+          ) : null}
+          {perms.has('posts.moderate') || perms.has('moderation.manage') ? (
+            <ListRow
+              label="Review reports"
+              icon="flag-outline"
+              onPress={() => router.push('/review-reports')}
+            />
+          ) : null}
+          {perms.has('roles.manage') ? (
+            <ListRow
+              label="Review organization contacts"
+              icon="business-outline"
+              onPress={() => router.push('/review-organization-contacts')}
+            />
+          ) : null}
+        </ListGroup>
       ) : null}
-      {canUseFriendFinder(p.account_type, perms.has('community.friend_finder'), roles.isOwner) ? (
-        <ProfileConnectionsSection />
-      ) : null}
-      <Text variant="subheading">Settings</Text>
-      <AppearanceSetting />
-      <Button label="Interests" variant="outline" onPress={() => router.push('/interests')} />
-      {canUseFriendFinder(p.account_type, perms.has('community.friend_finder'), roles.isOwner) ? (
-        <Button
-          label="Friend Finder privacy"
-          variant="outline"
-          onPress={() => router.push('/friend-finder/settings')}
-        />
-      ) : null}
-      <Button
-        label="Privacy & safety"
-        variant="outline"
-        onPress={() => router.push('/privacy-safety')}
-      />
-      <Button
-        label="Help & support"
-        variant="outline"
-        onPress={() => router.push('/help-support')}
-      />
-      <Button
-        label="Blocked members"
-        variant="outline"
-        onPress={() => router.push('/blocked-members')}
-      />
-      <Button
-        label="University announcements"
-        variant="outline"
-        onPress={() => router.push('/announcements')}
-      />
-      <Button
-        label="Notification settings"
-        variant="outline"
-        onPress={() => router.push('/notification-settings')}
-      />
-      {p.account_type === 'student' || p.account_type === 'active_member' ? (
-        <Button
-          label={
-            p.account_type === 'active_member' ? 'Active Member status' : 'Become an Active Member'
-          }
-          variant="outline"
-          onPress={() => router.push('/active-member')}
-        />
-      ) : null}
-      {perms.has('users.manage') ? (
-        <Button
-          label="Verify accounts"
-          variant="outline"
-          onPress={() => router.push('/review-accounts')}
-        />
-      ) : null}
-      {perms.has('roles.manage') ? (
-        <Button
-          label="Review manual check-ins"
-          variant="outline"
-          onPress={() => router.push('/review-manual-check-ins')}
-        />
-      ) : null}
-      {perms.has('applications.review_active_member') ? (
-        <Button
-          label="Review Active Member applications"
-          variant="outline"
-          onPress={() => router.push('/review-applications')}
-        />
-      ) : null}
-      {perms.has('posts.moderate') || perms.has('moderation.manage') ? (
-        <Button
-          label="Review reports"
-          variant="outline"
-          onPress={() => router.push('/review-reports')}
-        />
-      ) : null}
-      {perms.has('roles.manage') ? (
-        <Button
-          label="Review organization contacts"
-          variant="outline"
-          onPress={() => router.push('/review-organization-contacts')}
-        />
-      ) : null}
-      <Button
-        label="Change password"
-        variant="ghost"
-        onPress={() => router.push('/update-password')}
-      />
     </>
   );
 }

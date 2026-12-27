@@ -13,7 +13,7 @@ export interface ChipProps {
 }
 
 export function Chip({ label, selected, onPress, role = 'checkbox', disabled = false }: ChipProps) {
-  const { colors, radius, spacing, palette } = useTheme();
+  const { colors, radius, spacing } = useTheme();
   return (
     <Pressable
       accessibilityRole={role}
@@ -30,12 +30,12 @@ export function Chip({ label, selected, onPress, role = 'checkbox', disabled = f
         justifyContent: 'center',
         borderRadius: radius.lg,
         borderWidth: 1.5,
-        borderColor: selected ? colors.primary : colors.border,
-        backgroundColor: selected ? colors.primary : pressed ? colors.surfaceAlt : colors.surface,
+        borderColor: selected ? colors.brand : colors.border,
+        backgroundColor: selected ? colors.brandSoft : pressed ? colors.surfaceAlt : colors.surface,
         opacity: disabled ? 0.6 : 1,
       })}
     >
-      <Text variant="bodyStrong" style={selected ? { color: palette.neutral[0] } : undefined}>
+      <Text variant="bodyStrong" style={selected ? { color: colors.brand } : undefined}>
         {label}
       </Text>
     </Pressable>

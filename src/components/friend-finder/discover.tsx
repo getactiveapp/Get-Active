@@ -16,6 +16,7 @@ import { Button, EmptyState, LoadingState, Notice, Text } from '@/components/ui'
 import { authErrorMessage } from '@/features/auth';
 import {
   blockMember,
+  countPassedProfiles,
   type FriendFinderCandidate,
   type FriendFinderSettings,
   loadCandidates,
@@ -66,6 +67,7 @@ export function FriendFinderDiscover({ me, refreshKey, onRemaining }: DiscoverPr
   const seen = useRef(new Set<string>());
   // Stops the top-up after a failure or when the server has nothing new to add.
   const [stalled, setStalled] = useState(false);
+  const [passedCount, setPassedCount] = useState(0);
 
   /**
    * `queued` = cards already waiting; ask past them so we keep a smooth buffer.
@@ -119,7 +121,14 @@ export function FriendFinderDiscover({ me, refreshKey, onRemaining }: DiscoverPr
         if (cancelled) return;
         setLoaded({ status: 'ready', settings });
         setStalled(false);
-        if (settings?.discoverable) void fetchMore(true);
+        if (settings?.discoverable) {
+          void fetchMore(true);
+          void Promise.resolve(countPassedProfiles?.())
+            .then((n) => {
+              if (!cancelled && typeof n === 'number') setPassedCount(n);
+            })
+            .catch(() => {});
+        }
       })
       .catch((e: unknown) => {
         logger.warn('Loading Friend Finder settings failed', e);
@@ -142,6 +151,7 @@ export function FriendFinderDiscover({ me, refreshKey, onRemaining }: DiscoverPr
     try {
       const { result } = await swipe(person.user_id, decision);
       setRemaining((r) => Math.max(0, r - 1));
+      if (decision === 'pass') setPassedCount((n) => n + 1);
       if (result === 'matched') setMatch(person);
       // When the queue empties, fetch the next batch or wrap around to deprioritized passes.
       if (left === 0 && !fetching) {
@@ -227,6 +237,7 @@ export function FriendFinderDiscover({ me, refreshKey, onRemaining }: DiscoverPr
     setError(null);
     try {
       const n = await resetPasses();
+      setPassedCount(0);
       if (!n) {
         setError('There’s no one you passed on to bring back.');
         return;
@@ -291,11 +302,13 @@ export function FriendFinderDiscover({ me, refreshKey, onRemaining }: DiscoverPr
                 title="You’re all caught up"
                 message="New people show up here as more classmates turn on Friend Finder. Add interests to get better matches."
               />
-              <Button
-                label="See people you passed on"
-                variant="outline"
-                onPress={() => void bringBackPasses()}
-              />
+              {passedCount > 0 ? (
+                <Button
+                  label="See people you passed on"
+                  variant="outline"
+                  onPress={() => void bringBackPasses()}
+                />
+              ) : null}
               <Button
                 label="Your matches"
                 variant="ghost"

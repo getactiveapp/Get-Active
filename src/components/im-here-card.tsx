@@ -220,16 +220,16 @@ export function ImHereCard({ event, fence, attendance, registered, timeZone }: I
           <Text color="textMuted" accessibilityLiveRegion="polite">
             {status}
           </Text>
-          {action ? (
-            <Button label={action.label} variant="outline" onPress={action.onPress} />
+          {eligible ? (
+            <Button
+              label="I’m Here"
+              accessibilityHint="Confirms your location and records your attendance"
+              leftIcon={<Ionicons name="checkmark-circle" size={20} color={colors.onPrimary} />}
+              onPress={() => router.push(`/events/${event.id}/here`)}
+            />
+          ) : action ? (
+            <Button label={action.label} onPress={action.onPress} />
           ) : null}
-          <Button
-            label="I’m Here"
-            disabled={!eligible}
-            accessibilityHint="Confirms your location and records your attendance"
-            leftIcon={<Ionicons name="checkmark-circle" size={20} color={colors.onPrimary} />}
-            onPress={() => router.push(`/events/${event.id}/here`)}
-          />
           {manualReason ? (
             <>
               <Text variant="caption" color="textMuted">

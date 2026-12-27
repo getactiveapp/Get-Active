@@ -242,7 +242,7 @@ export default function OrganizationScreen() {
                 <Button
                   label="New event"
                   size="md"
-                  variant="secondary"
+                  variant="outline"
                   onPress={() => router.push(`/events/new?organizationId=${org.id}`)}
                 />
               </>

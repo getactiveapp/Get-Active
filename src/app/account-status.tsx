@@ -81,7 +81,7 @@ export default function AccountStatusScreen() {
           </View>
         </Card>
       ) : null}
-      <Button label="Check again" variant="outline" onPress={reload} />
+      <Button label="Check again" onPress={reload} />
       <Button
         label="Change password"
         variant="ghost"

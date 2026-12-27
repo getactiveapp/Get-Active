@@ -101,13 +101,18 @@ export default function VerifyEmailScreen() {
       {error ? <Notice tone="error" message={error} /> : null}
       {info ? <Notice tone="success" message={info} /> : null}
       <Button label="Confirm email" loading={verifying} onPress={() => void verify()} />
-      <Button
-        label={cooldown > 0 ? `Resend email in ${cooldown}s` : 'Resend email'}
-        variant="outline"
-        loading={resending}
-        disabled={cooldown > 0}
-        onPress={() => void resend()}
-      />
+      {cooldown > 0 ? (
+        <Text variant="caption" color="textMuted" align="center">
+          Resend email in {cooldown}s
+        </Text>
+      ) : (
+        <Button
+          label="Resend email"
+          variant="outline"
+          loading={resending}
+          onPress={() => void resend()}
+        />
+      )}
       <Text variant="caption" color="textMuted">
         No email? Check spam. If you already have an account with this address, sign in instead.
       </Text>

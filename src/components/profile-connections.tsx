@@ -202,7 +202,7 @@ export function ProfileConnectionsSection() {
               variant="outline"
               size="md"
               fullWidth={false}
-              onPress={() => router.push('/(tabs)/social')}
+              onPress={() => router.push('/(tabs)/social?section=friend_finder')}
             />
           </View>
         </Card>

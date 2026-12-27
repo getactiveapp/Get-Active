@@ -10,7 +10,6 @@ import { InterestFilterSheet } from '@/components/interest-filter-sheet';
 import { Button, EmptyState, Input, LoadingState, Notice, Screen, Text } from '@/components/ui';
 import { authErrorMessage, useSession } from '@/features/auth';
 import {
-  DATE_WINDOWS,
   EVENTS_PAGE_SIZE,
   EVENT_CATEGORIES,
   dateWindowRange,
@@ -37,13 +36,13 @@ function useDebounced(value: string, ms: number): string {
 }
 
 function FilterButton({ count, onPress }: { count: number; onPress: () => void }) {
-  const { colors, palette, radius, spacing, minTouchTarget } = useTheme();
+  const { colors, radius, spacing, minTouchTarget } = useTheme();
   const active = count > 0;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={active ? `Filter, ${count} interests selected` : 'Filter'}
-      accessibilityHint="Filter events by your interests"
+      accessibilityLabel={active ? `Filter, ${count} active` : 'Filter'}
+      accessibilityHint="Filter events by date, sort, view, and your interests"
       onPress={onPress}
       style={({ pressed }) => ({
         minHeight: minTouchTarget,
@@ -53,16 +52,12 @@ function FilterButton({ count, onPress }: { count: number; onPress: () => void }
         paddingHorizontal: spacing.md,
         borderRadius: radius.md,
         borderWidth: 1.5,
-        borderColor: active ? colors.primary : colors.border,
-        backgroundColor: active ? colors.primary : pressed ? colors.surfaceAlt : colors.surface,
+        borderColor: active ? colors.brand : colors.border,
+        backgroundColor: active ? colors.brandSoft : pressed ? colors.surfaceAlt : colors.surface,
       })}
     >
-      <Ionicons
-        name="options-outline"
-        size={20}
-        color={active ? palette.neutral[0] : colors.text}
-      />
-      <Text variant="bodyStrong" style={active ? { color: palette.neutral[0] } : undefined}>
+      <Ionicons name="options-outline" size={20} color={active ? colors.brand : colors.text} />
+      <Text variant="bodyStrong" style={active ? { color: colors.brand } : undefined}>
         {active ? `Filter · ${count}` : 'Filter'}
       </Text>
     </Pressable>
@@ -138,6 +133,11 @@ export default function EventsScreen() {
   const rows = first.status === 'ready' ? [...first.data, ...extra.rows] : [];
   const canLoadMore =
     first.status === 'ready' && !extra.done && first.data.length === EVENTS_PAGE_SIZE;
+  const activeFilterCount =
+    tags.length +
+    (window !== 'upcoming' ? 1 : 0) +
+    (sort !== 'soonest' ? 1 : 0) +
+    (viewMode !== 'list' ? 1 : 0);
 
   async function loadMore() {
     setLoadingMore(true);
@@ -196,7 +196,7 @@ export default function EventsScreen() {
           />
         </View>
         <FilterButton
-          count={tags.length}
+          count={activeFilterCount}
           onPress={() => {
             setFilterVersion((v) => v + 1);
             setFilterOpen(true);
@@ -225,29 +225,25 @@ export default function EventsScreen() {
             setFilterOpen(false);
             router.push('/interests');
           }}
+          moreFilters={{
+            dateWindow: window,
+            onDateWindowChange: setWindow,
+            sort,
+            onSortChange: setSort,
+            viewMode,
+            onViewModeChange: setViewMode,
+            onResetAll: () => {
+              setWindow('upcoming');
+              setSort('soonest');
+              setViewMode('list');
+            },
+          }}
         />
       }
     >
       {permissions.has('events.create') ? (
         <Button label="Create event" onPress={() => router.push('/events/new')} />
       ) : null}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        // Don't stretch when the results below are short (the screen content grows).
-        style={{ flexGrow: 0 }}
-        contentContainerStyle={chipRow}
-      >
-        {DATE_WINDOWS.map((w) => (
-          <Chip
-            key={w.value}
-            role="radio"
-            label={w.label}
-            selected={window === w.value}
-            onPress={() => setWindow(w.value)}
-          />
-        ))}
-      </ScrollView>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -271,45 +267,6 @@ export default function EventsScreen() {
           />
         ))}
       </ScrollView>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: spacing.sm,
-          flexWrap: 'wrap',
-        }}
-        accessibilityLabel="Sort and view"
-      >
-        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-          <Chip
-            role="radio"
-            label="Soonest"
-            selected={sort === 'soonest'}
-            onPress={() => setSort('soonest')}
-          />
-          <Chip
-            role="radio"
-            label="Most popular"
-            selected={sort === 'popular'}
-            onPress={() => setSort('popular')}
-          />
-        </View>
-        <View style={{ flexDirection: 'row', gap: spacing.xs }}>
-          <Chip
-            role="radio"
-            label="List"
-            selected={viewMode === 'list'}
-            onPress={() => setViewMode('list')}
-          />
-          <Chip
-            role="radio"
-            label="Map"
-            selected={viewMode === 'map'}
-            onPress={() => setViewMode('map')}
-          />
-        </View>
-      </View>
 
       {!signedIn || first.status === 'loading' || first.status === 'idle' ? (
         <LoadingState message="Finding events…" />

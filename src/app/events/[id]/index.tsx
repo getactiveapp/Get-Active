@@ -339,9 +339,9 @@ export default function EventDetailsScreen() {
         <View style={{ gap: spacing.xs }}>
           <Button
             label="Get tickets"
-            variant="secondary"
+            variant="outline"
             accessibilityHint={`Opens ${linkHost(ev.ticket_url)} in your browser`}
-            leftIcon={<Ionicons name="open-outline" size={18} color={colors.onSecondary} />}
+            leftIcon={<Ionicons name="open-outline" size={18} color={colors.text} />}
             onPress={() => {
               const url = ev.ticket_url ?? '';
               void Linking.openURL(url).catch((e: unknown) => {
@@ -360,8 +360,8 @@ export default function EventDetailsScreen() {
       {phase !== 'draft' ? (
         <Button
           label="Share event"
-          variant="outline"
-          leftIcon={<Ionicons name="share-outline" size={18} color={colors.text} />}
+          variant="ghost"
+          leftIcon={<Ionicons name="share-outline" size={18} color={colors.primary} />}
           onPress={() =>
             void shareEvent(ev, tz).catch((e: unknown) => {
               logger.warn('Share failed', e);
@@ -387,18 +387,14 @@ export default function EventDetailsScreen() {
 
       {error ? <Notice tone="error" message={error} /> : null}
 
-      <View style={{ gap: spacing.xs }}>
-        <Text variant="subheading">About</Text>
-        {ev.description ? (
+      {ev.description ? (
+        <View style={{ gap: spacing.xs }}>
+          <Text variant="subheading">About</Text>
           <LinkedText onOpenError={() => setError('We couldn’t open that link on this phone.')}>
             {ev.description}
           </LinkedText>
-        ) : null}
-        <Text selectable>
-          <Text variant="bodyStrong">Where: </Text>
-          {[ev.location_name, ev.location_address].filter(Boolean).join(', ')}
-        </Text>
-      </View>
+        </View>
+      ) : null}
       {tags.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
           {tags.map((t) => (

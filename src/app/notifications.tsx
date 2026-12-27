@@ -88,14 +88,15 @@ export default function NotificationsScreen() {
   return (
     <Screen edges={['left', 'right']} refreshing={false} onRefresh={firstPage.reload}>
       <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-        <Button
-          label="Mark all read"
-          variant="outline"
-          size="md"
-          fullWidth={false}
-          disabled={!unread}
-          onPress={() => void run(markAllRead, 'Mark all read failed')}
-        />
+        {(unread ?? 0) > 0 ? (
+          <Button
+            label="Mark all read"
+            variant="outline"
+            size="md"
+            fullWidth={false}
+            onPress={() => void run(markAllRead, 'Mark all read failed')}
+          />
+        ) : null}
         <Button
           label="Settings"
           variant="ghost"

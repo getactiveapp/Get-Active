@@ -230,6 +230,16 @@ export async function swipe(
   };
 }
 
+/** Counts how many profiles the current member has passed on. */
+export async function countPassedProfiles(): Promise<number> {
+  const { count, error } = await client()
+    .from('friend_finder_swipes')
+    .select('target_id', { count: 'exact', head: true })
+    .eq('action', 'pass');
+  if (error) throw error;
+  return count ?? 0;
+}
+
 /** Brings back everyone you passed on. Returns how many. */
 export async function resetPasses(): Promise<number> {
   const { data, error } = await client().rpc('friend_finder_reset_passes');

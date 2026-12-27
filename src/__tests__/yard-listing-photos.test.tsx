@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Alert, type AlertButton } from 'react-native';
 
 import { YardListingForm } from '@/components/yard/listing-form';
 import { photoHint } from '@/features/yard/form';
@@ -71,21 +72,28 @@ describe('Yard photo hints', () => {
 });
 
 describe('Yard listing form photos', () => {
-  it('offers Take photo and Choose from library, and passes the chosen source on', async () => {
+  it('opens Add photo with Take photo and Choose from library, and passes the chosen source on', async () => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     mockPickPhoto.mockResolvedValue('file:///photo.jpg');
     await renderForm();
     expect(screen.getByText('Use your own photos of the actual item.')).toBeTruthy();
 
-    await fireEvent.press(screen.getByText('Take photo'));
+    await fireEvent.press(screen.getByText('Add photo'));
+    const buttons = alertSpy.mock.calls[0]?.[2] as AlertButton[] | undefined;
+    buttons?.find((b) => b.text === 'Take photo')?.onPress?.();
     await waitFor(() => expect(mockPickPhoto).toHaveBeenCalledWith('camera', [4, 3]));
 
-    await fireEvent.press(screen.getByText('Choose from library'));
+    await fireEvent.press(screen.getByText('Add photo'));
+    const buttons2 = alertSpy.mock.calls[1]?.[2] as AlertButton[] | undefined;
+    buttons2?.find((b) => b.text === 'Choose from library')?.onPress?.();
     await waitFor(() => expect(mockPickPhoto).toHaveBeenCalledWith('library', [4, 3]));
 
     await waitFor(() => expect(screen.getByText('Photos (2/4) · at least 1')).toBeTruthy());
+    alertSpy.mockRestore();
   });
 
   it('shows a clear message when camera access is denied', async () => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     const { PhotoPermissionError } =
       jest.requireActual<typeof import('@/features/profile')>('@/features/profile');
     mockPickPhoto.mockRejectedValue(
@@ -94,7 +102,9 @@ describe('Yard listing form photos', () => {
       ),
     );
     await renderForm();
-    await fireEvent.press(screen.getByText('Take photo'));
+    await fireEvent.press(screen.getByText('Add photo'));
+    const buttons = alertSpy.mock.calls[0]?.[2] as AlertButton[] | undefined;
+    buttons?.find((b) => b.text === 'Take photo')?.onPress?.();
     await waitFor(() =>
       expect(
         screen.getByText(
@@ -102,6 +112,7 @@ describe('Yard listing form photos', () => {
         ),
       ).toBeTruthy(),
     );
+    alertSpy.mockRestore();
   });
 
   it('encourages real photos of their work on service listings', async () => {

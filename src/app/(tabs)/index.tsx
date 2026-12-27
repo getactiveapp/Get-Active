@@ -22,7 +22,7 @@ import {
 } from '@/components/ui';
 import { useSession } from '@/features/auth';
 import { formatEventWhen } from '@/features/events';
-import { greeting, HOME_UPCOMING, useHomeData } from '@/features/home';
+import { greeting, useHomeData } from '@/features/home';
 import { useNotifications } from '@/features/notifications';
 import { useMyProfile } from '@/features/profile';
 import { canDeletePost } from '@/features/posts';
@@ -263,13 +263,6 @@ export default function HomeScreen() {
             {upcomingEvents.map((e) => (
               <EventCard key={e.id} event={e} timeZone={tz} />
             ))}
-            {upcomingEvents.length >= HOME_UPCOMING ? (
-              <Button
-                label="See all upcoming events"
-                variant="outline"
-                onPress={() => router.push('/events')}
-              />
-            ) : null}
           </View>
         </>
       )}

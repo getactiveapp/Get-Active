@@ -197,17 +197,18 @@ export default function YardOfferScreen() {
               ? `at the meetup place (${formatEventTime(new Date(theyArrived), tz)})`
               : 'not checked in'}
           </Text>
-          {o.meetup_spot && !iArrived ? (
+          {o.meetup_spot && !iArrived && window === 'open' ? (
             <Button
               label="I’m at the meetup spot"
               loading={busy === 'arrive'}
-              disabled={window !== 'open'}
               onPress={() => void arrive()}
             />
           ) : null}
           {o.meetup_spot && !iArrived && window === 'early' ? (
             <Text variant="caption" color="textMuted">
-              Check-in opens 30 minutes before the meetup.
+              Check-in opens at{' '}
+              {formatEventTime(new Date(new Date(o.meetup_at).getTime() - 30 * 60 * 1000), tz)} (30
+              minutes before the meetup).
             </Text>
           ) : null}
           {window === 'over' ? (
@@ -223,6 +224,7 @@ export default function YardOfferScreen() {
       {o.status === 'accepted' && o.is_seller ? (
         <Button
           label="Mark exchange done"
+          variant={Boolean(iArrived) || !o.meetup_spot || window === 'over' ? 'primary' : 'outline'}
           loading={busy === 'complete'}
           onPress={() =>
             Alert.alert('Exchange done?', 'This closes the listing as completed.', [
