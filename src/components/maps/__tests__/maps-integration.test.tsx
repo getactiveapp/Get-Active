@@ -304,6 +304,7 @@ describe('The Yard meetup pin integration', () => {
       ),
     );
 
+    await fireEvent.press(getByTestId('yard-listing-advanced-options'));
     await fireEvent.press(getByText('Drop a map pin'));
     expect(getByTestId('yard-listing-meetup-picker')).toBeTruthy();
   });

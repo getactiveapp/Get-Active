@@ -56,7 +56,7 @@ export function EmptyState({
       ) : null}
       {action ? (
         <View style={{ marginTop: spacing.sm, alignSelf: 'stretch' }}>
-          <Button label={action.label} onPress={action.onPress} variant="outline" />
+          <Button label={action.label} onPress={action.onPress} />
         </View>
       ) : null}
     </View>

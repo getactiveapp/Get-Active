@@ -176,7 +176,9 @@ describe('Events (Phase 4)', () => {
       'search_events',
       expect.objectContaining({ p_category: 'sports', p_sort: 'soonest', p_offset: 0 }),
     );
-    await fireEvent.press(screen.getByLabelText('Most popular'));
+    await fireEvent.press(screen.getByLabelText('Filter'));
+    await fireEvent.press(await screen.findByLabelText('Most popular'));
+    await fireEvent.press(screen.getByText('Done'));
     expect(rpc).toHaveBeenCalledWith(
       'search_events',
       expect.objectContaining({ p_sort: 'popular' }),
@@ -384,7 +386,7 @@ describe('Events (Phase 4)', () => {
       'search_events',
       expect.objectContaining({ p_tags: ['basketball'] }),
     );
-    expect(await screen.findByLabelText('Filter, 1 interests selected')).toBeTruthy();
+    expect(await screen.findByLabelText('Filter, 1 active')).toBeTruthy();
     expect(screen.queryByText('Jazz Night')).toBeNull();
   });
 
@@ -476,6 +478,7 @@ describe('Events (Phase 4)', () => {
     await fireEvent.press(screen.getByLabelText('Lifestyle'));
     await fireEvent.press(screen.getByLabelText('Starts'));
     await fireEvent.changeText(screen.getByLabelText('Location'), 'Warehouse');
+    await fireEvent.press(screen.getByTestId('event-form-advanced-options'));
     await fireEvent.changeText(screen.getByLabelText('Address'), '12 Warehouse Row, Chicago');
     await fireEvent.changeText(
       screen.getByLabelText('Description'),

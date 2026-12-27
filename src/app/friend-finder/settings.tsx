@@ -3,7 +3,16 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Toggle } from '@/components/toggle';
-import { Button, ErrorState, Input, LoadingState, Notice, Screen, Text } from '@/components/ui';
+import {
+  Button,
+  CollapsibleSection,
+  ErrorState,
+  Input,
+  LoadingState,
+  Notice,
+  Screen,
+  Text,
+} from '@/components/ui';
 import { authErrorMessage } from '@/features/auth';
 import { useCampus } from '@/features/events';
 import {
@@ -109,22 +118,29 @@ function SettingsForm({
           onValueChange={setShowEvents}
         />
       </View>
-      <Input
-        label="Short intro (optional)"
-        value={intro}
-        onChangeText={setIntro}
-        maxLength={FRIEND_FINDER_INTRO_MAX}
-        placeholder="Bass player, always down for pickup ball"
-        hint={`${intro.trim().length}/${FRIEND_FINDER_INTRO_MAX}`}
-      />
-      <Input
-        label="Ask me about… (optional)"
-        value={ask}
-        onChangeText={setAsk}
-        maxLength={FRIEND_FINDER_ASK_MAX}
-        placeholder="The best late-night food near campus"
-        hint={`Shown on your profile card. ${ask.trim().length}/${FRIEND_FINDER_ASK_MAX}`}
-      />
+      <CollapsibleSection
+        testID="ff-settings-advanced-options"
+        title="Advanced options"
+        subtitle="Optional profile prompts"
+        defaultExpanded={Boolean(initial?.intro?.trim() || initial?.ask_me_about?.trim())}
+      >
+        <Input
+          label="Short intro (optional)"
+          value={intro}
+          onChangeText={setIntro}
+          maxLength={FRIEND_FINDER_INTRO_MAX}
+          placeholder="Bass player, always down for pickup ball"
+          hint={`${intro.trim().length}/${FRIEND_FINDER_INTRO_MAX}`}
+        />
+        <Input
+          label="Ask me about… (optional)"
+          value={ask}
+          onChangeText={setAsk}
+          maxLength={FRIEND_FINDER_ASK_MAX}
+          placeholder="The best late-night food near campus"
+          hint={`Shown on your profile card. ${ask.trim().length}/${FRIEND_FINDER_ASK_MAX}`}
+        />
+      </CollapsibleSection>
       <Text variant="caption" color="textMuted">
         Turning Friend Finder off hides you right away. Your matches stay until you remove them.
         Your major comes from Edit profile.

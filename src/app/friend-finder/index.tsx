@@ -72,6 +72,10 @@ export default function MatchesScreen() {
           icon="heart-outline"
           title="No matches yet"
           message="Like people in Social → Friend Finder. When someone likes you back, they show up here."
+          action={{
+            label: 'Open Friend Finder',
+            onPress: () => router.push('/(tabs)/social?section=friend_finder'),
+          }}
         />
       ) : (
         list.data.map((c) => (

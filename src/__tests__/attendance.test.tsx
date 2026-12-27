@@ -330,14 +330,12 @@ describe('Attendance (Phase 5)', () => {
     expect(mockDb.current?.writes.filter((w) => w.table === 'event_attendance')).toEqual([]);
   });
 
-  it('keeps I’m Here off outside the area and explains the distance', async () => {
+  it('hides I’m Here outside the area and explains the distance', async () => {
     mockLocation.fix = { latitude: 39.713, longitude: -83.88, accuracy: 8 };
     setup({ me: ana, perms: MEMBER_PERMS, registered: true });
     await renderRouter(routes, { initialUrl: `/events/${EVENT_ID}` });
     expect(await screen.findByText(/You’re about 334 m away/)).toBeTruthy();
-    expect(
-      screen.getByRole('button', { name: 'I’m Here' }).props.accessibilityState?.disabled,
-    ).toBe(true);
+    expect(screen.queryByRole('button', { name: 'I’m Here' })).toBeNull();
   });
 
   it('waits for a precise fix when GPS is poor', async () => {
@@ -455,7 +453,7 @@ describe('Attendance (Phase 5)', () => {
     expect(screen.getByRole('button', { name: 'I’m Here' })).toBeTruthy();
   });
 
-  it('shows where the event is inside the About section', async () => {
+  it('shows the description in About without duplicating the location card', async () => {
     setup({
       me: ana,
       perms: MEMBER_PERMS,
@@ -464,7 +462,8 @@ describe('Attendance (Phase 5)', () => {
     await renderRouter(routes, { initialUrl: `/events/${EVENT_ID}` });
     expect(await screen.findByText('About')).toBeTruthy();
     expect(screen.getByText('Pickup basketball for everyone.')).toBeTruthy();
-    expect(screen.getByText(/Beacom Gym, 1 Gym Road, Wilberforce, OH/)).toBeTruthy();
+    expect(screen.getAllByText('1 Gym Road, Wilberforce, OH').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Where:/)).toBeNull();
   });
 
   it('offers automatic check-in as an optional “Always” upgrade, with I’m Here still there', async () => {

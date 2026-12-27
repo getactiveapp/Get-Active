@@ -274,6 +274,11 @@ export default function YardScreen() {
                   ? 'Nothing in The Yard matches. Try fewer filters.'
                   : 'Be the first to list something for your campus.'
               }
+              action={
+                canList && !(query || activeFilters)
+                  ? { label: 'New listing', onPress: () => router.push('/yard/new') }
+                  : undefined
+              }
             />
           ) : (
             <View style={{ gap: spacing.sm }}>

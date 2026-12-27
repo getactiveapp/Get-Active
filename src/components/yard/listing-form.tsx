@@ -1,11 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { LocationPinPicker } from '@/components/maps';
-import { Button, ChoiceList, Input, Notice, Text } from '@/components/ui';
+import { Button, ChoiceList, CollapsibleSection, Input, Notice, Text } from '@/components/ui';
 import { PhotoPermissionError, pickPhoto } from '@/features/profile';
 import {
   BID_INCREMENTS,
@@ -99,6 +99,16 @@ export function YardListingForm({
   const campusPoint = campus ? { latitude: campus.latitude, longitude: campus.longitude } : null;
   const boundaryM = campus?.boundaryM ?? null;
   const [draft, setDraft] = useState<ListingDraft>(() => draftFrom(listing));
+  const hasAdvancedDefaults = Boolean(
+    listing?.service_terms?.trim() ||
+    listing?.meetup_spot_id ||
+    listing?.meetup_latitude != null ||
+    listing?.meetup_longitude != null ||
+    listing?.meetup_place?.trim() ||
+    (listing?.exchange_type === 'auction' &&
+      ((listing.bid_increment_cents != null && listing.bid_increment_cents !== 100) ||
+        draft.auctionHours !== 72)),
+  );
   const [photos, setPhotos] = useState<Photo[]>(
     () => listing?.photo_paths.map((path) => ({ path })) ?? [],
   );
@@ -270,16 +280,7 @@ export function YardListingForm({
             </Text>
           ) : null}
         </View>
-      ) : (
-        <Input
-          label="Service details (optional)"
-          value={draft.serviceTerms}
-          onChangeText={(serviceTerms) => set({ serviceTerms })}
-          maxLength={YARD.termsMax}
-          placeholder="About 45 minutes. Bring your own clippers guard size."
-          error={errors.serviceTerms}
-        />
-      )}
+      ) : null}
       {draft.exchangeType === 'sell' ? (
         <Input
           label="Listed price (USD)"
@@ -304,49 +305,14 @@ export function YardListingForm({
         />
       ) : null}
       {draft.exchangeType === 'auction' ? (
-        <>
-          <Input
-            label="Opening bid (whole dollars)"
-            value={draft.openingBid}
-            onChangeText={(openingBid) => set({ openingBid })}
-            keyboardType="number-pad"
-            placeholder="10"
-            error={errors.openingBid}
-          />
-          <View style={{ gap: spacing.xs }}>
-            <Text variant="label">Bid increment</Text>
-            <View style={row}>
-              {BID_INCREMENTS.map((c) => (
-                <Chip
-                  key={c}
-                  role="radio"
-                  label={formatMoney(c)}
-                  selected={draft.bidIncrementCents === c}
-                  onPress={() => set({ bidIncrementCents: c })}
-                />
-              ))}
-            </View>
-          </View>
-          <View style={{ gap: spacing.xs }}>
-            <Text variant="label">Auction length (from when you submit)</Text>
-            <View style={row}>
-              {AUCTION_LENGTHS.map((a) => (
-                <Chip
-                  key={a.hours}
-                  role="radio"
-                  label={a.label}
-                  selected={draft.auctionHours === a.hours}
-                  onPress={() => set({ auctionHours: a.hours })}
-                />
-              ))}
-            </View>
-            <Text variant="caption" color="textMuted">
-              A bid in the last {YARD.snipeWindowMinutes} minutes adds {YARD.snipeWindowMinutes}{' '}
-              minutes (up to {YARD.snipeMaxExtensionMinutes} extra minutes), so nobody wins by
-              sniping. The top bidder pays in person.
-            </Text>
-          </View>
-        </>
+        <Input
+          label="Opening bid (whole dollars)"
+          value={draft.openingBid}
+          onChangeText={(openingBid) => set({ openingBid })}
+          keyboardType="number-pad"
+          placeholder="10"
+          error={errors.openingBid}
+        />
       ) : null}
       <View style={{ gap: spacing.xs }}>
         <Text variant="label">
@@ -383,22 +349,20 @@ export function YardListingForm({
           ))}
         </View>
         {photos.length < YARD.maxPhotos ? (
-          <View style={row}>
-            <Button
-              label="Take photo"
-              variant="outline"
-              size="md"
-              fullWidth={false}
-              onPress={() => void addPhoto('camera')}
-            />
-            <Button
-              label="Choose from library"
-              variant="outline"
-              size="md"
-              fullWidth={false}
-              onPress={() => void addPhoto('library')}
-            />
-          </View>
+          <Button
+            label="Add photo"
+            variant="outline"
+            size="md"
+            fullWidth={false}
+            leftIcon={<Ionicons name="camera-outline" size={18} color={colors.text} />}
+            onPress={() =>
+              Alert.alert('Add photo', 'Choose how you want to add a photo.', [
+                { text: 'Take photo', onPress: () => void addPhoto('camera') },
+                { text: 'Choose from library', onPress: () => void addPhoto('library') },
+                { text: 'Cancel', style: 'cancel' },
+              ])
+            }
+          />
         ) : null}
         {errors.photos ? (
           <Text variant="caption" color="danger">
@@ -406,80 +370,141 @@ export function YardListingForm({
           </Text>
         ) : null}
       </View>
-      <View style={{ gap: spacing.sm }}>
-        <Text variant="label">Suggested meetup spot (optional)</Text>
-        <View style={row}>
-          <Chip
-            role="radio"
-            label="Decide later"
-            selected={draft.meetupSpotId === null && !pinMode}
-            onPress={() => {
-              setPinMode(false);
-              set({
-                meetupSpotId: null,
-                meetupPlace: '',
-                meetupLatitude: null,
-                meetupLongitude: null,
-              });
-            }}
+      <CollapsibleSection
+        testID="yard-listing-advanced-options"
+        forceExpanded={Boolean(errors.serviceTerms)}
+        title="Advanced options"
+        subtitle={
+          draft.exchangeType === 'auction'
+            ? 'Bid increment, auction length & meetup spot'
+            : draft.kind === 'service'
+              ? 'Service details & suggested meetup spot'
+              : 'Suggested meetup spot'
+        }
+        defaultExpanded={hasAdvancedDefaults}
+      >
+        {draft.kind === 'service' ? (
+          <Input
+            label="Service details (optional)"
+            value={draft.serviceTerms}
+            onChangeText={(serviceTerms) => set({ serviceTerms })}
+            maxLength={YARD.termsMax}
+            placeholder="About 45 minutes. Bring your own clippers guard size."
+            error={errors.serviceTerms}
           />
-          <Chip
-            role="radio"
-            label="Drop a map pin"
-            selected={pinMode}
-            onPress={() => {
-              setPinMode(true);
-              set({ meetupSpotId: null });
-            }}
-          />
-          {spots.map((s) => (
+        ) : null}
+        {draft.exchangeType === 'auction' ? (
+          <>
+            <View style={{ gap: spacing.xs }}>
+              <Text variant="label">Bid increment</Text>
+              <View style={row}>
+                {BID_INCREMENTS.map((c) => (
+                  <Chip
+                    key={c}
+                    role="radio"
+                    label={formatMoney(c)}
+                    selected={draft.bidIncrementCents === c}
+                    onPress={() => set({ bidIncrementCents: c })}
+                  />
+                ))}
+              </View>
+            </View>
+            <View style={{ gap: spacing.xs }}>
+              <Text variant="label">Auction length (from when you submit)</Text>
+              <View style={row}>
+                {AUCTION_LENGTHS.map((a) => (
+                  <Chip
+                    key={a.hours}
+                    role="radio"
+                    label={a.label}
+                    selected={draft.auctionHours === a.hours}
+                    onPress={() => set({ auctionHours: a.hours })}
+                  />
+                ))}
+              </View>
+              <Text variant="caption" color="textMuted">
+                A bid in the last {YARD.snipeWindowMinutes} minutes adds {YARD.snipeWindowMinutes}{' '}
+                minutes (up to {YARD.snipeMaxExtensionMinutes} extra minutes), so nobody wins by
+                sniping. The top bidder pays in person.
+              </Text>
+            </View>
+          </>
+        ) : null}
+        <View style={{ gap: spacing.sm }}>
+          <Text variant="label">Suggested meetup spot (optional)</Text>
+          <View style={row}>
             <Chip
-              key={s.id}
               role="radio"
-              label={s.name}
-              selected={draft.meetupSpotId === s.id}
+              label="Decide later"
+              selected={draft.meetupSpotId === null && !pinMode}
               onPress={() => {
                 setPinMode(false);
                 set({
-                  meetupSpotId: s.id,
+                  meetupSpotId: null,
                   meetupPlace: '',
                   meetupLatitude: null,
                   meetupLongitude: null,
                 });
               }}
             />
-          ))}
-        </View>
-        {pinMode ? (
-          <View style={{ gap: spacing.sm }}>
-            <Input
-              label="Meetup place name (optional)"
-              value={draft.meetupPlace ?? ''}
-              onChangeText={(v) => set({ meetupPlace: v })}
-              placeholder="e.g., Student Center north steps"
-              maxLength={120}
+            <Chip
+              role="radio"
+              label="Drop a map pin"
+              selected={pinMode}
+              onPress={() => {
+                setPinMode(true);
+                set({ meetupSpotId: null });
+              }}
             />
-            <LocationPinPicker
-              testID="yard-listing-meetup-picker"
-              value={
-                draft.meetupLatitude != null && draft.meetupLongitude != null
-                  ? { latitude: draft.meetupLatitude, longitude: draft.meetupLongitude }
-                  : null
-              }
-              campus={campusPoint}
-              boundaryM={boundaryM}
-              allowClear
-              hint="Tap the map or drag the pin to show buyers where you prefer to meet on campus."
-              onChange={(pt) =>
-                set({
-                  meetupLatitude: pt?.latitude ?? null,
-                  meetupLongitude: pt?.longitude ?? null,
-                })
-              }
-            />
+            {spots.map((s) => (
+              <Chip
+                key={s.id}
+                role="radio"
+                label={s.name}
+                selected={draft.meetupSpotId === s.id}
+                onPress={() => {
+                  setPinMode(false);
+                  set({
+                    meetupSpotId: s.id,
+                    meetupPlace: '',
+                    meetupLatitude: null,
+                    meetupLongitude: null,
+                  });
+                }}
+              />
+            ))}
           </View>
-        ) : null}
-      </View>
+          {pinMode ? (
+            <View style={{ gap: spacing.sm }}>
+              <Input
+                label="Meetup place name (optional)"
+                value={draft.meetupPlace ?? ''}
+                onChangeText={(v) => set({ meetupPlace: v })}
+                placeholder="e.g., Student Center north steps"
+                maxLength={120}
+              />
+              <LocationPinPicker
+                testID="yard-listing-meetup-picker"
+                value={
+                  draft.meetupLatitude != null && draft.meetupLongitude != null
+                    ? { latitude: draft.meetupLatitude, longitude: draft.meetupLongitude }
+                    : null
+                }
+                campus={campusPoint}
+                boundaryM={boundaryM}
+                allowClear
+                hint="Tap the map or drag the pin to show buyers where you prefer to meet on campus."
+                onChange={(pt) =>
+                  set({
+                    meetupLatitude: pt?.latitude ?? null,
+                    meetupLongitude: pt?.longitude ?? null,
+                  })
+                }
+              />
+            </View>
+          ) : null}
+        </View>
+      </CollapsibleSection>
       <Text variant="caption" color="textMuted">
         Listings are checked automatically before they go live (text and photos). Nothing illegal
         may be sold, promoted, advertised or traded here: drugs, weapons, alcohol, fake IDs, stolen

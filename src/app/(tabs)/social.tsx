@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
@@ -25,8 +25,22 @@ const TITLES: Record<Section, string> = {
  * Finder. Nothing is built around following. All three follow the app's light/dark setting.
  */
 export default function SocialScreen() {
-  const [section, setSection] = useState<Section>('feed');
-  return <SocialBody section={section} onSection={setSection} />;
+  const params = useLocalSearchParams<{ section?: string }>();
+  const [override, setOverride] = useState<{ param?: string; section: Section } | null>(null);
+  const paramSection: Section | null =
+    params.section === 'feed' ||
+    params.section === 'next_door' ||
+    params.section === 'friend_finder'
+      ? params.section
+      : null;
+  const section: Section =
+    override && override.param === params.section ? override.section : (paramSection ?? 'feed');
+  return (
+    <SocialBody
+      section={section}
+      onSection={(next) => setOverride({ param: params.section, section: next })}
+    />
+  );
 }
 
 function HeaderIcon({
@@ -163,23 +177,34 @@ function SocialBody({ section, onSection }: { section: Section; onSection: (s: S
           message="Once your university account is verified, you’ll see campus posts here."
         />
       ) : active === 'feed' ? (
-        <View style={{ gap: spacing.md }}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}>
-            <View style={chipRow}>
-              {FEED_SCOPES.map((s) => (
-                <Chip
-                  key={s.value}
-                  role="radio"
-                  label={s.label}
-                  selected={scope === s.value}
-                  onPress={() => setScope(s.value)}
-                />
-              ))}
-            </View>
-          </ScrollView>
-          {canPost ? (
-            <Button label="New post" variant="outline" onPress={() => router.push('/posts/new')} />
-          ) : null}
+        <View style={{ gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ flex: 1, flexGrow: 1 }}
+            >
+              <View style={chipRow}>
+                {FEED_SCOPES.map((s) => (
+                  <Chip
+                    key={s.value}
+                    role="radio"
+                    label={s.label}
+                    selected={scope === s.value}
+                    onPress={() => setScope(s.value)}
+                  />
+                ))}
+              </View>
+            </ScrollView>
+            {canPost ? (
+              <Button
+                label="New post"
+                size="md"
+                fullWidth={false}
+                onPress={() => router.push('/posts/new')}
+              />
+            ) : null}
+          </View>
           <FeedList
             scope={scope}
             viewer={viewer}

@@ -7,7 +7,7 @@ import { DateTimeField } from '@/components/date-time-field';
 import { TagPicker } from '@/components/tag-picker';
 import { Toggle } from '@/components/toggle';
 import { EventImage } from '@/components/event-image';
-import { Button, Input, Notice, Text } from '@/components/ui';
+import { Button, CollapsibleSection, Input, Notice, Text } from '@/components/ui';
 import {
   EVENT_CATEGORIES,
   EVENT_LIMITS,
@@ -112,6 +112,18 @@ export function EventForm({
   const hasImage = Boolean(imageUri) || (Boolean(existing?.image_path) && !removeImage);
   const startDefault = values.startsAt ?? nextHour();
   const hasErrors = Object.keys(errors).length > 0;
+  const hasAdvancedDefaults = Boolean(
+    initial.locationAddress.trim() ||
+    initial.locationLatitude != null ||
+    initial.locationLongitude != null ||
+    initial.tags.length > 0 ||
+    initial.capacity.trim() ||
+    initial.registrationRequired ||
+    initial.shareWithOtherCampuses ||
+    initial.alumniEvent ||
+    initial.reunionYear.trim() ||
+    initial.ticketUrl.trim(),
+  );
 
   return (
     <View style={{ gap: spacing.lg }}>
@@ -189,14 +201,6 @@ export function EventForm({
         ) : null}
       </View>
 
-      <TagPicker
-        interests={interests}
-        selected={values.tags}
-        max={EVENT_LIMITS.tagsMax}
-        category={values.category}
-        onToggle={toggleTag}
-      />
-
       <DateTimeField
         label="Starts"
         value={values.startsAt}
@@ -233,112 +237,129 @@ export function EventForm({
         maxLength={EVENT_LIMITS.locationMax}
         error={errors.locationName}
       />
-      <Input
-        label="Address"
-        value={values.locationAddress}
-        onChangeText={(t) => set('locationAddress', t)}
-        maxLength={EVENT_LIMITS.addressMax}
-        error={errors.locationAddress}
-        hint="Street address, used for directions in Maps and shown on the event page."
-      />
-      <View style={{ gap: spacing.xs }}>
-        <Text variant="label">Pin on map (optional)</Text>
-        <LocationPinPicker
-          testID="event-form-pin-picker"
-          value={
-            values.locationLatitude != null && values.locationLongitude != null
-              ? { latitude: values.locationLatitude, longitude: values.locationLongitude }
-              : null
-          }
-          campus={campusPoint}
-          allowClear
-          hint="Tap the map or drag the pin so attendees see the exact spot on the event page."
-          onChange={(pt) => {
-            setValues((v) => ({
-              ...v,
-              locationLatitude: pt?.latitude ?? null,
-              locationLongitude: pt?.longitude ?? null,
-            }));
-          }}
+      <CollapsibleSection
+        testID="event-form-advanced-options"
+        title="Advanced options"
+        subtitle="Address, map pin, tags, capacity, tickets & sharing"
+        defaultExpanded={hasAdvancedDefaults}
+        forceExpanded={Boolean(
+          errors.locationAddress || errors.capacity || errors.reunionYear || errors.ticketUrl,
+        )}
+      >
+        <Input
+          label="Address"
+          value={values.locationAddress}
+          onChangeText={(t) => set('locationAddress', t)}
+          maxLength={EVENT_LIMITS.addressMax}
+          error={errors.locationAddress}
+          hint="Street address, used for directions in Maps and shown on the event page."
         />
-      </View>
-      <Input
-        label="Capacity (optional)"
-        value={values.capacity}
-        onChangeText={(t) => set('capacity', t.replace(/[^0-9]/g, ''))}
-        keyboardType="number-pad"
-        placeholder="No limit"
-        error={errors.capacity}
-      />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <View style={{ flex: 1, gap: spacing.xxs }}>
-          <Text variant="bodyStrong">Require registration</Text>
-          <Text variant="caption" color="textMuted">
-            Members tap Register instead of I’m Going. Both count toward capacity.
-          </Text>
+        <View style={{ gap: spacing.xs }}>
+          <Text variant="label">Pin on map (optional)</Text>
+          <LocationPinPicker
+            testID="event-form-pin-picker"
+            value={
+              values.locationLatitude != null && values.locationLongitude != null
+                ? { latitude: values.locationLatitude, longitude: values.locationLongitude }
+                : null
+            }
+            campus={campusPoint}
+            allowClear
+            hint="Tap the map or drag the pin so attendees see the exact spot on the event page."
+            onChange={(pt) => {
+              setValues((v) => ({
+                ...v,
+                locationLatitude: pt?.latitude ?? null,
+                locationLongitude: pt?.longitude ?? null,
+              }));
+            }}
+          />
         </View>
-        <Toggle
-          label="Require registration"
-          value={values.registrationRequired}
-          onValueChange={(v) => set('registrationRequired', v)}
+        <TagPicker
+          interests={interests}
+          selected={values.tags}
+          max={EVENT_LIMITS.tagsMax}
+          category={values.category}
+          onToggle={toggleTag}
         />
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <View style={{ flex: 1, gap: spacing.xxs }}>
-          <Text variant="bodyStrong">Share with other campuses</Text>
-          <Text variant="caption" color="textMuted">
-            Shows this event in Next Door at other universities on Get Active. People there can see
-            and like it, and filter by distance; RSVPs stay with your school.
-          </Text>
-        </View>
-        <Toggle
-          label="Share with other campuses"
-          value={values.shareWithOtherCampuses}
-          onValueChange={(v) => set('shareWithOtherCampuses', v)}
+        <Input
+          label="Capacity (optional)"
+          value={values.capacity}
+          onChangeText={(t) => set('capacity', t.replace(/[^0-9]/g, ''))}
+          keyboardType="number-pad"
+          placeholder="No limit"
+          error={errors.capacity}
         />
-      </View>
-      {hostKind === 'university' ? (
-        <>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-            <View style={{ flex: 1, gap: spacing.xxs }}>
-              <Text variant="bodyStrong">Alumni event</Text>
-              <Text variant="caption" color="textMuted">
-                Homecoming, a reunion or an alumni panel. It’s listed in the Alumni hub for alumni
-                of your school, and everyone at your school can still see it.
-              </Text>
-            </View>
-            <Toggle
-              label="Alumni event"
-              value={values.alumniEvent}
-              onValueChange={(v) => set('alumniEvent', v)}
-            />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <View style={{ flex: 1, gap: spacing.xxs }}>
+            <Text variant="bodyStrong">Require registration</Text>
+            <Text variant="caption" color="textMuted">
+              Members tap Register instead of I’m Going. Both count toward capacity.
+            </Text>
           </View>
-          {values.alumniEvent ? (
-            <Input
-              label="Reunion class year (optional)"
-              value={values.reunionYear}
-              onChangeText={(t) => set('reunionYear', t.replace(/[^0-9]/g, ''))}
-              placeholder="e.g. 2015"
-              keyboardType="number-pad"
-              maxLength={4}
-              error={errors.reunionYear}
-              hint="Alumni from that class see it marked as their reunion."
-            />
-          ) : null}
-        </>
-      ) : null}
-      <Input
-        label="Ticket link (optional)"
-        value={values.ticketUrl}
-        onChangeText={(t) => set('ticketUrl', t)}
-        placeholder="https://"
-        keyboardType="url"
-        autoCapitalize="none"
-        autoCorrect={false}
-        maxLength={EVENT_LIMITS.ticketUrlMax}
-        error={errors.ticketUrl}
-        hint="Selling tickets on Posh, Eventbrite or another site? Paste the link. Get Active doesn’t handle payments."
-      />
+          <Toggle
+            label="Require registration"
+            value={values.registrationRequired}
+            onValueChange={(v) => set('registrationRequired', v)}
+          />
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <View style={{ flex: 1, gap: spacing.xxs }}>
+            <Text variant="bodyStrong">Share with other campuses</Text>
+            <Text variant="caption" color="textMuted">
+              Shows this event in Next Door at other universities on Get Active. People there can
+              see and like it, and filter by distance; RSVPs stay with your school.
+            </Text>
+          </View>
+          <Toggle
+            label="Share with other campuses"
+            value={values.shareWithOtherCampuses}
+            onValueChange={(v) => set('shareWithOtherCampuses', v)}
+          />
+        </View>
+        {hostKind === 'university' ? (
+          <>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+              <View style={{ flex: 1, gap: spacing.xxs }}>
+                <Text variant="bodyStrong">Alumni event</Text>
+                <Text variant="caption" color="textMuted">
+                  Homecoming, a reunion or an alumni panel. It’s listed in the Alumni hub for alumni
+                  of your school, and everyone at your school can still see it.
+                </Text>
+              </View>
+              <Toggle
+                label="Alumni event"
+                value={values.alumniEvent}
+                onValueChange={(v) => set('alumniEvent', v)}
+              />
+            </View>
+            {values.alumniEvent ? (
+              <Input
+                label="Reunion class year (optional)"
+                value={values.reunionYear}
+                onChangeText={(t) => set('reunionYear', t.replace(/[^0-9]/g, ''))}
+                placeholder="e.g. 2015"
+                keyboardType="number-pad"
+                maxLength={4}
+                error={errors.reunionYear}
+                hint="Alumni from that class see it marked as their reunion."
+              />
+            ) : null}
+          </>
+        ) : null}
+        <Input
+          label="Ticket link (optional)"
+          value={values.ticketUrl}
+          onChangeText={(t) => set('ticketUrl', t)}
+          placeholder="https://"
+          keyboardType="url"
+          autoCapitalize="none"
+          autoCorrect={false}
+          maxLength={EVENT_LIMITS.ticketUrlMax}
+          error={errors.ticketUrl}
+          hint="Selling tickets on Posh, Eventbrite or another site? Paste the link. Get Active doesn’t handle payments."
+        />
+      </CollapsibleSection>
 
       <Notice message={audienceText(hostKind)} />
       {status === 'published' ? (

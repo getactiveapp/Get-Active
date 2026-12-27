@@ -44,7 +44,12 @@ export function Button({
       border: colors.border,
     },
     ghost: { bg: 'transparent', pressed: colors.surfaceAlt, fg: colors.primary },
-    danger: { bg: colors.danger, pressed: colors.primaryPressed, fg: colors.onDanger },
+    danger: {
+      bg: 'transparent',
+      pressed: colors.brandSoft,
+      fg: colors.danger,
+      border: colors.danger,
+    },
   };
   const c = palette[variant];
 
