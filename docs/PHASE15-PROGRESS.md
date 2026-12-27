@@ -320,3 +320,17 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
 - Applied to PROD (`lqtbkuqvoiiljmnoixei`) via Supabase MCP; migration history table not edited.
 - Verified `events.location_latitude`, `events.location_longitude`, `yard_listings.meetup_place`, `yard_listings.meetup_latitude`, `yard_listings.meetup_longitude`, all 3 coordinate/length constraints, `public.yard_listing()`, and `public.yard_browse()` live on PROD.
 - Draft PR #22 (`feat/native-maps-integration` stacked on `feat/friend-finder-cycling-and-connections`) remains unmerged; `main` untouched.
+
+## iOS TestFlight Build 8: Hick's Law UX polish (approved by Jalen, t222u, Dec 26, 2026, 10:12 PM MST)
+
+- Source: `feat/hicks-law-ux-polish` at `53945d7` (draft PR #23, stacked on `feat/native-maps-integration`).
+- EAS iOS build, profile `production` (same as Build 7): `49efa3dd-56c2-4904-81a4-70bfe748a2e5`, FINISHED.
+  https://expo.dev/accounts/getactiveapp/projects/get-active/builds/49efa3dd-56c2-4904-81a4-70bfe748a2e5
+- EAS submission: `5a48ab77-91f5-4c8b-885f-0c3047e3024b` (uploaded to App Store Connect).
+- App Store Connect build: `2062f05f-3e6a-4543-ace0-c9ef45c2f3b9`, version 1.0.0, build number 8, processingState VALID.
+  Export compliance: usesNonExemptEncryption = false (same as Build 7).
+- TestFlight: internal group "Team (Expo)" includes Build 8 automatically (internalBuildState IN_BETA_TESTING).
+  Added to external group "Founders" (Isabella Wynter, Ray Robinson III). "What to Test" (en-US) set.
+  Submitted to TestFlight Beta App Review: betaReviewState APPROVED, externalBuildState IN_BETA_TESTING.
+- TestFlight only. Not submitted for App Store review. No database/Supabase changes.
+- Draft PR #23 remains unmerged; `main` untouched.
