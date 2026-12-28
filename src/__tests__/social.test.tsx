@@ -390,7 +390,7 @@ describe('Social (Phase 7)', () => {
     await renderRouter(routes, { initialUrl: '/social' });
     await fireEvent.press(await screen.findByText('Friend Finder'));
     expect(await screen.findByText('Bea Student')).toBeTruthy();
-    expect(screen.getByText('Discover')).toBeTruthy();
+    expect(screen.getAllByText('Friend Finder').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('1 new')).toBeTruthy();
     expect(screen.getByText('Music Production · Class of 2028')).toBeTruthy();
     expect(screen.getByText('Central State University')).toBeTruthy();

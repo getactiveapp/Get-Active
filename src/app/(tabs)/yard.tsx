@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
-import { IconButton } from '@/components/icon-button';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import type { ComponentProps } from 'react';
 import { Button, EmptyState, Input, LoadingState, Notice, Screen, Text } from '@/components/ui';
 import { YardListingCard } from '@/components/yard/listing-card';
 import { usePermissions } from '@/features/rbac';
@@ -23,6 +24,45 @@ import { useNow } from '@/lib/use-now';
 import { useQuery } from '@/lib/use-query';
 import { useTheme } from '@/theme';
 import type { YardBrowseRow, YardExchangeType, YardListingKind } from '@/types/database';
+
+/** Labeled shortcut to a Yard page, so first-time users can read where each one goes. */
+function YardShortcut({
+  icon,
+  label,
+  accessibilityLabel,
+  hint,
+  onPress,
+}: {
+  icon: ComponentProps<typeof Ionicons>['name'];
+  label: string;
+  accessibilityLabel?: string;
+  hint?: string;
+  onPress: () => void;
+}) {
+  const { colors, radius, spacing, minTouchTarget } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityHint={hint}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: minTouchTarget,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.xs,
+        paddingHorizontal: spacing.md,
+        borderRadius: radius.pill,
+        borderWidth: 1.5,
+        borderColor: colors.border,
+        backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
+      })}
+    >
+      <Ionicons name={icon} size={18} color={colors.brand} />
+      <Text variant="bodyStrong">{label}</Text>
+    </Pressable>
+  );
+}
 
 function useDebounced(value: string, ms: number): string {
   const [debounced, setDebounced] = useState(value);
@@ -121,30 +161,35 @@ export default function YardScreen() {
       refreshing={false}
       onRefresh={first.reload}
       header={
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-          <Text variant="title" style={{ flex: 1 }}>
-            The Yard
-          </Text>
-          {canModerate ? (
-            <IconButton
-              icon="shield-checkmark-outline"
-              label="Yard review queue"
-              onPress={() => router.push('/yard/review')}
-            />
-          ) : null}
+        <View style={{ gap: spacing.sm }}>
+          <Text variant="title">The Yard</Text>
           {canView ? (
-            <IconButton
-              icon="location-outline"
-              label="Campus meetup spots"
-              onPress={() => router.push('/yard/spots')}
-            />
-          ) : null}
-          {canList ? (
-            <IconButton
-              icon="person-outline"
-              label="My Yard"
-              onPress={() => router.push('/yard/mine')}
-            />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+              {canList ? (
+                <YardShortcut
+                  icon="pricetags-outline"
+                  label="My Yard"
+                  hint="Your listings, offers and bids"
+                  onPress={() => router.push('/yard/mine')}
+                />
+              ) : null}
+              <YardShortcut
+                icon="location-outline"
+                label="Meetup spots"
+                accessibilityLabel="Campus meetup spots"
+                hint="See the on-campus places where meetups happen"
+                onPress={() => router.push('/yard/spots')}
+              />
+              {canModerate ? (
+                <YardShortcut
+                  icon="shield-checkmark-outline"
+                  label="Review queue"
+                  accessibilityLabel="Yard review queue"
+                  hint="Review reported listings"
+                  onPress={() => router.push('/yard/review')}
+                />
+              ) : null}
+            </View>
           ) : null}
         </View>
       }

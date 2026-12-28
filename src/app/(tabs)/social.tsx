@@ -17,7 +17,7 @@ type Section = 'feed' | 'next_door' | 'friend_finder';
 const TITLES: Record<Section, string> = {
   feed: 'Social',
   next_door: 'Next Door',
-  friend_finder: 'Discover',
+  friend_finder: 'Friend Finder',
 };
 
 /**
@@ -67,6 +67,43 @@ function HeaderIcon({
       }}
     >
       <Ionicons name={icon} size={24} color={colors.text} />
+    </Pressable>
+  );
+}
+
+/** Labeled header shortcut (icon + word) so the destination is readable at a glance. */
+function HeaderLink({
+  icon,
+  label,
+  accessibilityLabel,
+  onPress,
+}: {
+  icon: 'people-outline' | 'options-outline';
+  label: string;
+  accessibilityLabel: string;
+  onPress: () => void;
+}) {
+  const { colors, minTouchTarget, radius, spacing } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      hitSlop={6}
+      style={({ pressed }) => ({
+        minHeight: minTouchTarget,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.xs,
+        paddingHorizontal: spacing.sm + 2,
+        borderRadius: radius.pill,
+        borderWidth: 1.5,
+        borderColor: colors.border,
+        backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
+      })}
+    >
+      <Ionicons name={icon} size={18} color={colors.brand} />
+      <Text variant="label">{label}</Text>
     </Pressable>
   );
 }
@@ -134,14 +171,16 @@ function SocialBody({ section, onSection }: { section: Section; onSection: (s: S
             ) : null}
             {active === 'friend_finder' ? (
               <>
-                <HeaderIcon
+                <HeaderLink
                   icon="people-outline"
-                  label="Your matches"
+                  label="Matches"
+                  accessibilityLabel="Your matches"
                   onPress={() => router.push('/friend-finder')}
                 />
-                <HeaderIcon
+                <HeaderLink
                   icon="options-outline"
-                  label="Friend Finder settings"
+                  label="Settings"
+                  accessibilityLabel="Friend Finder settings"
                   onPress={() => router.push('/friend-finder/settings')}
                 />
               </>
