@@ -320,12 +320,17 @@ export default function HomeScreen() {
       <CampusSearchBar />
 
       {upcomingEvents.length === 0 && carousel.events.length === 0 ? (
-        <EmptyState
-          icon="calendar-outline"
-          iconColor={colors.accent.blue}
-          title="No upcoming events"
-          message="Nothing is scheduled at your university yet. New events show up here."
-        />
+        // Keep the "All events" link visible when nothing is scheduled, so the full
+        // events list stays reachable now that Events is no longer a bottom tab.
+        <View style={{ gap: spacing.sm }}>
+          <SectionHeader title="Upcoming events" />
+          <EmptyState
+            icon="calendar-outline"
+            iconColor={colors.accent.blue}
+            title="No upcoming events"
+            message="Nothing is scheduled at your university yet. New events show up here."
+          />
+        </View>
       ) : (
         <>
           {carousel.events.length ? (
