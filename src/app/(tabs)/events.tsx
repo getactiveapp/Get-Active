@@ -35,6 +35,33 @@ function useDebounced(value: string, ms: number): string {
   return debounced;
 }
 
+/**
+ * Events is no longer a visible bottom tab (it opens from Home's "All events" link), so the
+ * screen carries its own Back button. Falls back to Home when there is no history, e.g. a
+ * notification or deep link that opened /events directly.
+ */
+function BackToHomeButton() {
+  const { colors, minTouchTarget } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Back"
+      accessibilityHint="Go back to Home"
+      hitSlop={8}
+      onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+      style={{
+        width: minTouchTarget,
+        height: minTouchTarget,
+        marginLeft: -12,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Ionicons name="chevron-back" size={26} color={colors.text} />
+    </Pressable>
+  );
+}
+
 function FilterButton({ count, onPress }: { count: number; onPress: () => void }) {
   const { colors, radius, spacing, minTouchTarget } = useTheme();
   const active = count > 0;
@@ -119,7 +146,10 @@ export default function EventsScreen() {
   if (devPreview && status !== 'signed_in') {
     return (
       <Screen inTabBar>
-        <Text variant="title">Events</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <BackToHomeButton />
+          <Text variant="title">Events</Text>
+        </View>
         <EmptyState
           icon="calendar-outline"
           title="Sign in to see events"
@@ -165,6 +195,7 @@ export default function EventsScreen() {
   const header = (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+        <BackToHomeButton />
         <Text variant="title" style={{ flex: 1 }}>
           Events
         </Text>

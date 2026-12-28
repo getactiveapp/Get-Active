@@ -56,7 +56,15 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="events"
-        options={{ title: 'Events', tabBarIcon: tabIcon('calendar', 'calendar-outline') }}
+        options={{
+          title: 'Events',
+          // The Home + button replaced the Events tab, so hide the button only. The route stays
+          // registered (not `href: null`) so Home's "All events" link, notifications and
+          // "Browse events" buttons can still open /events. `display: 'none'` takes the item
+          // out of the row, so the remaining tabs space out evenly.
+          tabBarItemStyle: { display: 'none' },
+          tabBarIcon: tabIcon('calendar', 'calendar-outline'),
+        }}
       />
       <Tabs.Screen
         name="social"
