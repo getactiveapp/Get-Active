@@ -427,6 +427,15 @@ describe('HYPE MAN', () => {
     ).toBeTruthy();
   });
 
+  it('pre-fills the question box with a question carried over from Search, without sending it', async () => {
+    const calls = setup({ invoke: configured(() => null) });
+    await renderRouter(routes, {
+      initialUrl: '/hype-man?initialPrompt=late%20night%20food',
+    });
+    const box = await screen.findByLabelText('Ask HYPE MAN');
+    expect(box.props.value).toBe('late night food');
+    expect(calls.map((c) => c.body.action)).toEqual(['status']);
+  });
   it('renders the not-set-up state in light and dark themes', async () => {
     setup({ invoke: () => ({ status: 200, body: { status: 'ok', configured: false } }) });
     for (const scheme of ['light', 'dark'] as const) {

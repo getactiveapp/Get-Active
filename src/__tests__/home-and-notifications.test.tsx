@@ -103,12 +103,14 @@ beforeEach(() => {
 });
 
 describe('Home (Phase 3)', () => {
-  it('greets a verified member with campus info, the notifications bell and the HYPE MAN bubble', async () => {
+  it('greets a verified member with campus info, the notifications bell and the unified Search + HYPE MAN bar', async () => {
     await renderRouter(routes, { initialUrl: '/' });
     expect(await screen.findByText(/, Jo$/)).toBeTruthy();
     expect(screen.getByText('Central State University · Wilberforce, OH')).toBeTruthy();
     expect(screen.getByLabelText('Notifications, 1 unread')).toBeTruthy();
+    expect(screen.getByLabelText('Search campus or ask HYPE MAN')).toBeTruthy();
     expect(screen.getByLabelText('Open HYPE MAN, your campus assistant')).toBeTruthy();
+    expect(screen.queryByLabelText('Search')).toBeNull();
     // Interests, Active Member and the notification list moved off Home.
     expect(screen.queryByText('Your interests')).toBeNull();
     expect(screen.queryByText('Become an Active Member')).toBeNull();
@@ -143,8 +145,23 @@ describe('Home (Phase 3)', () => {
   it('hides the + Host an event shortcut on Home for students who cannot create events', async () => {
     await renderRouter(routes, { initialUrl: '/' });
     expect(await screen.findByText(/, Jo$/)).toBeTruthy();
-    expect(screen.getByLabelText('Search')).toBeTruthy();
+    expect(screen.getByLabelText('Search campus or ask HYPE MAN')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Host an event' })).toBeNull();
+  });
+
+  it('opens Search from the unified bar and HYPE MAN from its logo button, with no floating bubble', async () => {
+    const r = await renderRouter(routes, { initialUrl: '/' });
+    await fireEvent.press(await screen.findByLabelText('Search campus or ask HYPE MAN'));
+    expect(await screen.findByPlaceholderText('Search campus or ask HYPE MAN...')).toBeTruthy();
+    expect(r.getPathname()).toBe('/search');
+
+    await renderRouter(routes, { initialUrl: '/' });
+    const logo = await screen.findByRole('button', {
+      name: 'Open HYPE MAN, your campus assistant',
+    });
+    expect(screen.getAllByLabelText('Open HYPE MAN, your campus assistant')).toHaveLength(1);
+    await fireEvent.press(logo);
+    expect(await screen.findByText(/HYPE MAN/)).toBeTruthy();
   });
 
   it('asks the backend for permissions once when several parts of the app need them (Phase 14)', async () => {
@@ -236,5 +253,63 @@ describe('Home (Phase 3)', () => {
     expect(rpc).toHaveBeenCalledWith('search_campus', { p_query: 'an', p_limit: 20, p_offset: 0 });
     expect(await screen.findByText('Spoken word every Thursday.')).toBeTruthy();
     expect(screen.getByText('Football')).toBeTruthy();
+  });
+
+  it('shows a one-tap Ask HYPE MAN shortcut on Search before anything is typed', async () => {
+    const r = await renderRouter(routes, { initialUrl: '/search' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ask HYPE MAN' }));
+    expect(r.getPathname()).toBe('/hype-man');
+    expect(r.getSearchParams().initialPrompt).toBeUndefined();
+  });
+
+  it('offers Ask HYPE MAN for a typed query that has results and passes the query through', async () => {
+    rpc.mockImplementation((name) =>
+      Promise.resolve({
+        data:
+          name === 'my_permissions'
+            ? [{ permission: 'posts.view' }]
+            : name === 'search_campus'
+              ? [
+                  {
+                    kind: 'active_member',
+                    id: 'u2',
+                    title: 'Ana Lee',
+                    subtitle: 'Poetry Club',
+                    avatar_path: null,
+                  },
+                ]
+              : null,
+        error: null,
+      }),
+    );
+    const r = await renderRouter(routes, { initialUrl: '/search' });
+    await fireEvent.changeText(await screen.findByLabelText('Search your campus'), 'Ana Lee');
+    expect(await screen.findByLabelText('Ana Lee, Poetry Club')).toBeTruthy();
+    const ask = screen.getByRole('button', { name: 'Ask HYPE MAN about “Ana Lee”' });
+    expect(screen.getByText('Ask HYPE MAN')).toBeTruthy();
+    expect(screen.getByLabelText('HYPE MAN logo')).toBeTruthy();
+    await fireEvent.press(ask);
+    expect(r.getPathname()).toBe('/hype-man');
+    expect(r.getSearchParams().initialPrompt).toBe('Ana Lee');
+  });
+
+  it('offers Ask HYPE MAN when a typed query has no matches', async () => {
+    rpc.mockImplementation((name) =>
+      Promise.resolve({
+        data: name === 'search_campus' ? [] : name === 'my_permissions' ? [] : null,
+        error: null,
+      }),
+    );
+    const r = await renderRouter(routes, { initialUrl: '/search' });
+    await fireEvent.changeText(
+      await screen.findByLabelText('Search your campus'),
+      'late night food',
+    );
+    expect(await screen.findByText('No matches')).toBeTruthy();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Ask HYPE MAN about “late night food”' }),
+    );
+    expect(r.getPathname()).toBe('/hype-man');
+    expect(r.getSearchParams().initialPrompt).toBe('late night food');
   });
 });

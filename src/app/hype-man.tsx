@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, Stack } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -152,17 +152,20 @@ function Chat({
   userId,
   starters,
   initial,
+  initialPrompt = '',
 }: {
   userId: string;
   starters: Starter[];
   initial: { id: string; messages: HypeManMessage[] } | null;
+  /** Question carried over from Search; pre-fills the box so the person can review and send. */
+  initialPrompt?: string;
 }) {
   const { colors, radius, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const scroll = useRef<ScrollViewInstance>(null);
   const [conversationId, setConversationId] = useState<string | null>(initial?.id ?? null);
   const [messages, setMessages] = useState<HypeManMessage[]>(initial?.messages ?? []);
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState(initialPrompt);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<Problem>(null);
   const [remaining, setRemaining] = useState<number | null>(null);
@@ -400,6 +403,11 @@ export default function HypeManScreen() {
     'Couldn’t reach HYPE MAN.',
   );
   const starters = startersFor(permissions.has('community.next_door'));
+  const params = useLocalSearchParams<{ initialPrompt?: string | string[] }>();
+  const rawPrompt = Array.isArray(params.initialPrompt)
+    ? params.initialPrompt[0]
+    : params.initialPrompt;
+  const initialPrompt = typeof rawPrompt === 'string' ? rawPrompt.trim() : '';
 
   if (!userId) {
     return (
@@ -442,5 +450,7 @@ export default function HypeManScreen() {
     );
   }
   if (!s.configured) return <NotSetUp starters={starters} />;
-  return <Chat userId={userId} starters={starters} initial={latest} />;
+  return (
+    <Chat userId={userId} starters={starters} initial={latest} initialPrompt={initialPrompt} />
+  );
 }

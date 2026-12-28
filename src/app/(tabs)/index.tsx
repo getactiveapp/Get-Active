@@ -6,7 +6,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { EventCard } from '@/components/event-card';
 import { EventImage } from '@/components/event-image';
 import { FeaturedCarousel } from '@/components/featured-carousel';
-import { HypeManBubble } from '@/components/hype-man-bubble';
+import { HypeManLogo } from '@/components/hype-man-logo';
 import { IconButton } from '@/components/icon-button';
 import { PostCard } from '@/components/post-card';
 import {
@@ -57,6 +57,66 @@ function HostEventButton() {
     >
       <Ionicons name="add" size={26} color={palette.neutral[0]} />
     </Pressable>
+  );
+}
+
+/**
+ * Unified Search + HYPE MAN bar on Home. Tapping the bar opens Search; the round HYPE MAN logo
+ * button on the right opens HYPE MAN directly. Replaces the old header search icon and the
+ * floating HYPE MAN bubble.
+ */
+function CampusSearchBar() {
+  const { colors, radius, spacing, minTouchTarget } = useTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        minHeight: minTouchTarget + 8,
+        paddingLeft: spacing.md,
+        paddingRight: spacing.xs,
+        paddingVertical: spacing.xs,
+        gap: spacing.sm,
+        borderRadius: radius.pill,
+        borderWidth: 1.5,
+        borderColor: colors.border,
+        backgroundColor: colors.surface,
+      }}
+    >
+      <Pressable
+        accessibilityRole="search"
+        accessibilityLabel="Search campus or ask HYPE MAN"
+        onPress={() => router.push('/search')}
+        style={({ pressed }) => ({
+          flex: 1,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: spacing.sm,
+          minHeight: minTouchTarget,
+          opacity: pressed ? 0.7 : 1,
+        })}
+      >
+        <Ionicons name="search" size={20} color={colors.textMuted} />
+        <Text color="textMuted" numberOfLines={1} style={{ flex: 1 }}>
+          Search campus or ask HYPE MAN...
+        </Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Open HYPE MAN, your campus assistant"
+        onPress={() => router.push('/hype-man')}
+        hitSlop={4}
+        style={({ pressed }) => ({
+          width: minTouchTarget,
+          height: minTouchTarget,
+          alignItems: 'center',
+          justifyContent: 'center',
+          opacity: pressed ? 0.8 : 1,
+        })}
+      >
+        <HypeManLogo size={36} />
+      </Pressable>
+    </View>
   );
 }
 
@@ -192,7 +252,6 @@ export default function HomeScreen() {
           {permissions.status === 'ready' && permissions.permissions.has('events.create') ? (
             <HostEventButton />
           ) : null}
-          <IconButton icon="search" label="Search" onPress={() => router.push('/search')} />
           <IconButton
             icon="notifications-outline"
             label="Notifications"
@@ -207,8 +266,9 @@ export default function HomeScreen() {
   // Development preview without an account: no personal data exists.
   if (devPreview && status !== 'signed_in') {
     return (
-      <Screen inTabBar overlay={<HypeManBubble />}>
+      <Screen inTabBar>
         {header}
+        <CampusSearchBar />
         <EmptyState
           icon="calendar-outline"
           title="Sign in to see events"
@@ -245,9 +305,6 @@ export default function HomeScreen() {
         refreshUnread();
         permissions.reload();
       }}
-      // Room for the floating HYPE MAN bubble below the last card.
-      contentStyle={{ paddingBottom: spacing.lg + 72 }}
-      overlay={<HypeManBubble />}
     >
       {header}
       <View style={{ gap: spacing.xs }}>
@@ -260,6 +317,7 @@ export default function HomeScreen() {
           </Text>
         ) : null}
       </View>
+      <CampusSearchBar />
 
       {upcomingEvents.length === 0 && carousel.events.length === 0 ? (
         <EmptyState
