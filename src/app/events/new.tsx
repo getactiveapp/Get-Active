@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
@@ -18,7 +19,7 @@ import { useTheme } from '@/theme';
 export default function NewEventScreen() {
   const campus = useCampus();
   const permissions = usePermissions();
-  const { spacing } = useTheme();
+  const { spacing, colors, radius } = useTheme();
   const params = useLocalSearchParams<{ organizationId?: string }>();
   const interests = useQuery('interest-catalog', loadInterestCatalog, 'We couldn’t load tags.');
   const orgs = useQuery(
@@ -104,6 +105,22 @@ export default function NewEventScreen() {
 
   return (
     <Screen edges={['left', 'right']} keyboardAware>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'flex-start',
+          gap: spacing.sm,
+          padding: spacing.sm + 2,
+          borderRadius: radius.md,
+          backgroundColor: colors.surfaceAlt,
+        }}
+      >
+        <Ionicons name="calendar-outline" size={18} color={colors.brand} style={{ marginTop: 1 }} />
+        <Text variant="caption" color="textSecondary" style={{ flex: 1 }}>
+          Schedule a campus event with a date, time and location. It shows on Events and the map,
+          and students can RSVP.
+        </Text>
+      </View>
       {hostOrgs.length ? (
         <View style={{ gap: spacing.xs }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>

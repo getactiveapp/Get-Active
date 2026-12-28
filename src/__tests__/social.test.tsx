@@ -227,7 +227,7 @@ describe('Social (Phase 7)', () => {
     expect(screen.getByText('You’re going')).toBeTruthy();
     expect(screen.getByText('Next Door')).toBeTruthy();
     expect(screen.getByText('Friend Finder')).toBeTruthy();
-    expect(screen.queryByText('New post')).toBeNull();
+    expect(screen.queryByText('Post an update')).toBeNull();
     expect(screen.queryByText(/Follow/)).toBeNull();
     expect(rpc).toHaveBeenCalledWith('campus_feed', {
       p_scope: 'for_you',

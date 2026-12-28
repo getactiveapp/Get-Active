@@ -170,7 +170,7 @@ describe('Events (Phase 4)', () => {
     await renderRouter(routes, { initialUrl: '/events' });
     expect(await screen.findByText('Hoops Night')).toBeTruthy();
     expect(screen.getByText('12 going')).toBeTruthy();
-    expect(screen.queryByText('Create event')).toBeNull();
+    expect(screen.queryByText('Host an event')).toBeNull();
     await fireEvent.press(screen.getByLabelText('Sports & Fitness'));
     expect(rpc).toHaveBeenCalledWith(
       'search_events',

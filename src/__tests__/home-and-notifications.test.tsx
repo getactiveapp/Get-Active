@@ -118,6 +118,35 @@ describe('Home (Phase 3)', () => {
     expect(screen.getByText('Nothing posted yet')).toBeTruthy();
   });
 
+  it('shows a + Host an event shortcut on Home for people who can create events, and opens /events/new', async () => {
+    rpc.mockImplementation((name) =>
+      Promise.resolve({
+        data:
+          name === 'my_permissions'
+            ? [{ permission: 'events.view' }, { permission: 'events.create' }]
+            : name === 'search_events' ||
+                name === 'recommended_events' ||
+                name === 'my_organizations'
+              ? []
+              : null,
+        error: null,
+      }),
+    );
+    await renderRouter(routes, { initialUrl: '/' });
+    const plus = await screen.findByRole('button', { name: 'Host an event' });
+    await fireEvent.press(plus);
+    expect(
+      await screen.findByText(/Schedule a campus event with a date, time and location/),
+    ).toBeTruthy();
+  });
+
+  it('hides the + Host an event shortcut on Home for students who cannot create events', async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+    expect(await screen.findByText(/, Jo$/)).toBeTruthy();
+    expect(screen.getByLabelText('Search')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Host an event' })).toBeNull();
+  });
+
   it('asks the backend for permissions once when several parts of the app need them (Phase 14)', async () => {
     await renderRouter(routes, { initialUrl: '/' });
     expect(await screen.findByText(/, Jo$/)).toBeTruthy();

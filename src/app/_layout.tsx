@@ -138,7 +138,7 @@ function RootNavigator() {
             name="events/[id]/edit"
             options={{ headerShown: true, title: 'Edit event' }}
           />
-          <Stack.Screen name="events/new" options={{ headerShown: true, title: 'New event' }} />
+          <Stack.Screen name="events/new" options={{ headerShown: true, title: 'Host an event' }} />
           <Stack.Screen
             name="events/[id]/here"
             options={{ headerShown: true, title: 'I’m Here' }}
@@ -188,7 +188,7 @@ function RootNavigator() {
             name="organizations/[id]/analytics"
             options={{ headerShown: true, title: 'Organization analytics' }}
           />
-          <Stack.Screen name="posts/new" options={{ headerShown: true, title: 'New post' }} />
+          <Stack.Screen name="posts/new" options={{ headerShown: true, title: 'Post an update' }} />
           <Stack.Screen name="posts/[id]/index" options={{ headerShown: true, title: 'Post' }} />
           <Stack.Screen
             name="posts/[id]/share"

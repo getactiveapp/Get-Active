@@ -159,7 +159,7 @@ export default function DashboardScreen() {
           </StatGrid>
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
             <View style={{ flex: 1 }}>
-              <Button label="New event" onPress={() => router.push('/events/new')} />
+              <Button label="Host an event" onPress={() => router.push('/events/new')} />
             </View>
             <View style={{ flex: 1 }}>
               <Button

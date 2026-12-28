@@ -237,7 +237,7 @@ function SocialBody({ section, onSection }: { section: Section; onSection: (s: S
             </ScrollView>
             {canPost ? (
               <Button
-                label="New post"
+                label="Post an update"
                 size="md"
                 fullWidth={false}
                 onPress={() => router.push('/posts/new')}

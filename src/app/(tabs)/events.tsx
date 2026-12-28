@@ -242,7 +242,7 @@ export default function EventsScreen() {
       }
     >
       {permissions.has('events.create') ? (
-        <Button label="Create event" onPress={() => router.push('/events/new')} />
+        <Button label="Host an event" onPress={() => router.push('/events/new')} />
       ) : null}
       <ScrollView
         horizontal

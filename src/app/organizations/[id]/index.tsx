@@ -237,14 +237,14 @@ export default function OrganizationScreen() {
             <View style={{ flexDirection: 'row', gap: spacing.sm }}>
               <View style={{ flex: 1 }}>
                 <Button
-                  label="New post"
+                  label="Post an update"
                   size="md"
                   onPress={() => router.push(`/posts/new?organizationId=${org.id}`)}
                 />
               </View>
               <View style={{ flex: 1 }}>
                 <Button
-                  label="New event"
+                  label="Host an event"
                   size="md"
                   variant="outline"
                   onPress={() => router.push(`/events/new?organizationId=${org.id}`)}

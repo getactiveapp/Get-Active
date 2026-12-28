@@ -282,11 +282,15 @@ export default function ActiveAlumScreen() {
       {isActive ? (
         <>
           {perms.has('posts.create') ? (
-            <Button label="New post" variant="outline" onPress={() => router.push('/posts/new')} />
+            <Button
+              label="Post an update"
+              variant="outline"
+              onPress={() => router.push('/posts/new')}
+            />
           ) : null}
           {perms.has('events.create') ? (
             <Button
-              label="New event"
+              label="Host an event"
               variant="outline"
               onPress={() => router.push('/events/new')}
             />
