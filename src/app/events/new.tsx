@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 
@@ -106,23 +106,35 @@ export default function NewEventScreen() {
     <Screen edges={['left', 'right']} keyboardAware>
       {hostOrgs.length ? (
         <View style={{ gap: spacing.xs }}>
-          <Text variant="label">Hosted by</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-            <Chip
-              role="radio"
-              label={profile.display_name || 'Yourself'}
-              selected={selectedOrg === null}
-              onPress={() => setHostOrg(null)}
-            />
-            {hostOrgs.map((o) => (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <Text variant="label">Hosted by</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ flex: 1, marginRight: -spacing.lg }}
+              contentContainerStyle={{
+                flexDirection: 'row',
+                gap: spacing.sm,
+                paddingVertical: spacing.xs,
+                paddingRight: spacing.lg,
+              }}
+            >
               <Chip
-                key={o.id}
                 role="radio"
-                label={o.name}
-                selected={selectedOrg?.id === o.id}
-                onPress={() => setHostOrg(o.id)}
+                label={profile.display_name || 'Yourself'}
+                selected={selectedOrg === null}
+                onPress={() => setHostOrg(null)}
               />
-            ))}
+              {hostOrgs.map((o) => (
+                <Chip
+                  key={o.id}
+                  role="radio"
+                  label={o.name}
+                  selected={selectedOrg?.id === o.id}
+                  onPress={() => setHostOrg(o.id)}
+                />
+              ))}
+            </ScrollView>
           </View>
           <Text variant="caption" color="textMuted">
             {selectedOrg

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ComponentProps, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { LocationPinPicker } from '@/components/maps';
@@ -167,29 +167,33 @@ export function EventForm({
   );
 
   return (
-    <View style={{ gap: spacing.lg }}>
-      <View style={{ gap: spacing.sm }}>
+    <View style={{ gap: spacing.md }}>
+      <View>
         <EventImage
           path={removeImage ? null : (existing?.image_path ?? null)}
           localUri={imageUri}
           category={values.category ?? 'community'}
           title={values.title || 'New event'}
-          height={160}
+          height={124}
         />
-        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-          <Button
+        <View
+          style={{
+            position: 'absolute',
+            right: spacing.sm,
+            bottom: spacing.sm,
+            flexDirection: 'row',
+            gap: spacing.sm,
+          }}
+        >
+          <CoverAction
+            icon={hasImage ? 'image-outline' : 'camera-outline'}
             label={hasImage ? 'Change cover image' : 'Add cover image'}
-            variant="outline"
-            size="md"
-            fullWidth={false}
             onPress={() => void chooseImage()}
           />
           {hasImage ? (
-            <Button
+            <CoverAction
+              icon="trash-outline"
               label="Remove image"
-              variant="ghost"
-              size="md"
-              fullWidth={false}
               onPress={() => {
                 setImageUri(null);
                 setRemoveImage(Boolean(existing?.image_path));
@@ -214,7 +218,7 @@ export function EventForm({
         onChangeText={(t) => set('description', t)}
         multiline
         maxLength={EVENT_LIMITS.descriptionMax}
-        style={{ minHeight: 120, textAlignVertical: 'top', paddingTop: spacing.sm }}
+        style={{ minHeight: 92, textAlignVertical: 'top', paddingTop: spacing.sm }}
         error={errors.description}
       />
 
@@ -224,7 +228,17 @@ export function EventForm({
         accessibilityLabel="Category"
       >
         <Text variant="label">Category</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ marginHorizontal: -spacing.lg }}
+          contentContainerStyle={{
+            flexDirection: 'row',
+            gap: spacing.sm,
+            paddingHorizontal: spacing.lg,
+            paddingVertical: spacing.xxs,
+          }}
+        >
           {EVENT_CATEGORIES.map((c) => (
             <Chip
               key={c.value}
@@ -234,7 +248,7 @@ export function EventForm({
               onPress={() => set('category', c.value)}
             />
           ))}
-        </View>
+        </ScrollView>
         {errors.category ? (
           <Text variant="caption" color="danger">
             {errors.category}
@@ -270,22 +284,24 @@ export function EventForm({
         onChange={(d) => set('endsAt', d)}
       />
 
-      <Input
-        label="Location"
-        value={values.locationName}
-        onChangeText={(t) => set('locationName', t)}
-        placeholder="e.g. Student Center Ballroom"
-        maxLength={EVENT_LIMITS.locationMax}
-        error={errors.locationName}
-      />
-      <Input
-        label="Address"
-        value={values.locationAddress}
-        onChangeText={(t) => set('locationAddress', t)}
-        maxLength={EVENT_LIMITS.addressMax}
-        error={errors.locationAddress}
-        hint="Street address, used for directions in Maps and shown on the event page."
-      />
+      <View style={{ gap: spacing.sm }}>
+        <Input
+          label="Location"
+          value={values.locationName}
+          onChangeText={(t) => set('locationName', t)}
+          placeholder="e.g. Student Center Ballroom"
+          maxLength={EVENT_LIMITS.locationMax}
+          error={errors.locationName}
+        />
+        <Input
+          label="Address"
+          value={values.locationAddress}
+          onChangeText={(t) => set('locationAddress', t)}
+          maxLength={EVENT_LIMITS.addressMax}
+          error={errors.locationAddress}
+          hint="Street address, used for directions in Maps and shown on the event page."
+        />
+      </View>
       <CollapsibleSection
         testID="event-form-advanced-options"
         title="Advanced options"
@@ -489,15 +505,19 @@ export function EventForm({
       {status === 'published' ? (
         <Button label="Save changes" loading={saving} onPress={() => submit(true)} />
       ) : (
-        <>
-          <Button label="Publish event" loading={saving} onPress={() => submit(true)} />
-          <Button
-            label="Save draft"
-            variant="outline"
-            disabled={saving}
-            onPress={() => submit(false)}
-          />
-        </>
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <View style={{ flex: 1 }}>
+            <Button
+              label="Save draft"
+              variant="outline"
+              disabled={saving}
+              onPress={() => submit(false)}
+            />
+          </View>
+          <View style={{ flex: 1.4 }}>
+            <Button label="Publish event" loading={saving} onPress={() => submit(true)} />
+          </View>
+        </View>
       )}
     </View>
   );
@@ -609,5 +629,42 @@ function AdvancedGroupRow({
         </View>
       ) : null}
     </View>
+  );
+}
+
+/** Compact pill action drawn on top of the cover image, so the cover needs no button row. */
+function CoverAction({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: ComponentProps<typeof Ionicons>['name'];
+  label: string;
+  onPress: () => void;
+}) {
+  const { colors, radius, spacing } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      hitSlop={6}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.xs,
+        minHeight: 36,
+        paddingHorizontal: spacing.md,
+        borderRadius: radius.pill,
+        borderWidth: 1,
+        borderColor: colors.border,
+        backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
+      })}
+    >
+      <Ionicons name={icon} size={16} color={colors.text} />
+      <Text variant="caption" style={{ fontWeight: '700' }}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
