@@ -278,6 +278,8 @@ describe('Events (Phase 4)', () => {
       screen.getByLabelText('Description'),
       'Group study in the second floor commons.',
     );
+    await fireEvent.press(screen.getByTestId('event-form-advanced-options'));
+    await fireEvent.press(screen.getByTestId('event-advanced-attendance'));
     await fireEvent.changeText(screen.getByLabelText('Capacity (optional)'), '40');
     await fireEvent.press(screen.getByText('Publish event'));
     const insert = mockDb.current?.writes.find((w) => w.table === 'events' && w.op === 'insert');
@@ -484,6 +486,7 @@ describe('Events (Phase 4)', () => {
       screen.getByLabelText('Description'),
       'Spring Fling at the warehouse.',
     );
+    await fireEvent.press(screen.getByTestId('event-advanced-tickets'));
     await fireEvent.changeText(screen.getByLabelText('Ticket link (optional)'), 'posh.vip/e/x');
     await fireEvent.press(screen.getByText('Publish event'));
     expect(screen.getByText('Use the full link, starting with https://')).toBeTruthy();

@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Chip } from '@/components/chip';
 import { PostImage } from '@/components/post-image';
 import {
@@ -41,7 +42,7 @@ const linkable = (events: Event[]) =>
 
 /** Spec §16, §26: only Active Members, Faculty, Staff, Active Alum (and admins) post. */
 export default function NewPostScreen() {
-  const { spacing } = useTheme();
+  const { spacing, colors } = useTheme();
   const params = useLocalSearchParams<{ organizationId?: string }>();
   const campus = useCampus();
   const { permissions, status } = usePermissions();
@@ -158,12 +159,31 @@ export default function NewPostScreen() {
     }
   }
 
+  const audience = selectedOrg
+    ? selectedOrg.kind === 'university'
+      ? 'Everyone at your university can see this post in the campus feed, including alumni.'
+      : 'Students, Faculty and Staff at your university can see this post (not alumni).'
+    : 'Shown in the campus feed and on your profile to members at your university.';
+  const chipRow = {
+    flexDirection: 'row' as const,
+    gap: spacing.sm,
+    paddingVertical: spacing.xs,
+    paddingRight: spacing.lg,
+  };
+
   return (
     <Screen edges={['left', 'right']} keyboardAware>
       {orgs.length ? (
-        <View style={{ gap: spacing.xs }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
           <Text variant="label">Post as</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ flex: 1, marginRight: -spacing.lg }}
+            contentContainerStyle={chipRow}
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Post as"
+          >
             <Chip
               role="radio"
               label={profile.display_name || 'Yourself'}
@@ -185,42 +205,58 @@ export default function NewPostScreen() {
                 }}
               />
             ))}
-          </View>
+          </ScrollView>
         </View>
       ) : null}
-      <Input
-        label="Post"
-        value={body}
-        onChangeText={setBody}
-        multiline
-        maxLength={POST_MAX_LENGTH}
-        placeholder="Share an update, announcement or invite"
-        style={{ minHeight: 140, textAlignVertical: 'top', paddingTop: spacing.sm }}
-        hint={`${body.trim().length}/${POST_MAX_LENGTH}`}
-      />
-      <PostImage path={null} localUri={imageUri} />
-      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-        <Button
-          label={imageUri ? 'Change photo' : 'Add photo'}
-          variant="outline"
-          size="md"
-          fullWidth={false}
-          onPress={() => void choosePhoto()}
+      <View style={{ gap: spacing.sm }}>
+        <Input
+          label="Post"
+          value={body}
+          onChangeText={setBody}
+          multiline
+          maxLength={POST_MAX_LENGTH}
+          placeholder="Share an update, announcement or invite"
+          style={{ minHeight: 132, textAlignVertical: 'top', paddingTop: spacing.sm }}
         />
-        {imageUri ? (
+        <PostImage path={null} localUri={imageUri} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
           <Button
-            label="Remove photo"
-            variant="ghost"
+            label={imageUri ? 'Change photo' : 'Add photo'}
+            variant="outline"
             size="md"
             fullWidth={false}
-            onPress={() => setImageUri(null)}
+            onPress={() => void choosePhoto()}
           />
-        ) : null}
+          {imageUri ? (
+            <Button
+              label="Remove photo"
+              variant="ghost"
+              size="md"
+              fullWidth={false}
+              onPress={() => setImageUri(null)}
+            />
+          ) : null}
+          <View style={{ flex: 1 }} />
+          <Text
+            variant="caption"
+            color="textMuted"
+            accessibilityLabel={`${body.trim().length} of ${POST_MAX_LENGTH} characters`}
+          >
+            {body.trim().length}/{POST_MAX_LENGTH}
+          </Text>
+        </View>
       </View>
       {events.length ? (
         <View style={{ gap: spacing.xs }}>
           <Text variant="label">Link an event (optional)</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ marginRight: -spacing.lg }}
+            contentContainerStyle={chipRow}
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Link an event (optional)"
+          >
             <Chip
               role="radio"
               label="None"
@@ -236,16 +272,15 @@ export default function NewPostScreen() {
                 onPress={() => setEventId(e.id)}
               />
             ))}
-          </View>
+          </ScrollView>
         </View>
       ) : null}
-      <Text variant="caption" color="textMuted">
-        {selectedOrg
-          ? selectedOrg.kind === 'university'
-            ? 'Everyone at your university can see this post in the campus feed, including alumni.'
-            : 'Students, Faculty and Staff at your university can see this post (not alumni).'
-          : 'Shown in the campus feed and on your profile to members at your university.'}
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs }}>
+        <Ionicons name="eye-outline" size={16} color={colors.textMuted} style={{ marginTop: 1 }} />
+        <Text variant="caption" color="textMuted" style={{ flex: 1 }}>
+          {audience}
+        </Text>
+      </View>
       {error ? <Notice tone="error" message={error} /> : null}
       <Button label="Post" loading={saving} onPress={() => void submit()} />
     </Screen>

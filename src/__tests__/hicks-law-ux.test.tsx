@@ -148,8 +148,12 @@ describe('Hick’s Law UX primitives & behaviors', () => {
       </ThemeProvider>,
     );
 
-    expect(screen.queryByLabelText('Ticket link (optional)')).toBeNull();
+    expect(screen.queryByTestId('event-advanced-tickets')).toBeNull();
     await fireEvent.press(screen.getByTestId('event-form-advanced-options'));
+    // Advanced options now opens to compact summary rows; each group opens on tap.
+    expect(screen.getByTestId('event-advanced-tickets')).toBeTruthy();
+    expect(screen.queryByLabelText('Ticket link (optional)')).toBeNull();
+    await fireEvent.press(screen.getByTestId('event-advanced-tickets'));
     expect(screen.getByLabelText('Ticket link (optional)')).toBeTruthy();
 
     await rerender(
@@ -166,7 +170,69 @@ describe('Hick’s Law UX primitives & behaviors', () => {
         />
       </ThemeProvider>,
     );
+    // Editing an event that already has a ticket link opens Advanced options and shows it on the row.
+    expect(screen.getByTestId('event-advanced-tickets')).toBeTruthy();
+    expect(screen.getByText('https://example.com/tickets')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('event-advanced-tickets'));
     expect(screen.getByLabelText('Ticket link (optional)')).toBeTruthy();
+  });
+
+  it('EventForm shows the required Address outside Advanced options and opens one option group at a time', async () => {
+    const onSubmit = jest.fn();
+    await render(
+      <ThemeProvider scheme="dark">
+        <EventForm
+          initial={{
+            ...emptyEventForm(),
+            title: 'Study Jam',
+            description: 'Group study in the commons.',
+            category: 'academics',
+            startsAt: new Date(Date.now() + 86400000),
+            endsAt: new Date(Date.now() + 90000000),
+            locationName: 'Library',
+            locationAddress: '1 Library Way, Chicago',
+          }}
+          hostKind="university"
+          interests={[]}
+          timeZone="America/New_York"
+          saving={false}
+          error={null}
+          onSubmit={onSubmit}
+        />
+      </ThemeProvider>,
+    );
+    // Address is required, so it is no longer hidden under Advanced options.
+    expect(screen.getByLabelText('Address')).toBeTruthy();
+    expect(screen.queryByTestId('event-advanced-map-pin')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('event-form-advanced-options'));
+    for (const id of ['map-pin', 'tags', 'attendance', 'sharing', 'tickets']) {
+      expect(screen.getByTestId(`event-advanced-${id}`)).toBeTruthy();
+    }
+    await fireEvent.press(screen.getByTestId('event-advanced-attendance'));
+    await fireEvent.changeText(screen.getByLabelText('Capacity (optional)'), '40');
+    await fireEvent(screen.getByLabelText('Require registration'), 'valueChange', true);
+    // Opening another group closes Attendance, but its values stay.
+    await fireEvent.press(screen.getByTestId('event-advanced-sharing'));
+    expect(screen.queryByLabelText('Capacity (optional)')).toBeNull();
+    await fireEvent(screen.getByLabelText('Share with other campuses'), 'valueChange', true);
+    await fireEvent(screen.getByLabelText('Alumni event'), 'valueChange', true);
+    expect(screen.getByLabelText('Reunion class year (optional)')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('event-advanced-attendance'));
+    expect(screen.getByLabelText('Capacity (optional)').props.value).toBe('40');
+
+    await fireEvent.press(screen.getByText('Publish event'));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit.mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({
+        publish: true,
+        fields: expect.objectContaining({
+          location_address: '1 Library Way, Chicago',
+          capacity: 40,
+          registration_required: true,
+        }),
+      }),
+    );
   });
 
   it('YardListingForm collapses Advanced options on create and auto-expands on edit when meetup spot is set', async () => {
