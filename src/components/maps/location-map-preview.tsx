@@ -81,8 +81,8 @@ export function LocationMapPreview({
               testID="location-map-radius-circle"
               center={point}
               radius={radiusM}
-              strokeColor={palette.red[500]}
-              fillColor="rgba(236, 38, 28, 0.16)"
+              strokeColor={palette.red[550]}
+              fillColor="rgba(201, 54, 48, 0.16)"
               strokeWidth={2}
             />
           ) : null}
@@ -91,7 +91,7 @@ export function LocationMapPreview({
             coordinate={point}
             title={label ?? undefined}
             description={subtitle ?? undefined}
-            pinColor={palette.red[500]}
+            pinColor={palette.red[550]}
           />
         </MapView>
       </View>

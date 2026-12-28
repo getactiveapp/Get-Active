@@ -57,10 +57,22 @@ typography, palette }`.
 
 ## Contrast
 
+The UI reds are calmer crimson shades of the logo red, chosen to be easy on the eye for every age
+while staying unmistakably Get Active red:
+
+- Light mode: `primary`, `brand`, `danger` and the active tab use `#B91C1C` (pressed `#991B1B`).
+- Dark mode: solid red fills with white labels (`primary`) use `#C93630` (pressed `#A82824`).
+  Red text, icons, links, outlines and the active tab (`brand`, `tabIconActive`) use the lighter
+  `#F0726B`, because a red drawn on a dark surface has to be lighter to stay readable. Use
+  `colors.brand`, not `colors.primary`, for red text and icons.
+- Dark mode body text is soft white `#F3F4F6` instead of pure white, which reduces glare on the
+  near-black background. Light mode helper/placeholder text (`textMuted`) is `#5F5F66`.
+- `palette.red[500]` (`#EC261C`) stays the logo red and is only kept for the logo artwork and the
+  splash pulse ring.
+
 `src/theme/__tests__/colors.test.ts` checks WCAG contrast of every text token against every surface
-token in both modes (4.5:1), and of button labels and tab icons. One deliberate exception: in dark
-mode the brand red button (#EC261C with white bold labels) is 4.3:1, the approved look; the test
-holds it to 3:1 (large/bold text).
+token in both modes (4.5:1), and of button labels and tab icons. White labels on the red button
+must reach 6:1 in light mode and 4.7:1 in dark mode.
 
 ## Tests
 

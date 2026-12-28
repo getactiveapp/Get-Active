@@ -5,17 +5,21 @@
  * strategically for categories, status, badges, charts and highlights. They support,
  * never replace, the red/black/white identity.
  *
- * `brand.red` is sampled from the official G + A logo mark.
+ * `palette.red[500]` is sampled from the official G + A logo mark. The UI reds are calmer
+ * crimson shades of that same red, tuned so buttons, links and helper text stay easy on the
+ * eye for every age while the red, black and white identity stays unmistakable.
  */
 export const palette = {
   red: {
     50: '#FFF1F0',
     100: '#FFDCD9',
     300: '#FF8A80',
-    400: '#F5564C', // brand red for text and icons on dark surfaces (AA)
-    500: '#EC261C', // brand red (logo)
-    600: '#C81E15', // pressed / text-on-white (AA contrast)
-    700: '#A3170F',
+    400: '#F0726B', // calm red for text and icons on dark surfaces (AA)
+    500: '#EC261C', // brand red sampled from the G + A logo (kept for the logo artwork only)
+    550: '#C93630', // calm crimson for solid red fills with white labels in dark mode (AA)
+    600: '#B91C1C', // calm crimson for fills, text and icons in light mode (AA)
+    700: '#991B1B', // pressed state in light mode
+    800: '#A82824', // pressed state in dark mode
     900: '#5C0A05',
   },
   neutral: {
@@ -52,7 +56,10 @@ export interface ThemeColors {
   /** Between `text` and `textMuted`: descriptions, secondary lines. */
   textSecondary: string;
   textInverse: string;
-  /** Brand red for text and icons on `background`/`surface` (darker in light mode for AA contrast). */
+  /**
+   * Brand red for text, icons, links and outlines on `background`/`surface` (deeper in light
+   * mode, lighter in dark mode, so it always meets AA contrast).
+   */
   brand: string;
   /** Tinted brand background (selected rows, highlights). */
   brandSoft: string;
@@ -61,7 +68,11 @@ export interface ThemeColors {
   cardPressed: string;
   /** Small drag handle on bottom sheets. */
   handle: string;
-  /** Brand primary action color */
+  /**
+   * Solid brand red fill for primary actions, always paired with `onPrimary` labels. In dark
+   * mode this is deeper than `brand`, because a fill that carries white text and a red drawn
+   * on a dark surface need opposite brightness to stay readable.
+   */
   primary: string;
   primaryPressed: string;
   onPrimary: string;
@@ -93,7 +104,7 @@ export const lightColors: ThemeColors = {
   surfaceAlt: palette.neutral[100],
   border: palette.neutral[200],
   text: palette.neutral[950],
-  textMuted: palette.neutral[500],
+  textMuted: '#5F5F66',
   textSecondary: palette.neutral[600],
   textInverse: palette.neutral[0],
   brand: palette.red[600],
@@ -120,7 +131,7 @@ export const lightColors: ThemeColors = {
   },
   tabBar: palette.neutral[0],
   tabIconActive: palette.red[600],
-  tabIconInactive: palette.neutral[500],
+  tabIconInactive: '#5F5F66',
   overlay: 'rgba(10, 10, 10, 0.5)',
 };
 
@@ -129,19 +140,19 @@ export const darkColors: ThemeColors = {
   surface: palette.neutral[900],
   surfaceAlt: palette.neutral[800],
   border: palette.neutral[700],
-  text: palette.neutral[0],
+  text: '#F3F4F6',
   textMuted: palette.neutral[400],
   textSecondary: palette.neutral[300],
   textInverse: palette.neutral[950],
   brand: palette.red[400],
-  brandSoft: 'rgba(236, 38, 28, 0.25)',
+  brandSoft: 'rgba(201, 54, 48, 0.25)',
   card: palette.neutral[800],
   cardPressed: palette.neutral[700],
   handle: palette.neutral[600],
-  primary: palette.red[500],
-  primaryPressed: palette.red[600],
+  primary: palette.red[550],
+  primaryPressed: palette.red[800],
   onPrimary: palette.neutral[0],
-  secondary: palette.neutral[0],
+  secondary: '#F3F4F6',
   secondaryPressed: palette.neutral[200],
   onSecondary: palette.neutral[950],
   danger: palette.red[300],
@@ -156,7 +167,7 @@ export const darkColors: ThemeColors = {
     orange: palette.orange[500],
   },
   tabBar: palette.neutral[950],
-  tabIconActive: palette.red[500],
+  tabIconActive: palette.red[400],
   tabIconInactive: palette.neutral[400],
   overlay: 'rgba(0, 0, 0, 0.6)',
 };

@@ -123,8 +123,8 @@ export function PinMap({
             testID="yard-pin-map-radius"
             center={pin}
             radius={pinRadiusM}
-            strokeColor={palette.red[500]}
-            fillColor="rgba(236, 38, 28, 0.16)"
+            strokeColor={palette.red[550]}
+            fillColor="rgba(201, 54, 48, 0.16)"
             strokeWidth={2}
           />
         ) : null}
@@ -134,7 +134,7 @@ export function PinMap({
             coordinate={pin}
             draggable={interactive && Boolean(onPick)}
             onDragEnd={handleDragEnd}
-            pinColor={palette.red[500]}
+            pinColor={palette.red[550]}
           />
         ) : null}
       </MapView>

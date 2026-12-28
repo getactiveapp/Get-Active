@@ -81,8 +81,8 @@ export function Screen({
           <RefreshControl
             refreshing={refreshing ?? false}
             onRefresh={onRefresh}
-            tintColor={colors.primary}
-            colors={[colors.primary]}
+            tintColor={colors.brand}
+            colors={[colors.brand]}
           />
         ) : undefined
       }

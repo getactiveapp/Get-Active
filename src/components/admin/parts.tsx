@@ -78,7 +78,7 @@ export function NavRow({
         backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
       })}
     >
-      <Ionicons name={icon} size={22} color={colors.primary} />
+      <Ionicons name={icon} size={22} color={colors.brand} />
       <View style={{ flex: 1, gap: spacing.xxs }}>
         <Text variant="bodyStrong">{label}</Text>
         {hint ? (

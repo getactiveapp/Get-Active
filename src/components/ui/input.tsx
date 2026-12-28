@@ -26,7 +26,7 @@ export function Input({
 }: InputProps) {
   const { colors, radius, spacing, typography, minTouchTarget } = useTheme();
   const [focused, setFocused] = useState(false);
-  const borderColor = error ? colors.danger : focused ? colors.primary : colors.border;
+  const borderColor = error ? colors.danger : focused ? colors.brand : colors.border;
 
   return (
     <View style={{ gap: spacing.xs }}>

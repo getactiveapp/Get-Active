@@ -184,7 +184,7 @@ export default function SearchScreen() {
                         r.kind === 'post' ? 'chatbubble-ellipses-outline' : 'storefront-outline'
                       }
                       size={22}
-                      color={colors.primary}
+                      color={colors.brand}
                     />
                   </View>
                 ) : (

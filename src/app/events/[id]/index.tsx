@@ -389,7 +389,7 @@ export default function EventDetailsScreen() {
             variant="ghost"
             size="md"
             fullWidth={false}
-            leftIcon={<Ionicons name="share-outline" size={18} color={colors.primary} />}
+            leftIcon={<Ionicons name="share-outline" size={18} color={colors.brand} />}
             onPress={() =>
               void shareEvent(ev, tz).catch((e: unknown) => {
                 logger.warn('Share failed', e);

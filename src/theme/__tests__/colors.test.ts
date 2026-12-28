@@ -61,9 +61,23 @@ describe('theme tokens', () => {
     expect(contrast(lightColors.tabIconActive, lightColors.tabBar)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('dark: the brand red button keeps the original look and clears the 3:1 large-text bar', () => {
-    // Brand red #EC261C with white bold labels is 4.3:1, the approved dark look.
-    expect(contrast(darkColors.onPrimary, darkColors.primary)).toBeGreaterThanOrEqual(3);
+  it('light: the calm crimson keeps white labels and red text well above AA', () => {
+    expect(contrast(lightColors.onPrimary, lightColors.primary)).toBeGreaterThanOrEqual(6);
+    expect(contrast(lightColors.brand, lightColors.background)).toBeGreaterThanOrEqual(5.5);
+    expect(contrast(lightColors.brand, lightColors.surface)).toBeGreaterThanOrEqual(5.5);
+    expect(contrast(lightColors.brand, lightColors.brandSoft)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('dark: the calm crimson button meets AA for white labels, and red text meets AA on dark surfaces', () => {
+    expect(contrast(darkColors.onPrimary, darkColors.primary)).toBeGreaterThanOrEqual(4.7);
+    expect(contrast(darkColors.onPrimary, darkColors.primaryPressed)).toBeGreaterThanOrEqual(4.7);
+    for (const bg of backgrounds) {
+      expect({ bg, ratio: contrast(darkColors.primary, darkColors[bg]) >= 3 }).toEqual({
+        bg,
+        ratio: true,
+      });
+    }
+    expect(contrast(darkColors.tabIconActive, darkColors.tabBar)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(darkColors.onSecondary, darkColors.secondary)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(darkColors.onDanger, darkColors.danger)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(darkColors.tabIconInactive, darkColors.tabBar)).toBeGreaterThanOrEqual(4.5);
