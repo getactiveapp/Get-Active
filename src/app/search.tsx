@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
+import { HypeManLogo } from '@/components/hype-man-logo';
 import { EventImage } from '@/components/event-image';
 import { OrgLogo } from '@/components/org-logo';
 import {
@@ -30,6 +31,45 @@ function useDebounced(value: string, ms: number): string {
     return () => clearTimeout(t);
   }, [value, ms]);
   return debounced;
+}
+
+/**
+ * One-tap way to ask HYPE MAN from Search. With a typed query it carries that exact text to
+ * HYPE MAN, which pre-fills its question box; with an empty query it just opens HYPE MAN.
+ */
+function AskHypeManRow({ query }: { query: string }) {
+  const { colors, radius, spacing } = useTheme();
+  const q = query.trim();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={q ? `Ask HYPE MAN about “${q}”` : 'Ask HYPE MAN'}
+      onPress={() =>
+        router.push(q ? { pathname: '/hype-man', params: { initialPrompt: q } } : '/hype-man')
+      }
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.md,
+        paddingVertical: spacing.sm,
+        paddingHorizontal: spacing.md,
+        borderRadius: radius.lg,
+        backgroundColor: colors.primary,
+        opacity: pressed ? 0.85 : 1,
+      })}
+    >
+      <HypeManLogo size={36} />
+      <View style={{ flex: 1 }}>
+        <Text variant="bodyStrong" style={{ color: colors.onPrimary }}>
+          Ask HYPE MAN
+        </Text>
+        <Text numberOfLines={2} style={{ color: colors.onPrimary }}>
+          {q ? `Ask about “${q}”` : 'Ask about events, organizations and campus life'}
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={20} color={colors.onPrimary} />
+    </Pressable>
+  );
 }
 
 /** Spec §33: events, Active Members, organizations, posts and The Yard listings. */
@@ -75,12 +115,13 @@ export default function SearchScreen() {
         label="Search your campus"
         value={text}
         onChangeText={setText}
-        placeholder="Events, members, organizations, posts, The Yard"
+        placeholder="Search campus or ask HYPE MAN..."
         autoFocus
         autoCapitalize="none"
         autoCorrect={false}
         returnKeyType="search"
       />
+      <AskHypeManRow query={text} />
       {query.length < SEARCH_MIN_LENGTH ? (
         <Text color="textMuted">
           Search upcoming events, Active Members, organizations, posts and The Yard listings at your

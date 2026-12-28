@@ -357,36 +357,6 @@ export default function EventDetailsScreen() {
         </View>
       ) : null}
 
-      {phase !== 'draft' ? (
-        <Button
-          label="Share event"
-          variant="ghost"
-          leftIcon={<Ionicons name="share-outline" size={18} color={colors.primary} />}
-          onPress={() =>
-            void shareEvent(ev, tz).catch((e: unknown) => {
-              logger.warn('Share failed', e);
-              setError('Sharing isn’t available right now.');
-            })
-          }
-        />
-      ) : null}
-
-      {canReport ? (
-        <Button
-          label="Report event"
-          variant="ghost"
-          leftIcon={<Ionicons name="flag-outline" size={18} color={colors.text} />}
-          onPress={() =>
-            router.push({
-              pathname: '/report',
-              params: { eventId: ev.id, name: ev.title },
-            } as never)
-          }
-        />
-      ) : null}
-
-      {error ? <Notice tone="error" message={error} /> : null}
-
       {ev.description ? (
         <View style={{ gap: spacing.xs }}>
           <Text variant="subheading">About</Text>
@@ -400,6 +370,48 @@ export default function EventDetailsScreen() {
           {tags.map((t) => (
             <Badge key={t.key} label={t.label} tone="neutral" />
           ))}
+        </View>
+      ) : null}
+
+      {error ? <Notice tone="error" message={error} /> : null}
+
+      {phase !== 'draft' ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            gap: spacing.sm,
+          }}
+        >
+          <Button
+            label="Share event"
+            variant="ghost"
+            size="md"
+            fullWidth={false}
+            leftIcon={<Ionicons name="share-outline" size={18} color={colors.primary} />}
+            onPress={() =>
+              void shareEvent(ev, tz).catch((e: unknown) => {
+                logger.warn('Share failed', e);
+                setError('Sharing isn’t available right now.');
+              })
+            }
+          />
+          {canReport ? (
+            <Button
+              label="Report event"
+              variant="ghost"
+              size="md"
+              fullWidth={false}
+              leftIcon={<Ionicons name="flag-outline" size={18} color={colors.text} />}
+              onPress={() =>
+                router.push({
+                  pathname: '/report',
+                  params: { eventId: ev.id, name: ev.title },
+                } as never)
+              }
+            />
+          ) : null}
         </View>
       ) : null}
 

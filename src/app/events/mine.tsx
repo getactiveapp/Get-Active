@@ -79,7 +79,11 @@ export default function MyEventsScreen() {
       <Section title="Hosting" events={hosting} timeZone={tz} />
       <Section title="Past and cancelled" events={past} timeZone={tz} going />
       {hosts ? (
-        <Button label="Create event" variant="outline" onPress={() => router.push('/events/new')} />
+        <Button
+          label="Host an event"
+          variant="outline"
+          onPress={() => router.push('/events/new')}
+        />
       ) : null}
     </Screen>
   );

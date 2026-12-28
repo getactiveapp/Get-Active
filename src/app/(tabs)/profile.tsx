@@ -167,7 +167,7 @@ function ProfileDetails() {
         />
         {perms.has('posts.create') ? (
           <ListRow
-            label="New post"
+            label="Post an update"
             icon="add-circle-outline"
             onPress={() => router.push('/posts/new')}
           />

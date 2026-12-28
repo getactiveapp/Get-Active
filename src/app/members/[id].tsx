@@ -149,7 +149,11 @@ export default function MemberScreen() {
         <View style={{ gap: spacing.sm }}>
           <Text variant="subheading">Posts</Text>
           {isMe && permissions.has('posts.create') ? (
-            <Button label="New post" variant="outline" onPress={() => router.push('/posts/new')} />
+            <Button
+              label="Post an update"
+              variant="outline"
+              onPress={() => router.push('/posts/new')}
+            />
           ) : null}
           {posts.map((p) => (
             <PostCard

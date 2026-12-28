@@ -313,8 +313,8 @@ describe('Alumni hub and screens (Phase 11)', () => {
     await renderRouter(routes, { initialUrl: '/alumni/active-alum' });
     expect(await screen.findByText('You’re an Active Alum')).toBeTruthy();
     expect(await screen.findByText('Complimentary (given by your school)')).toBeTruthy();
-    expect(screen.getByText('New event')).toBeTruthy();
-    expect(screen.getByText('New post')).toBeTruthy();
+    expect(screen.getByText('Host an event')).toBeTruthy();
+    expect(screen.getByText('Post an update')).toBeTruthy();
   });
 
   it('shows Faculty alumni totals but not memberships', async () => {

@@ -16,6 +16,8 @@ import {
   EmptyState,
   ErrorState,
   Input,
+  ListGroup,
+  ListRow,
   LoadingState,
   Notice,
   Screen,
@@ -229,66 +231,75 @@ export default function OrganizationScreen() {
       {error ? <Notice tone="error" message={error} /> : null}
 
       {canManage ? (
-        <Card>
-          <View style={{ gap: spacing.sm }}>
-            <Text variant="subheading">Manage</Text>
-            {!suspended ? (
-              <>
+        <View style={{ gap: spacing.sm }}>
+          <Text variant="subheading">Manage</Text>
+          {!suspended ? (
+            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+              <View style={{ flex: 1 }}>
                 <Button
-                  label="New post"
+                  label="Post an update"
                   size="md"
                   onPress={() => router.push(`/posts/new?organizationId=${org.id}`)}
                 />
+              </View>
+              <View style={{ flex: 1 }}>
                 <Button
-                  label="New event"
+                  label="Host an event"
                   size="md"
                   variant="outline"
                   onPress={() => router.push(`/events/new?organizationId=${org.id}`)}
                 />
-              </>
-            ) : null}
-            <Button
-              label="Edit profile"
-              size="md"
-              variant="outline"
+              </View>
+            </View>
+          ) : null}
+          <ListGroup>
+            <ListRow
+              label="Edit organization"
+              subtitle="Name, description, logo and contact details"
+              icon="create-outline"
               onPress={() => router.push(`/organizations/${org.id}/edit`)}
             />
-            <Button
+            <ListRow
               label="Officers"
-              size="md"
-              variant="outline"
+              subtitle="See who manages this organization"
+              icon="people-outline"
               onPress={() => router.push(`/organizations/${org.id}/officers`)}
             />
             {canAnalytics ? (
-              <Button
+              <ListRow
                 label="Analytics"
-                size="md"
-                variant="outline"
+                icon="bar-chart-outline"
                 onPress={() => router.push(`/organizations/${org.id}/analytics`)}
               />
             ) : null}
-            {amOfficer ? (
-              <Button
-                label="Leave as officer"
-                size="md"
-                variant="ghost"
-                onPress={() =>
-                  void run('Leaving failed', async () => {
-                    await removeOfficer(org.id, userId ?? '');
-                  })
-                }
-              />
-            ) : null}
-            {isOwner ? (
-              <Button
-                label="Delete organization"
-                size="md"
-                variant="ghost"
-                onPress={confirmDelete}
-              />
-            ) : null}
-          </View>
-        </Card>
+          </ListGroup>
+          {amOfficer || isOwner ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+              {amOfficer ? (
+                <Button
+                  label="Leave as officer"
+                  size="md"
+                  variant="ghost"
+                  fullWidth={false}
+                  onPress={() =>
+                    void run('Leaving failed', async () => {
+                      await removeOfficer(org.id, userId ?? '');
+                    })
+                  }
+                />
+              ) : null}
+              {isOwner ? (
+                <Button
+                  label="Delete organization"
+                  size="md"
+                  variant="ghost"
+                  fullWidth={false}
+                  onPress={confirmDelete}
+                />
+              ) : null}
+            </View>
+          ) : null}
+        </View>
       ) : null}
 
       {isAdmin ? (

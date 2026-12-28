@@ -42,7 +42,7 @@ const linkable = (events: Event[]) =>
 
 /** Spec §16, §26: only Active Members, Faculty, Staff, Active Alum (and admins) post. */
 export default function NewPostScreen() {
-  const { spacing, colors } = useTheme();
+  const { spacing, colors, radius } = useTheme();
   const params = useLocalSearchParams<{ organizationId?: string }>();
   const campus = useCampus();
   const { permissions, status } = usePermissions();
@@ -173,6 +173,27 @@ export default function NewPostScreen() {
 
   return (
     <Screen edges={['left', 'right']} keyboardAware>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'flex-start',
+          gap: spacing.sm,
+          padding: spacing.sm + 2,
+          borderRadius: radius.md,
+          backgroundColor: colors.surfaceAlt,
+        }}
+      >
+        <Ionicons
+          name="megaphone-outline"
+          size={18}
+          color={colors.brand}
+          style={{ marginTop: 1 }}
+        />
+        <Text variant="caption" color="textSecondary" style={{ flex: 1 }}>
+          Share a quick update, announcement or photo in the Social feed. This doesn’t schedule an
+          event.
+        </Text>
+      </View>
       {orgs.length ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
           <Text variant="label">Post as</Text>
