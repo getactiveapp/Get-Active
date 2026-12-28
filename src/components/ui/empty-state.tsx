@@ -31,7 +31,7 @@ export function EmptyState({
   action,
 }: EmptyStateProps) {
   const { colors, spacing, radius } = useTheme();
-  const tint = iconColor ?? colors.primary;
+  const tint = iconColor ?? colors.brand;
   return (
     <View style={[styles.container, { gap: spacing.md, padding: spacing.xl }]} accessible>
       <View

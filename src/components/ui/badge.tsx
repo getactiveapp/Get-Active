@@ -17,7 +17,7 @@ export function Badge({ label, tone = 'brand' }: BadgeProps) {
   const light = scheme === 'light';
   // Light mode uses the deeper shades so white label text keeps AA contrast.
   const tones: Record<BadgeTone, { bg: string; fg: string }> = {
-    brand: { bg: light ? palette.red[600] : palette.red[500], fg: palette.neutral[0] },
+    brand: { bg: colors.primary, fg: colors.onPrimary },
     dark: light
       ? { bg: palette.neutral[950], fg: palette.neutral[0] }
       : { bg: palette.neutral[100], fg: palette.neutral[950] },

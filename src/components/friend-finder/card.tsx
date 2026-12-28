@@ -63,7 +63,7 @@ export function CandidatePhoto({ path, name }: { path: string | null; name: stri
           width: 132,
           height: 132,
           borderRadius: 66,
-          backgroundColor: palette.red[500],
+          backgroundColor: palette.red[550],
           alignItems: 'center',
           justifyContent: 'center',
         }}
@@ -90,7 +90,7 @@ export function VerifiedBadge({
     <Ionicons
       name="checkmark-circle"
       size={size}
-      color={onPhoto ? palette.red[500] : colors.brand}
+      color={onPhoto ? palette.red[400] : colors.brand}
       accessibilityLabel="Verified member"
     />
   );
@@ -142,7 +142,7 @@ export function InterestPill({
       ? colors.primary
       : tone === 'shared'
         ? onPhoto
-          ? 'rgba(236, 38, 28, 0.25)'
+          ? 'rgba(201, 54, 48, 0.25)'
           : colors.brandSoft
         : onPhoto
           ? 'rgba(255, 255, 255, 0.16)'
@@ -159,7 +159,7 @@ export function InterestPill({
         borderRadius: radius.pill,
         backgroundColor: bg,
         borderWidth: tone === 'shared' ? 1 : 0,
-        borderColor: onPhoto ? palette.red[500] : colors.brand,
+        borderColor: onPhoto ? palette.red[400] : colors.brand,
         maxWidth: '100%',
       }}
     >

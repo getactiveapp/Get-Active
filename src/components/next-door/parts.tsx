@@ -95,7 +95,7 @@ export function BrandGradient({
 }) {
   return (
     <LinearGradient
-      colors={[palette.red[500], palette.red[900], palette.neutral[950]]}
+      colors={[palette.red[550], palette.red[900], palette.neutral[950]]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={{ height, width: '100%', alignItems: 'center', justifyContent: 'center' }}
@@ -177,7 +177,7 @@ export function HeartButton({
       <Ionicons
         name={liked ? 'heart' : 'heart-outline'}
         size={22}
-        color={liked ? palette.red[500] : palette.neutral[0]}
+        color={liked ? palette.red[400] : palette.neutral[0]}
       />
     </Pressable>
   );

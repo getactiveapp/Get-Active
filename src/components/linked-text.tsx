@@ -22,7 +22,7 @@ export function LinkedText({ children, onOpenError, ...rest }: LinkedTextProps) 
             key={i}
             accessibilityRole="link"
             accessibilityHint="Opens in your browser"
-            style={{ color: colors.primary, textDecorationLine: 'underline' }}
+            style={{ color: colors.brand, textDecorationLine: 'underline' }}
             onPress={() => {
               const url = segment.url ?? '';
               void Linking.openURL(url).catch((e: unknown) => {

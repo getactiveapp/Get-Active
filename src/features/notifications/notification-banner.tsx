@@ -89,7 +89,7 @@ export function NotificationBannerView({
               { backgroundColor: colors.brandSoft, borderRadius: radius.sm },
             ]}
           >
-            <Ionicons name="notifications" size={18} color={colors.primary} />
+            <Ionicons name="notifications" size={18} color={colors.brand} />
           </View>
           <View style={styles.textWrap}>
             <Text variant="bodyStrong" numberOfLines={1}>

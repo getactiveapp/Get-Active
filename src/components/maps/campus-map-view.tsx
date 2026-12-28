@@ -97,7 +97,7 @@ export function CampusMapView({
                 coordinate={{ latitude: item.latitude, longitude: item.longitude }}
                 title={item.title}
                 description={item.subtitle ?? undefined}
-                pinColor={isSelected ? palette.red[600] : palette.red[500]}
+                pinColor={isSelected ? palette.red[700] : palette.red[550]}
                 onPress={() => setSelectedId(item.id)}
               />
             );

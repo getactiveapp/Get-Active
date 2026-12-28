@@ -43,7 +43,7 @@ export function ChoiceList<T extends string>({
             style={({ pressed }) => ({
               minHeight: minTouchTarget,
               borderWidth: 1.5,
-              borderColor: selected ? colors.primary : colors.border,
+              borderColor: selected ? colors.brand : colors.border,
               backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
               borderRadius: radius.md,
               padding: spacing.md,
