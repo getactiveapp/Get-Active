@@ -337,9 +337,9 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
 
 ## PROD Yard meetup pin privacy rollout (approved by Jalen Martin via approval card t257s1339 on Dec 29, 2026)
 
-| Migration file                                          | DEV version    | PROD version       |
-| ------------------------------------------------------- | -------------- | ------------------ |
-| 20261207007200_yard_private_meetup_pin.sql              | 20261229171521 | **20261229173444** |
+| Migration file                                           | DEV version    | PROD version       |
+| -------------------------------------------------------- | -------------- | ------------------ |
+| 20261207007200_yard_private_meetup_pin.sql               | 20261229171521 | **20261229173444** |
 | 20261207007300_yard_listing_suggested_meetup_privacy.sql | 20261229173430 | **20261229173448** |
 
 - Applied to PROD (`lqtbkuqvoiiljmnoixei`) on Dec 29, 2026 via Supabase MCP `apply_migration`; migration history table not edited.
