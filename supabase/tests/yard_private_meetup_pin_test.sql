@@ -222,11 +222,11 @@ select test_helpers.expect(not exists (select 1 from pg_publication_tables
   'Yard offers and listings are not in the realtime publication');
 
 -- ---------------------------------------------------------------------------
--- Listing suggested meetup spot: unchanged, still shown to viewers (reported for a decision)
+-- Listing custom suggested meetup pin: private (see yard_listing_suggested_meetup_test.sql)
 -- ---------------------------------------------------------------------------
 select test_helpers.act_as('a7200000-0000-0000-0000-000000000003');
-select test_helpers.expect((public.yard_listing('b7200000-0000-0000-0000-000000000001') ->> 'meetup_place') = 'Student Center steps',
-  'The optional suggested meetup spot on a listing stays visible as before');
+select test_helpers.expect((public.yard_listing('b7200000-0000-0000-0000-000000000001') ->> 'meetup_place') is null,
+  'After the sale, another student no longer sees the listing''s custom suggested meetup pin');
 
 -- ---------------------------------------------------------------------------
 -- After the exchange is completed, the pin stays private
