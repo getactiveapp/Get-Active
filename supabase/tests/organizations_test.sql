@@ -251,6 +251,17 @@ select test_helpers.expect(
   (select description <> 'other' from public.organizations where id = current_setting('test.org')::uuid),
   'Admins of another university cannot edit');
 
+-- Earlier organization setup now intentionally notifies admins. Capture that
+-- baseline so the following assertions still detect any new notification.
+select test_helpers.reset_actor();
+create table test_helpers.organization_notifications_before as
+  select * from public.notifications where category = 'organizations';
+select test_helpers.expect(
+  (select count(*) = 4 and bool_and(user_id = '80000000-0000-0000-0000-000000000003'
+     and title in ('New organization created', 'Organization contact details need review'))
+   from test_helpers.organization_notifications_before),
+  'Organization setup sends only the expected notifications to the university admin');
+
 -- ---------------------------------------------------------------------------
 -- Organization events
 -- ---------------------------------------------------------------------------
@@ -284,7 +295,13 @@ select test_helpers.act_as('80000000-0000-0000-0000-000000000005');
 update public.events set status = 'published' where id = 'e8000000-0000-0000-0000-000000000003';
 select test_helpers.reset_actor();
 select test_helpers.expect(
-  (select count(*) = 0 from public.notifications where category = 'organizations'),
+  (not exists (
+      (select * from public.notifications where category = 'organizations'
+       except all select * from test_helpers.organization_notifications_before)
+      union all
+      (select * from test_helpers.organization_notifications_before
+       except all select * from public.notifications where category = 'organizations')
+    )),
   'Publishing an organization event sends no notifications to other members');
 
 select test_helpers.act_as('80000000-0000-0000-0000-000000000007');
@@ -329,7 +346,13 @@ select test_helpers.expect(
   (select audience = 'member' and author_id = '80000000-0000-0000-0000-000000000005' from public.posts where id = 'b8000000-0000-0000-0000-000000000002'),
   'Organization posts by an Active Member are member posts; the author is the caller');
 select test_helpers.expect(
-  (select count(*) = 0 from public.notifications where category = 'organizations'),
+  (not exists (
+      (select * from public.notifications where category = 'organizations'
+       except all select * from test_helpers.organization_notifications_before)
+      union all
+      (select * from test_helpers.organization_notifications_before
+       except all select * from public.notifications where category = 'organizations')
+    )),
   'Organization posts send no notifications to other members');
 select test_helpers.act_as('80000000-0000-0000-0000-000000000002');
 insert into public.posts (id, university_id, author_id, body, event_id)

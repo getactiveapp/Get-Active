@@ -309,11 +309,19 @@ select test_helpers.expect_error($q$insert into public.friend_finder_swipes (swi
 select test_helpers.expect((select result from public.friend_finder_swipe('90000000-0000-0000-0000-000000000009', 'pass')) = 'passed',
   'Ana passes on Cy');
 select test_helpers.expect(
-  (select array_agg(user_id) from public.friend_finder_candidates()) = array['90000000-0000-0000-0000-000000000007']::uuid[]
-  and (select remaining from public.friend_finder_candidates() limit 1) = 1,
-  'Passes are remembered and the new count drops');
-select test_helpers.expect_error($q$select * from public.friend_finder_swipe('90000000-0000-0000-0000-000000000009', 'like')$q$,
-  'You answer once per member', '%already answered%');
+  (select array_agg(user_id) from public.friend_finder_candidates(1)) = array['90000000-0000-0000-0000-000000000007']::uuid[]
+  and (select array_agg(user_id order by user_id) from public.friend_finder_candidates())
+    = array['90000000-0000-0000-0000-000000000007','90000000-0000-0000-0000-000000000009']::uuid[]
+  and (select bool_and(remaining = 1) from public.friend_finder_candidates()),
+  'Unseen profiles come first, passed profiles recycle, and the new count drops');
+select test_helpers.expect(
+  (select result from public.friend_finder_swipe('90000000-0000-0000-0000-000000000009', 'pass')) = 'passed',
+  'A previously passed member can be passed again');
+select test_helpers.expect(
+  (select count(*) = 1 and min(pass_count) = 2 from public.friend_finder_swipes
+   where swiper_id = '90000000-0000-0000-0000-000000000001'
+     and target_id = '90000000-0000-0000-0000-000000000009' and action = 'pass'),
+  'Repeated passes are remembered without duplicating swipes');
 select test_helpers.expect((select result from public.friend_finder_swipe('90000000-0000-0000-0000-000000000007', 'like')) = 'liked',
   'Ana likes Bea');
 select test_helpers.reset_actor();
@@ -327,6 +335,10 @@ select test_helpers.expect(
   'Members cannot see who liked them');
 select test_helpers.expect_error($q$insert into public.friend_connections (university_id, requester_id, addressee_id) values (current_setting('test.csu')::uuid, auth.uid(), '90000000-0000-0000-0000-000000000009')$q$,
   'Connections can only be made by a mutual like', '%permission denied%');
+select test_helpers.act_as('90000000-0000-0000-0000-000000000001');
+select test_helpers.expect_error($q$select * from public.friend_finder_swipe('90000000-0000-0000-0000-000000000007', 'like')$q$,
+  'An existing like cannot be sent again', '%already answered%');
+select test_helpers.act_as('90000000-0000-0000-0000-000000000007');
 select test_helpers.expect(
   (select result = 'matched' and connection_id is not null
    from public.friend_finder_swipe('90000000-0000-0000-0000-000000000001', 'like')),
@@ -344,7 +356,8 @@ select test_helpers.expect(
   'Ana is told about the match');
 select test_helpers.act_as('90000000-0000-0000-0000-000000000001');
 select test_helpers.expect(
-  not exists (select 1 from public.friend_finder_candidates()),
+  (select array_agg(user_id) from public.friend_finder_candidates()) = array['90000000-0000-0000-0000-000000000009']::uuid[]
+  and (select bool_and(remaining = 0) from public.friend_finder_candidates()),
   'Matches leave Discover');
 select test_helpers.expect(public.friend_finder_reset_passes() = 1, 'Ana clears her passes');
 select test_helpers.expect(

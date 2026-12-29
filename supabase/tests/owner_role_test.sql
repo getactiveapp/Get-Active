@@ -160,6 +160,6 @@ begin
   assert exists (select 1 from public.my_connections() where user_id = v_student_id),
     'Owner must see Friend Finder matches in my_connections()';
   assert public.alumni_hub() is not null, 'Owner must access alumni_hub()';
-end $;
+end $$;
 
 rollback;
