@@ -667,10 +667,17 @@ select test_helpers.expect(public.yard_respond_offer((select id from public.yard
   where listing_id = 'b9000000-0000-0000-0000-000000000091' and kind = 'auction_win'), true, null,
   now() + interval '20 minutes', 39.71685, -83.87905, 'Library front steps', 75) = 'accepted',
   'The seller sets the meetup by dropping a pin on campus');
-select test_helpers.expect((select meetup_place = 'Library front steps' and meetup_spot_id is null and meetup_radius_m = 75
-  and meetup_latitude = 39.71685 from public.yard_offers
+-- The pin columns are no longer selectable through the Data API (migration 7200), so the
+-- seller reads the pin through public.yard_offer().
+select test_helpers.expect((select public.yard_offer(id) -> 'meetup_spot' ->> 'name' = 'Library front steps'
+    and (public.yard_offer(id) -> 'meetup_spot' ->> 'id') is null
+    and (public.yard_offer(id) -> 'meetup_spot' ->> 'radius_m')::int = 75
+    and (public.yard_offer(id) -> 'meetup_spot' ->> 'latitude')::float8 = 39.71685
+  from public.yard_offers
   where listing_id = 'b9000000-0000-0000-0000-000000000091' and kind = 'auction_win'),
   'The offer keeps its own pin');
+select test_helpers.expect_error($q$select meetup_latitude from public.yard_offers$q$,
+  'The seller cannot read pin columns straight from yard_offers', '%permission denied%');
 select test_helpers.expect((public.yard_offer((select id from public.yard_offers
   where listing_id = 'b9000000-0000-0000-0000-000000000091' and kind = 'auction_win')) -> 'meetup_spot' ->> 'name') = 'Library front steps',
   'The meetup screen gets the pin');

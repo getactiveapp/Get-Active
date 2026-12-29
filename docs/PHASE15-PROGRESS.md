@@ -334,3 +334,19 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
   Submitted to TestFlight Beta App Review: betaReviewState APPROVED, externalBuildState IN_BETA_TESTING.
 - TestFlight only. Not submitted for App Store review. No database/Supabase changes.
 - Draft PR #23 remains unmerged; `main` untouched.
+
+## PROD Yard meetup pin privacy rollout (approved by Jalen Martin via approval card t257s1339 on Dec 29, 2026)
+
+| Migration file                                           | DEV version    | PROD version       |
+| -------------------------------------------------------- | -------------- | ------------------ |
+| 20261207007200_yard_private_meetup_pin.sql               | 20261229171521 | **20261229173444** |
+| 20261207007300_yard_listing_suggested_meetup_privacy.sql | 20261229173430 | **20261229173448** |
+
+- Applied to PROD (`lqtbkuqvoiiljmnoixei`) on Dec 29, 2026 via Supabase MCP `apply_migration`; migration history table not edited.
+- Approval: Jalen Martin approved applying the Yard meetup pin privacy fix to the live database, including the suggested-spot change, via approval card t257s1339 on Dec 29, 2026. He clarified the suggested spot in t258u: publicly a listing shows only the general suggested pin locations; a seller's specific meetup place on campus is private.
+- 7200: the offer meetup pin columns on `yard_offers` are not selectable by signed-in users; `yard_listing_offers()` returns the meetup place only to the seller or an Owner; the `yard.offer_accepted` audit entries no longer carry the place or spot.
+- 7300: a listing's suggested meetup is split by how it is stored. A predefined campus spot (`meetup_spot_id`) is general and stays visible until the sale is confirmed (offer accepted or completed), then only the seller, the confirmed buyer and Owners see it. A custom pin or free-text place (`meetup_place`, `meetup_latitude`, `meetup_longitude`) is specific and only the seller, the confirmed buyer and Owners see it, before and after the sale. `public.yard_listings` is now a masking view over `private.yard_listings` with the same name and columns, so direct table reads (including `select('*')` from current app builds) are masked; `yard_listing()` and `yard_browse()` apply the same rules, and browse no longer falls back to the custom place name. Writes through the view run as the caller, so existing RLS and guard triggers still apply.
+- Verified PROD matches DEV: relations, view definition, view and table triggers, policies, column grants on `private.yard_listings` and `yard_offers`, and Yard function definitions and grants. Yard listings and offers are not in the realtime publication. No `yard.offer_accepted` audit entry still holds the place or spot.
+- PROD read-only check in a rolled-back transaction with temporary users: before the sale, the general spot was visible to everyone and the custom pin only to the seller and an Owner; after acceptance, the general spot and the custom pin were visible only to the seller, the buyer and an Owner. Another student, a University Admin moderator and the pending buyer got null. Anon and direct reads of the underlying table or the offer pin columns were denied. Temporary rows were rolled back (0 leftover).
+- App UI: listing screens already omit the suggested spot when it is null, so no app change was needed for this rule. The meetup-screen privacy note from `df65ce7` is not in TestFlight Build 11 and needs a new build before users see that note.
+- Draft PR #30 (`feat/yard-private-meetup-pin`, stacked on PR #29) remains unmerged; `main` untouched.

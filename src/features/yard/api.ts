@@ -495,6 +495,8 @@ export interface OfferDetail {
   seller_arrived_at: string | null;
   buyer_arrived_at: string | null;
   is_seller: boolean;
+  /** Who is looking: the seller, the buyer, or an Owner who isn't part of the exchange. */
+  viewer_role?: 'seller' | 'buyer' | 'owner';
   listing: {
     id: string;
     title: string;
