@@ -8,15 +8,17 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { useSession } from '@/features/auth';
 import { useMyProfile } from '@/features/profile';
+import { expectsSystemBanner } from '@/features/push/foreground';
 import { logger } from '@/lib/logger';
 import { supabase } from '@/lib/supabase';
 import type { Notification } from '@/types/database';
 
 import { countUnread } from './api';
+import { hasForegroundPush, onForegroundPush } from './foreground-push';
 
 export const BANNER_AUTO_DISMISS_MS = 5000;
 
@@ -76,6 +78,21 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const client = supabase;
     if (!client || !userId) return;
+    let cancelled = false;
+    let sequence = 0;
+    let displayedSequence = 0;
+    const pending = new Set<string>();
+    const unsubscribePush = onForegroundPush((id) => {
+      pending.delete(id);
+      setBannerState((prev) => (prev?.userId === userId && prev.item.id === id ? null : prev));
+    });
+
+    const showBanner = (incoming: Notification, order: number) => {
+      if (cancelled || hasForegroundPush(incoming.id) || order < displayedSequence) return;
+      displayedSequence = order;
+      setBannerState({ userId, item: incoming });
+    };
+
     const channel = client
       .channel(`notifications:${userId}`)
       .on(
@@ -90,7 +107,34 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
                 const oldest = shownBannerIds.current.values().next().value;
                 if (typeof oldest === 'string') shownBannerIds.current.delete(oldest);
               }
-              setBannerState({ userId, item: incoming });
+              sequence += 1;
+              const order = sequence;
+              if (Platform.OS === 'ios' || Platform.OS === 'android') {
+                if (!hasForegroundPush(incoming.id)) {
+                  pending.add(incoming.id);
+                  expectsSystemBanner(userId, incoming)
+                    .catch((error: unknown) => {
+                      logger.error('Checking system notification banners failed', error);
+                      return false;
+                    })
+                    .then((systemBanner) => {
+                      if (!pending.delete(incoming.id)) return;
+                      if (!systemBanner) showBanner(incoming, order);
+                    });
+                }
+              } else {
+                showBanner(incoming, order);
+              }
+            }
+          } else if (payload.eventType === 'UPDATE') {
+            const updated = payload.new as Record<string, unknown>;
+            if (typeof updated.id === 'string' && updated.read_at) {
+              pending.delete(updated.id);
+            }
+          } else if (payload.eventType === 'DELETE') {
+            const removed = payload.old as Record<string, unknown>;
+            if (typeof removed.id === 'string') {
+              pending.delete(removed.id);
             }
           }
           refresh();
@@ -105,6 +149,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       if (state === 'active') refresh();
     });
     return () => {
+      cancelled = true;
+      pending.clear();
+      unsubscribePush();
       sub.remove();
       void client.removeChannel(channel);
     };

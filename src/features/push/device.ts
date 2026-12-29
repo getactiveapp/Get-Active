@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
+import { IosAlertStyle } from 'expo-notifications/build/NotificationPermissions.types';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
@@ -39,6 +40,20 @@ export async function devicePushState(): Promise<DevicePushState> {
   const permission = await Notifications.getPermissionsAsync();
   if (permission.granted) return (await SecureStore.getItemAsync(TOKEN_KEY)) ? 'on' : 'off';
   return permission.canAskAgain ? 'off' : 'blocked';
+}
+
+/** The registered token when this phone can display system notification banners. */
+export async function systemBannerToken(): Promise<string | null> {
+  if (!platform() || !pushProjectId()) return null;
+  const permission = await Notifications.getPermissionsAsync();
+  if (!permission.granted) return null;
+  if (
+    Platform.OS === 'ios' &&
+    (permission.ios?.allowsAlert === false || permission.ios?.alertStyle === IosAlertStyle.NONE)
+  ) {
+    return null;
+  }
+  return (await SecureStore.getItemAsync(TOKEN_KEY)) || null;
 }
 
 /** Android needs a channel before anything shows. Brand red light. */

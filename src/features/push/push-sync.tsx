@@ -4,22 +4,25 @@ import { useEffect } from 'react';
 
 import { useSession } from '@/features/auth';
 import { markRead, notificationHref, useNotifications } from '@/features/notifications';
+import { recordForegroundPush } from '@/features/notifications/foreground-push';
 import { useMyProfile } from '@/features/profile';
 import { logger } from '@/lib/logger';
 import type { Json } from '@/types/database';
 
 import { ensurePushPermissionAndRegister, syncAppBadgeCount } from './device';
 
-// While the app is open, NotificationBanner renders live alerts immediately from Realtime,
-// so suppress the duplicate OS foreground banner while still playing sound & listing it.
+// While the app is open, show the regular system banner. NotificationsProvider suppresses
+// the in-app banner for the same notification.
 Notifications.setNotificationHandler({
-  handleNotification: () =>
-    Promise.resolve({
-      shouldShowBanner: false,
+  handleNotification: (notification) => {
+    recordForegroundPush(notification);
+    return Promise.resolve({
+      shouldShowBanner: true,
       shouldShowList: true,
       shouldPlaySound: true,
       shouldSetBadge: false,
-    }),
+    });
+  },
 });
 
 function openFromPush(response: Notifications.NotificationResponse) {
