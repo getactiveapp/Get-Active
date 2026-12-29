@@ -78,6 +78,9 @@ export default function YardOfferScreen() {
     );
   }
   const o = offer.data;
+  // An Owner who isn't the buyer or seller can view the meetup (Owners can see everything)
+  // but can't check in, complete or cancel it.
+  const ownerViewer = o.viewer_role === 'owner';
   const tz = campus.timeZone;
   const window = o.meetup_at ? arrivalWindow(o.meetup_at, now) : null;
   const iArrived = o.is_seller ? o.seller_arrived_at : o.buyer_arrived_at;
@@ -174,6 +177,11 @@ export default function YardOfferScreen() {
                 radiusM={o.meetup_spot.radius_m}
                 height={180}
               />
+              <Text variant="caption" color="textSecondary" testID="yard-offer-meetup-private">
+                {ownerViewer
+                  ? 'Private: only the buyer and the seller can see this meetup spot.'
+                  : `Private: only you and the ${o.is_seller ? 'buyer' : 'seller'} can see this meetup spot.`}
+              </Text>
               <Text variant="caption" color="textMuted">
                 Meetups happen on campus only. Check in when you’re on campus and within{' '}
                 {formatDistance(o.meetup_spot.radius_m)} of the pin. Your location is checked once
@@ -197,7 +205,7 @@ export default function YardOfferScreen() {
               ? `at the meetup place (${formatEventTime(new Date(theyArrived), tz)})`
               : 'not checked in'}
           </Text>
-          {o.meetup_spot && !iArrived && window === 'open' ? (
+          {o.meetup_spot && !iArrived && window === 'open' && !ownerViewer ? (
             <Button
               label="I’m at the meetup spot"
               loading={busy === 'arrive'}
@@ -221,7 +229,7 @@ export default function YardOfferScreen() {
       {result ? (
         <Notice tone={result.tone === 'info' ? 'brand' : result.tone} message={result.message} />
       ) : null}
-      {o.status === 'accepted' && o.is_seller ? (
+      {o.status === 'accepted' && o.is_seller && !ownerViewer ? (
         <Button
           label="Mark exchange done"
           variant={Boolean(iArrived) || !o.meetup_spot || window === 'over' ? 'primary' : 'outline'}
@@ -237,7 +245,7 @@ export default function YardOfferScreen() {
           }
         />
       ) : null}
-      {o.status === 'accepted' || (o.status === 'pending' && !o.is_seller) ? (
+      {!ownerViewer && (o.status === 'accepted' || (o.status === 'pending' && !o.is_seller)) ? (
         <Button
           label={o.is_seller ? 'Cancel this exchange' : 'Withdraw'}
           variant="outline"
