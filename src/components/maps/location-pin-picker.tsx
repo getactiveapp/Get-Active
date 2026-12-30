@@ -1,18 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import MapView, {
-  Circle,
-  Marker,
-  type MapPressEvent,
-  type MarkerDragStartEndEvent,
-} from 'react-native-maps';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View } from 'react-native';
 
 import { Button, Notice, Text } from '@/components/ui';
 import { currentFix, formatDistance, requestLocationAccess } from '@/features/attendance';
 import { distanceMeters } from '@/features/attendance/geo';
-import { palette, useTheme, useResponsive } from '@/theme';
+import { palette, useResponsive, useTheme } from '@/theme';
 
-import { DEFAULT_CAMPUS_POINT, nativeMapProvider, regionForPoint, type MapPoint } from './helpers';
+import { DEFAULT_CAMPUS_POINT, regionForPoint, type MapPoint } from './helpers';
+import { NativeMap } from './native-map';
+import type { NativeMapCircle, NativeMapMarker, NativeMapRef } from './native-map.types';
 
 export interface LocationPinPickerProps {
   value: MapPoint | null;
@@ -32,7 +28,7 @@ export interface LocationPinPickerProps {
 }
 
 /**
- * Interactive native map pin picker (Apple Maps on iOS, Google Maps on Android).
+ * Interactive native map pin picker (Apple Maps on iOS, MapLibre + OpenFreeMap on Android).
  * Tap anywhere on the map or drag the pin — no raw latitude/longitude typing required.
  */
 export function LocationPinPicker({
@@ -49,7 +45,7 @@ export function LocationPinPicker({
   const { mapHeight } = useResponsive();
   const resolvedHeight = height ?? mapHeight(240);
   const { colors, radius, scheme, spacing } = useTheme();
-  const mapRef = useRef<MapView | null>(null);
+  const mapRef = useRef<NativeMapRef | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
 
@@ -72,19 +68,13 @@ export function LocationPinPicker({
   const outsideBoundary =
     distanceFromCampus !== null && boundaryM != null && distanceFromCampus > boundaryM;
 
-  function handleMapPress(e: MapPressEvent) {
-    const coord = e.nativeEvent?.coordinate;
-    if (!coord) return;
-    setLocationError(null);
-    onChange({ latitude: coord.latitude, longitude: coord.longitude }, { accuracy: null });
-  }
-
-  function handleDragEnd(e: MarkerDragStartEndEvent) {
-    const coord = e.nativeEvent?.coordinate;
-    if (!coord) return;
-    setLocationError(null);
-    onChange({ latitude: coord.latitude, longitude: coord.longitude }, { accuracy: null });
-  }
+  const handlePointPicked = useCallback(
+    (coord: MapPoint) => {
+      setLocationError(null);
+      onChange({ latitude: coord.latitude, longitude: coord.longitude }, { accuracy: null });
+    },
+    [onChange],
+  );
 
   async function locateCurrentSpot() {
     setLocating(true);
@@ -117,6 +107,47 @@ export function LocationPinPicker({
     mapRef.current?.animateToRegion(regionForPoint(fallbackCenter, radiusM ?? 400), 300);
   }
 
+  const circles = useMemo<NativeMapCircle[]>(() => {
+    const list: NativeMapCircle[] = [];
+    if (campus && boundaryM) {
+      list.push({
+        id: 'boundary',
+        testID: 'location-pin-picker-boundary',
+        center: campus,
+        radiusM: boundaryM,
+        strokeColor: colors.border,
+        fillColor: 'rgba(128, 128, 136, 0.08)',
+        strokeWidth: 1.5,
+      });
+    }
+    if (value && radiusM && radiusM > 0) {
+      list.push({
+        id: 'radius',
+        testID: 'location-pin-picker-radius',
+        center: value,
+        radiusM,
+        strokeColor: palette.red[550],
+        fillColor: 'rgba(201, 54, 48, 0.16)',
+        strokeWidth: 2,
+      });
+    }
+    return list;
+  }, [boundaryM, campus, colors.border, radiusM, value]);
+
+  const markers = useMemo<NativeMapMarker[]>(() => {
+    if (!value) return [];
+    return [
+      {
+        id: 'picked-pin',
+        testID: 'location-pin-picker-marker',
+        coordinate: value,
+        color: palette.red[550],
+        draggable: true,
+        onDragEnd: handlePointPicked,
+      },
+    ];
+  }, [handlePointPicked, value]);
+
   return (
     <View testID={testID ?? 'location-pin-picker'} style={{ gap: spacing.sm }}>
       <View
@@ -129,48 +160,15 @@ export function LocationPinPicker({
           backgroundColor: colors.card,
         }}
       >
-        <MapView
+        <NativeMap
           ref={mapRef}
           testID="location-pin-picker-map"
-          provider={nativeMapProvider()}
-          style={StyleSheet.absoluteFill}
           initialRegion={initialRegion}
-          userInterfaceStyle={scheme}
-          onPress={handleMapPress}
-          pitchEnabled={false}
-          rotateEnabled={false}
-          toolbarEnabled={false}
-        >
-          {campus && boundaryM ? (
-            <Circle
-              testID="location-pin-picker-boundary"
-              center={campus}
-              radius={boundaryM}
-              strokeColor={colors.border}
-              fillColor="rgba(128, 128, 136, 0.08)"
-              strokeWidth={1.5}
-            />
-          ) : null}
-          {value && radiusM && radiusM > 0 ? (
-            <Circle
-              testID="location-pin-picker-radius"
-              center={value}
-              radius={radiusM}
-              strokeColor={palette.red[550]}
-              fillColor="rgba(201, 54, 48, 0.16)"
-              strokeWidth={2}
-            />
-          ) : null}
-          {value ? (
-            <Marker
-              testID="location-pin-picker-marker"
-              coordinate={value}
-              draggable
-              onDragEnd={handleDragEnd}
-              pinColor={palette.red[550]}
-            />
-          ) : null}
-        </MapView>
+          scheme={scheme}
+          onPress={handlePointPicked}
+          circles={circles}
+          markers={markers}
+        />
       </View>
 
       <Text variant="caption" color="textMuted">

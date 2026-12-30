@@ -1,11 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import MapView, { Circle, Marker } from 'react-native-maps';
 
 import { Button, Text } from '@/components/ui';
-import { palette, useTheme, useResponsive } from '@/theme';
+import { palette, useResponsive, useTheme } from '@/theme';
 
-import { nativeMapProvider, openInNativeMaps, regionForPoint, type MapPoint } from './helpers';
+import { openInNativeMaps, regionForPoint, type MapPoint } from './helpers';
+import { NativeMap } from './native-map';
+import type { NativeMapCircle, NativeMapMarker } from './native-map.types';
 
 export interface LocationMapPreviewProps {
   point: MapPoint;
@@ -23,8 +25,8 @@ export interface LocationMapPreviewProps {
 }
 
 /**
- * Read-only interactive native map (Apple Maps on iOS, Google Maps on Android) showing a pin,
- * optional check-in radius circle, location label, and an "Open in Maps" button.
+ * Read-only interactive native map (Apple Maps on iOS, MapLibre + OpenFreeMap on Android)
+ * showing a pin, optional check-in radius circle, location label, and an "Open in Maps" button.
  */
 export function LocationMapPreview({
   point,
@@ -41,7 +43,48 @@ export function LocationMapPreview({
   const { mapHeight } = useResponsive();
   const resolvedHeight = height ?? mapHeight(190);
   const { colors, radius, scheme, spacing } = useTheme();
-  const region = regionForPoint(point, radiusM);
+  const region = useMemo(() => regionForPoint(point, radiusM), [point, radiusM]);
+
+  const circles = useMemo<NativeMapCircle[]>(() => {
+    const list: NativeMapCircle[] = [];
+    if (campus && boundaryM) {
+      list.push({
+        id: 'boundary',
+        testID: 'location-map-boundary-circle',
+        center: campus,
+        radiusM: boundaryM,
+        strokeColor: colors.border,
+        fillColor: 'rgba(128, 128, 136, 0.08)',
+        strokeWidth: 1.5,
+      });
+    }
+    if (radiusM && radiusM > 0) {
+      list.push({
+        id: 'radius',
+        testID: 'location-map-radius-circle',
+        center: point,
+        radiusM,
+        strokeColor: palette.red[550],
+        fillColor: 'rgba(201, 54, 48, 0.16)',
+        strokeWidth: 2,
+      });
+    }
+    return list;
+  }, [boundaryM, campus, colors.border, point, radiusM]);
+
+  const markers = useMemo<NativeMapMarker[]>(
+    () => [
+      {
+        id: 'preview-pin',
+        testID: 'location-map-preview-marker',
+        coordinate: point,
+        title: label ?? undefined,
+        description: subtitle ?? undefined,
+        color: palette.red[550],
+      },
+    ],
+    [label, point, subtitle],
+  );
 
   return (
     <View
@@ -55,47 +98,16 @@ export function LocationMapPreview({
       }}
     >
       <View style={{ height: resolvedHeight, width: '100%' }}>
-        <MapView
+        <NativeMap
           testID="location-map-preview-map"
-          provider={nativeMapProvider()}
-          style={StyleSheet.absoluteFill}
           initialRegion={region}
           region={region}
-          userInterfaceStyle={scheme}
+          scheme={scheme}
           scrollEnabled
           zoomEnabled
-          pitchEnabled={false}
-          rotateEnabled={false}
-          toolbarEnabled={false}
-        >
-          {campus && boundaryM ? (
-            <Circle
-              testID="location-map-boundary-circle"
-              center={campus}
-              radius={boundaryM}
-              strokeColor={colors.border}
-              fillColor="rgba(128, 128, 136, 0.08)"
-              strokeWidth={1.5}
-            />
-          ) : null}
-          {radiusM && radiusM > 0 ? (
-            <Circle
-              testID="location-map-radius-circle"
-              center={point}
-              radius={radiusM}
-              strokeColor={palette.red[550]}
-              fillColor="rgba(201, 54, 48, 0.16)"
-              strokeWidth={2}
-            />
-          ) : null}
-          <Marker
-            testID="location-map-preview-marker"
-            coordinate={point}
-            title={label ?? undefined}
-            description={subtitle ?? undefined}
-            pinColor={palette.red[550]}
-          />
-        </MapView>
+          circles={circles}
+          markers={markers}
+        />
       </View>
 
       {label || subtitle || showOpenButton ? (

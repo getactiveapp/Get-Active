@@ -1,10 +1,13 @@
 import { Linking, Platform } from 'react-native';
-import { PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 
-export interface MapPoint {
-  latitude: number;
-  longitude: number;
-}
+import {
+  mapEngineForPlatform,
+  type MapEngine,
+  type MapPoint,
+  type MapRegion,
+} from './maplibre-config';
+
+export type { MapEngine, MapPoint, MapRegion };
 
 /** Central State University, Wilberforce OH — fallback center when a campus has no saved pin yet. */
 export const DEFAULT_CAMPUS_POINT: MapPoint = {
@@ -13,16 +16,21 @@ export const DEFAULT_CAMPUS_POINT: MapPoint = {
 };
 
 /**
- * Native map provider:
+ * Native map provider for react-native-maps (used on iOS only; Android uses MapLibre Native):
  * - iOS: undefined -> free native Apple Maps (no API key required)
- * - Android: PROVIDER_GOOGLE -> free native Google Maps SDK for Android
+ * - Android: never uses Google Maps SDK; NativeMap (.android.tsx) renders via MapLibre + OpenFreeMap
  */
-export function nativeMapProvider() {
-  return Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined;
+export function nativeMapProvider(): undefined {
+  return undefined;
+}
+
+/** Active map rendering engine for the current platform ('apple' on iOS, 'maplibre' on Android). */
+export function activeMapEngine(os: string = Platform.OS): MapEngine {
+  return mapEngineForPlatform(os);
 }
 
 /** Compute a map region framing a single pin (and optional radius circle in metres). */
-export function regionForPoint(point: MapPoint, radiusM?: number | null): Region {
+export function regionForPoint(point: MapPoint, radiusM?: number | null): MapRegion {
   if (radiusM && radiusM > 0) {
     // Frame roughly 3.2x the radius across the viewport with comfortable minimum zoom
     const spanMeters = Math.max(radiusM * 3.4, 280);
@@ -48,7 +56,7 @@ export function regionForPoint(point: MapPoint, radiusM?: number | null): Region
 export function regionForPoints(
   points: readonly MapPoint[],
   fallback: MapPoint = DEFAULT_CAMPUS_POINT,
-): Region {
+): MapRegion {
   if (points.length === 0) {
     return {
       latitude: fallback.latitude,
@@ -94,7 +102,7 @@ export function regionForPoints(
   };
 }
 
-/** Deep link to Apple Maps on iOS or Google Maps on Android for turn-by-turn directions. */
+/** Deep link to Apple Maps on iOS or the device's default geo/maps handler on Android. */
 export function externalMapsUrl(
   point: MapPoint,
   label?: string | null,
@@ -109,21 +117,11 @@ export function externalMapsUrl(
 }
 
 export async function openInNativeMaps(point: MapPoint, label?: string | null): Promise<boolean> {
-  const url = externalMapsUrl(point, label, Platform.OS);
+  const url = externalMapsUrl(point, label);
   try {
     await Linking.openURL(url);
     return true;
   } catch {
-    if (Platform.OS === 'android') {
-      try {
-        await Linking.openURL(
-          `https://www.google.com/maps/search/?api=1&query=${point.latitude.toFixed(6)},${point.longitude.toFixed(6)}`,
-        );
-        return true;
-      } catch {
-        return false;
-      }
-    }
     return false;
   }
 }

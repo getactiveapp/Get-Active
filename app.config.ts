@@ -69,11 +69,6 @@ const suffix: Record<AppVariant, { name: string; id: string; scheme: string }> =
   production: { name: '', id: '', scheme: 'getactive' },
 };
 
-const androidGoogleMapsApiKey =
-  process.env.EXPO_PUBLIC_ANDROID_GOOGLE_MAPS_API_KEY ||
-  process.env.GOOGLE_MAPS_ANDROID_API_KEY ||
-  undefined;
-
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: `Get Active${suffix[variant].name}`,
@@ -116,6 +111,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
     // Back-up of app data is disabled so auth tokens are never copied off device.
     allowBackup: false,
+    // Firebase Cloud Messaging config for production Android push notifications (com.getactive.app).
+    // Supplied as a file-type EAS environment variable (GOOGLE_SERVICES_JSON) during cloud builds.
+    googleServicesFile:
+      variant === 'production' ? process.env.GOOGLE_SERVICES_JSON || undefined : undefined,
   },
   web: {
     bundler: 'metro',
@@ -127,12 +126,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-secure-store',
     'expo-font',
     'expo-image',
-    [
-      'react-native-maps',
-      // iOS uses Apple Maps by default ($0, no API key). Android uses Google Maps SDK for Android
-      // (free standard map loads) when an API key is provided via EAS/env.
-      androidGoogleMapsApiKey ? { androidGoogleMapsApiKey } : {},
-    ],
+    // iOS uses Apple Maps via react-native-maps ($0, no API key). Passing no Android Google Maps
+    // key ensures com.google.android.geo.API_KEY is stripped from AndroidManifest.xml.
+    'react-native-maps',
+    // Android uses MapLibre Native with free, keyless OpenFreeMap vector tiles.
+    '@maplibre/maplibre-react-native',
     [
       'expo-image-picker',
       {
