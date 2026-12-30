@@ -168,7 +168,6 @@ export default function YardScreen() {
   return (
     <Screen
       inTabBar
-      maxWidth="wide"
       refreshing={false}
       onRefresh={first.reload}
       header={

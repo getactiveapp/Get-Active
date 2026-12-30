@@ -273,7 +273,7 @@ export default function HomeScreen() {
   // Development preview without an account: no personal data exists.
   if (devPreview && status !== 'signed_in') {
     return (
-      <Screen inTabBar maxWidth="wide">
+      <Screen inTabBar>
         {header}
         <CampusSearchBar />
         <EmptyState
@@ -306,7 +306,6 @@ export default function HomeScreen() {
   return (
     <Screen
       inTabBar
-      maxWidth="wide"
       refreshing={false}
       onRefresh={() => {
         home.reload();

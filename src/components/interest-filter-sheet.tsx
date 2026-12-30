@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chip } from '@/components/chip';
 import { Button, LoadingState, Notice, Text } from '@/components/ui';
 import { DATE_WINDOWS, type DateWindow, type EventSort } from '@/features/events';
-import { useResponsive, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 import type { Interest } from '@/types/database';
 
 export interface EventsMoreFilters {
@@ -41,7 +41,6 @@ export function InterestFilterSheet({
   moreFilters,
 }: InterestFilterSheetProps) {
   const { colors, radius, spacing } = useTheme();
-  const { isWide, sheetMaxWidth } = useResponsive();
   const insets = useSafeAreaInsets();
   const toggle = (key: string) =>
     onChange(selected.includes(key) ? selected.filter((k) => k !== key) : [...selected, key]);
@@ -78,7 +77,6 @@ export function InterestFilterSheet({
           backgroundColor: colors.background,
           borderTopLeftRadius: radius.lg,
           borderTopRightRadius: radius.lg,
-          ...(isWide ? { width: '100%', maxWidth: sheetMaxWidth, alignSelf: 'center' } : {}),
           padding: spacing.lg,
           paddingBottom: spacing.lg + insets.bottom,
           gap: spacing.md,

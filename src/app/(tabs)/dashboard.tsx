@@ -108,7 +108,6 @@ export default function DashboardScreen() {
   return (
     <Screen
       inTabBar
-      maxWidth="wide"
       refreshing={false}
       onRefresh={() => {
         overview.reload();

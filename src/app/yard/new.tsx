@@ -41,7 +41,7 @@ export default function NewYardListingScreen() {
     );
   }
   return (
-    <Screen maxWidth="narrow" edges={['left', 'right']} keyboardAware>
+    <Screen edges={['left', 'right']} keyboardAware>
       <YardListingForm
         listing={null}
         categories={choices.data.categories}

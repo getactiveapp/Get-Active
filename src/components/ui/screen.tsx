@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 
-import { useResponsive, useTheme, type ContentWidth } from '@/theme';
+import { useResponsive, useTheme } from '@/theme';
 
 export interface ScreenProps {
   children: ReactNode;
@@ -38,12 +38,6 @@ export interface ScreenProps {
   inTabBar?: boolean;
   /** Floating content (e.g. a chat bubble) drawn over the screen. */
   overlay?: ReactNode;
-  /**
-   * Maximum centered content width on tablets and laptops (default 'default' = 760pt).
-   * Use 'narrow' (600pt) for forms/auth, 'wide' (1120pt) for multi-column discovery screens,
-   * or 'full' for edge-to-edge layouts.
-   */
-  maxWidth?: ContentWidth;
 }
 
 export function Screen({
@@ -58,17 +52,15 @@ export function Screen({
   header,
   inTabBar = false,
   overlay,
-  maxWidth = 'default',
 }: ScreenProps) {
   const { colors, spacing, scheme } = useTheme();
-  const { horizontalPadding, maxContentWidth } = useResponsive();
+  const { horizontalPadding } = useResponsive();
   const insets = useSafeAreaInsets();
   // Android draws edge-to-edge: without this, the last items (e.g. "Save draft")
   // end up behind the system navigation bar.
   const bottomInset = inTabBar || edges.includes('bottom') ? 0 : insets.bottom;
-  const cap = maxContentWidth(maxWidth);
-  const frameStyle: ViewStyle =
-    cap !== undefined ? { width: '100%', maxWidth: cap, alignSelf: 'center' } : { width: '100%' };
+  // Edge to edge on every device: content and header span the full screen width.
+  const frameStyle: ViewStyle = { width: '100%' };
   const padX = padded ? horizontalPadding : 0;
 
   const inner: ViewStyle = {

@@ -27,7 +27,7 @@ function tabIcon(active: IconName, inactive: IconName) {
 
 export default function TabsLayout() {
   const { colors, scheme } = useTheme();
-  const { width, isWide, isCompact } = useResponsive();
+  const { isWide, isCompact } = useResponsive();
   const profile = useMyProfile();
   const perms = usePermissions();
   // UI only: the dashboard's data is permission-checked by the server.
@@ -36,9 +36,6 @@ export default function TabsLayout() {
     canSeeDashboard(profile.status === 'ready' ? profile.profile.account_type : null, (p) =>
       perms.permissions.has(p),
     );
-
-  // Center tab items on wide screens (iPads & laptops) instead of stretching across 1440px.
-  const wideBarPadding = isWide ? Math.max(24, Math.round((width - 680) / 2)) : 0;
 
   return (
     <Tabs
@@ -52,7 +49,6 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: colors.tabBar,
           borderTopColor: scheme === 'light' ? colors.border : colors.tabBar,
-          paddingHorizontal: wideBarPadding,
         },
         tabBarLabelStyle: {
           fontWeight: '600',

@@ -155,7 +155,7 @@ export default function EventsScreen() {
 
   if (devPreview && status !== 'signed_in') {
     return (
-      <Screen inTabBar maxWidth="wide">
+      <Screen inTabBar>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <BackToHomeButton />
           <Text variant="title">Events</Text>
@@ -250,7 +250,6 @@ export default function EventsScreen() {
   return (
     <Screen
       inTabBar
-      maxWidth="wide"
       header={header}
       refreshing={false}
       onRefresh={first.reload}

@@ -104,7 +104,7 @@ export default function NewEventScreen() {
   }
 
   return (
-    <Screen edges={['left', 'right']} maxWidth="narrow" keyboardAware>
+    <Screen edges={['left', 'right']} keyboardAware>
       <View
         style={{
           flexDirection: 'row',

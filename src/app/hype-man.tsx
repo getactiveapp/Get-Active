@@ -162,12 +162,9 @@ function Chat({
   initialPrompt?: string;
 }) {
   const { colors, radius, spacing } = useTheme();
-  const { horizontalPadding, maxContentWidth } = useResponsive();
-  const chatFrame = {
-    width: '100%' as const,
-    maxWidth: maxContentWidth('default'),
-    alignSelf: 'center' as const,
-  };
+  const { horizontalPadding } = useResponsive();
+  // The chat area spans the full screen width; only individual bubbles are capped (see Bubble).
+  const chatFrame = { width: '100%' as const };
   const insets = useSafeAreaInsets();
   const scroll = useRef<ScrollViewInstance>(null);
   const [conversationId, setConversationId] = useState<string | null>(initial?.id ?? null);

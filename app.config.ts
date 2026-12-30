@@ -80,7 +80,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   slug: 'get-active',
   owner: process.env.EXPO_OWNER || undefined,
   version: '1.0.0', // launch version confirmed by Jalen (t82s670)
-  // Allow rotation on iPads, Android tablets, and laptops/browsers.
+  // 'default' leaves rotation unrestricted at the Expo level so iPads, Android tablets, and
+  // laptops/browsers can rotate. Phones are kept upright separately: iOS via the per-idiom
+  // Info.plist keys below, Android phones via a runtime lock at startup (src/lib/orientation-lock.ts).
+  // Setting 'portrait' here would also lock iPads and Android tablets.
   orientation: 'default',
   icon: './assets/images/icon.png',
   scheme: suffix[variant].scheme,
@@ -91,6 +94,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     supportsTablet: true,
     // Allow iPad Split View, Slide Over, Stage Manager, and Apple Silicon Mac window resizing.
     requireFullScreen: false,
+    // Phones stay upright; iPads (and the app on Apple Silicon Macs) support all four orientations,
+    // which iPad multitasking (Split View, Slide Over, Stage Manager) requires.
+    infoPlist: {
+      UISupportedInterfaceOrientations: ['UIInterfaceOrientationPortrait'],
+      'UISupportedInterfaceOrientations~ipad': [
+        'UIInterfaceOrientationPortrait',
+        'UIInterfaceOrientationPortraitUpsideDown',
+        'UIInterfaceOrientationLandscapeLeft',
+        'UIInterfaceOrientationLandscapeRight',
+      ],
+    },
     config: { usesNonExemptEncryption: false },
   },
   android: {

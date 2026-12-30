@@ -12,27 +12,20 @@ import { spacing } from './spacing';
 export const BREAKPOINTS = {
   compactMax: 359,
   tablet: 768,
+  /** Large tablets and iPad landscape: 3 card columns. */
+  largeTablet: 1024,
   desktop: 1200,
+  /** Wide laptops and desktops: 4 card columns. */
+  wideDesktop: 1400,
 } as const;
 
 export type ScreenSize = 'compact' | 'phone' | 'tablet' | 'desktop';
 
 /**
- * Content width presets for Screen and top-level containers:
- * - narrow:  auth screens, forms, and long-form reading (max 600pt)
- * - default: detail screens, social feeds, profile, settings, chat (max 760pt)
- * - wide:    discovery grids like Home, The Yard, Events, Dashboard (max 1120pt)
- * - full:    unconstrained (edge-to-edge)
+ * Every screen and feature stretches edge to edge on every device (Jalen, Dec 29, 2026), so
+ * there are no centered max-width columns. Content width only depends on the side padding.
  */
-export type ContentWidth = 'narrow' | 'default' | 'wide' | 'full' | number;
-
 export type GridPreset = 'cards' | 'posts';
-
-export const CONTENT_MAX_WIDTH: Record<Exclude<ContentWidth, 'full' | number>, number> = {
-  narrow: 600,
-  default: 760,
-  wide: 1120,
-};
 
 export interface ResponsiveLayout {
   width: number;
@@ -52,25 +45,15 @@ export interface ResponsiveLayout {
   isLandscape: boolean;
   /** Recommended horizontal page padding for the current viewport width. */
   horizontalPadding: number;
-  /** Maximum width for modal bottom sheets and dialogs on wide screens. */
-  sheetMaxWidth: number;
-  /** Resolve a ContentWidth preset or custom number to a pixel maxWidth (or undefined for full). */
-  maxContentWidth: (variant?: ContentWidth) => number | undefined;
   /**
-   * Inner usable width (in pt/px) inside a Screen with the given ContentWidth and padding.
+   * Inner usable width (in pt/px) across the full screen, minus side padding when padded.
    * Useful for carousels, galleries, and aspect-ratio media that need a concrete width.
    */
-  contentWidth: (variant?: ContentWidth, padded?: boolean) => number;
+  contentWidth: (padded?: boolean) => number;
   /** Recommended column count for ResponsiveGrid. */
   columns: (preset?: GridPreset) => number;
   /** Sensible map height scaled for compact phones, standard phones, and tablets/laptops. */
   mapHeight: (baseHeight?: number) => number;
-}
-
-export function resolveMaxContentWidth(variant: ContentWidth = 'default'): number | undefined {
-  if (variant === 'full') return undefined;
-  if (typeof variant === 'number') return variant;
-  return CONTENT_MAX_WIDTH[variant];
 }
 
 /** Pure helper computing responsive layout values from viewport dimensions. */
@@ -97,23 +80,23 @@ export function getResponsiveLayout(rawWidth: number, rawHeight: number): Respon
   // Keep standard phones identical to spacing.lg (16pt); give 320pt phones a bit more room (12pt)
   // and tablets/laptops comfortable breathing room (24pt).
   const horizontalPadding = isCompact ? spacing.md : isWide ? spacing.xl : spacing.lg;
-  const sheetMaxWidth = 540;
-
-  const maxContentWidth = (variant: ContentWidth = 'default') => resolveMaxContentWidth(variant);
-
-  const contentWidth = (variant: ContentWidth = 'default', padded = true) => {
-    const cap = resolveMaxContentWidth(variant);
-    const outer = cap !== undefined ? Math.min(width, cap) : width;
+  const contentWidth = (padded = true) => {
+    const outer = width;
     const pad = padded ? horizontalPadding * 2 : 0;
     return Math.max(0, outer - pad);
   };
 
   const columns = (preset: GridPreset = 'cards') => {
+    // Cards fill the width with more columns as the screen grows:
+    // 1 on phones, 2 on small tablets, 3 on large tablets / iPad landscape, 4 on wide laptops.
     if (preset === 'posts') {
+      // Posts are taller and text-heavy, so they grow a little more slowly.
+      if (width >= BREAKPOINTS.desktop) return 3;
       return isWide ? 2 : 1;
     }
-    if (isDesktop) return 3;
-    if (isTablet) return 2;
+    if (width >= BREAKPOINTS.wideDesktop) return 4;
+    if (width >= BREAKPOINTS.largeTablet) return 3;
+    if (isWide) return 2;
     return 1;
   };
 
@@ -138,8 +121,6 @@ export function getResponsiveLayout(rawWidth: number, rawHeight: number): Respon
     isWide,
     isLandscape,
     horizontalPadding,
-    sheetMaxWidth,
-    maxContentWidth,
     contentWidth,
     columns,
     mapHeight,

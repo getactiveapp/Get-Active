@@ -58,7 +58,7 @@ export default function SignUpScreen() {
 
   if (!supabase) {
     return (
-      <Screen maxWidth="narrow">
+      <Screen>
         <Notice
           tone="error"
           title="Backend not configured"
@@ -123,7 +123,7 @@ export default function SignUpScreen() {
 
   if (!accountType) {
     return (
-      <Screen maxWidth="narrow">
+      <Screen>
         <Text variant="title">Create your account</Text>
         <ChoiceList
           label="I am a…"
@@ -145,7 +145,7 @@ export default function SignUpScreen() {
 
   const needsJobTitle = accountType === 'faculty' || accountType === 'staff';
   return (
-    <Screen maxWidth="narrow" keyboardAware>
+    <Screen keyboardAware>
       <View style={{ gap: spacing.xs }}>
         <Text variant="title">{ACCOUNT_TYPE_LABELS[accountType]} account</Text>
         <Text color="textMuted">{ACCOUNT_TYPE_DESCRIPTIONS[accountType]}</Text>

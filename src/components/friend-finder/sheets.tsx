@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/avatar';
 import { Button, Text } from '@/components/ui';
 import type { FriendFinderCandidate } from '@/features/social';
-import { useResponsive, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
 import { CardLine, InterestPill, majorLine, VerifiedBadge } from './card';
 
@@ -27,7 +27,6 @@ export function ProfileSheet({
   onBlock: () => void;
 }) {
   const { colors, spacing, radius } = useTheme();
-  const { isWide, sheetMaxWidth } = useResponsive();
   const insets = useSafeAreaInsets();
   const c = candidate;
   const shared = new Set(c?.shared_interests ?? []);
@@ -48,7 +47,6 @@ export function ProfileSheet({
             borderTopLeftRadius: radius.xl,
             borderTopRightRadius: radius.xl,
             paddingBottom: insets.bottom + spacing.md,
-            ...(isWide ? { width: '100%', maxWidth: sheetMaxWidth, alignSelf: 'center' } : {}),
           }}
         >
           <View
@@ -155,7 +153,6 @@ export function MatchModal({
   onClose: () => void;
 }) {
   const { colors, spacing } = useTheme();
-  const { maxContentWidth } = useResponsive();
   const insets = useSafeAreaInsets();
   const event = match?.shared_events[0];
   return (
@@ -176,8 +173,6 @@ export function MatchModal({
               alignItems: 'center',
               gap: spacing.lg,
               width: '100%',
-              maxWidth: maxContentWidth('narrow'),
-              alignSelf: 'center',
             }}
           >
             <Ionicons name="heart" size={40} color={colors.success} />

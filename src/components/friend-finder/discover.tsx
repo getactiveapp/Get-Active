@@ -45,8 +45,8 @@ type Loaded =
  */
 export function FriendFinderDiscover({ me, refreshKey, onRemaining }: DiscoverProps) {
   const { colors, scheme, spacing } = useTheme();
-  const { width: windowWidth, isWide } = useResponsive();
-  const width = isWide ? Math.min(windowWidth, 480) : windowWidth;
+  const { width: windowWidth } = useResponsive();
+  const width = windowWidth;
   const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' });
   const [queue, setQueue] = useState<FriendFinderCandidate[]>([]);
   const [remaining, setRemaining] = useState(0);
@@ -286,7 +286,6 @@ export function FriendFinderDiscover({ me, refreshKey, onRemaining }: DiscoverPr
       style={{
         flex: 1,
         gap: spacing.md,
-        ...(isWide ? { width: '100%', maxWidth: 480, alignSelf: 'center' } : {}),
       }}
     >
       {error ? <Notice tone="error" message={error} /> : null}

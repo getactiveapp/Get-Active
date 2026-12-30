@@ -58,7 +58,7 @@ export default function ForgotPasswordScreen() {
   }
 
   return (
-    <Screen maxWidth="narrow" keyboardAware>
+    <Screen keyboardAware>
       <View style={{ gap: spacing.xs }}>
         <Text variant="title">Reset your password</Text>
         <Text color="textMuted">

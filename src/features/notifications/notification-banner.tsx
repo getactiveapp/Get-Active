@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/ui';
 import { logger } from '@/lib/logger';
-import { useResponsive, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 import type { Notification } from '@/types/database';
 
 import { markRead } from './api';
@@ -29,7 +29,6 @@ export function NotificationBannerView({
   onDismiss,
 }: NotificationBannerViewProps) {
   const { colors, spacing, radius, scheme } = useTheme();
-  const { isWide } = useResponsive();
   const insets = useSafeAreaInsets();
   const [slide] = useState(() => new Animated.Value(-24));
   const [opacity] = useState(() => new Animated.Value(0));
@@ -65,7 +64,6 @@ export function NotificationBannerView({
             borderColor: scheme === 'dark' ? colors.border : colors.text,
             borderRadius: radius.md,
             shadowColor: '#000000',
-            ...(isWide ? { width: '100%', maxWidth: 520, alignSelf: 'center' } : {}),
           },
         ]}
       >

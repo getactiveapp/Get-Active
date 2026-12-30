@@ -131,8 +131,11 @@ export default function YardListingScreen() {
                 path={p}
                 width={
                   l.photo_paths.length === 1
-                    ? Math.min(contentWidth('default'), 560)
-                    : Math.min(Math.round(contentWidth('default') * 0.82), 380)
+                    ? contentWidth()
+                    : Math.min(
+                        Math.round(contentWidth() * 0.82),
+                        Math.max(380, Math.round(contentWidth() * 0.4)),
+                      )
                 }
                 label={`Photo ${i + 1} of ${l.title}`}
               />

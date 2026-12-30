@@ -121,11 +121,14 @@ export function FeaturedCarousel({
   const { colors, spacing } = useTheme();
   const { contentWidth, horizontalPadding, isCompact, isWide } = useResponsive();
   const [index, setIndex] = useState(0);
-  const available = contentWidth('wide');
-  const width = isWide
-    ? Math.min(available, events.length > 1 ? Math.round(available * 0.62) : available, 680)
-    : available;
-  const cardHeight = isWide ? 310 : isCompact ? 240 : 280;
+  // Each slide spans the full content width on every device.
+  const width = contentWidth();
+  // Phones keep their heights; wider screens grow the slide a little, capped so it never gets too tall.
+  const cardHeight = isWide
+    ? Math.min(420, Math.max(310, Math.round(width * 0.3)))
+    : isCompact
+      ? 240
+      : 280;
   const step = width + spacing.sm;
 
   function onScroll(e: NativeSyntheticEvent<NativeScrollEvent>) {
