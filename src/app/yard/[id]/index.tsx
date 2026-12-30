@@ -52,7 +52,7 @@ import {
 import { logger } from '@/lib/logger';
 import { useNow } from '@/lib/use-now';
 import { useQuery } from '@/lib/use-query';
-import { useTheme } from '@/theme';
+import { useResponsive, useTheme } from '@/theme';
 import type { AppRole } from '@/types/database';
 
 function roleLabel(type: string): string {
@@ -85,6 +85,7 @@ function useAction(reload: () => void) {
 export default function YardListingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { spacing } = useTheme();
+  const { contentWidth } = useResponsive();
   const campus = useCampus();
   const now = useNow(15_000).getTime();
   const listing = useQuery(
@@ -128,7 +129,11 @@ export default function YardListingScreen() {
               <YardPhoto
                 key={p}
                 path={p}
-                width={l.photo_paths.length === 1 ? 340 : 280}
+                width={
+                  l.photo_paths.length === 1
+                    ? Math.min(contentWidth('default'), 560)
+                    : Math.min(Math.round(contentWidth('default') * 0.82), 380)
+                }
                 label={`Photo ${i + 1} of ${l.title}`}
               />
             ))}

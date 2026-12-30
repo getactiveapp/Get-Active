@@ -70,7 +70,7 @@ export default function VerifyEmailScreen() {
   }
 
   return (
-    <Screen keyboardAware>
+    <Screen maxWidth="narrow" keyboardAware>
       <View style={{ gap: spacing.xs }}>
         <Text variant="title">Confirm your email</Text>
         <Text color="textMuted">

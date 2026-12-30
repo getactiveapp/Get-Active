@@ -9,7 +9,7 @@ import { Text } from '@/components/ui';
 import { avatarUrl } from '@/features/profile';
 import { cardChips, type FriendFinderCandidate } from '@/features/social';
 import { logger } from '@/lib/logger';
-import { palette, useTheme } from '@/theme';
+import { palette, useTheme, useResponsive } from '@/theme';
 import { cachedImageSource } from '@/lib/signed-url';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -35,6 +35,8 @@ export function useAvatarUrl(path: string | null): string | null {
 /** Full-bleed photo, or a clean initials card when someone hasn't added one. */
 export function CandidatePhoto({ path, name }: { path: string | null; name: string }) {
   const url = useAvatarUrl(path);
+  const { isCompact } = useResponsive();
+  const circle = isCompact ? 96 : 132;
   if (url)
     return (
       <Image
@@ -60,16 +62,21 @@ export function CandidatePhoto({ path, name }: { path: string | null; name: stri
     >
       <View
         style={{
-          width: 132,
-          height: 132,
-          borderRadius: 66,
+          width: circle,
+          height: circle,
+          borderRadius: circle / 2,
           backgroundColor: palette.red[550],
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
         <Text
-          style={{ color: palette.neutral[0], fontSize: 52, lineHeight: 62, fontWeight: '800' }}
+          style={{
+            color: palette.neutral[0],
+            fontSize: isCompact ? 38 : 52,
+            lineHeight: isCompact ? 46 : 62,
+            fontWeight: '800',
+          }}
         >
           {initials(name)}
         </Text>

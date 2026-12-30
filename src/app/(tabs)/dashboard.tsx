@@ -108,6 +108,7 @@ export default function DashboardScreen() {
   return (
     <Screen
       inTabBar
+      maxWidth="wide"
       refreshing={false}
       onRefresh={() => {
         overview.reload();
@@ -157,11 +158,11 @@ export default function DashboardScreen() {
             <StatTile label="Check-ins, 30 days" value={String(o.myEvents.checkIns30d)} />
             <StatTile label="Drafts" value={String(o.myEvents.drafts)} />
           </StatGrid>
-          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-            <View style={{ flex: 1 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+            <View style={{ flex: 1, minWidth: 140 }}>
               <Button label="Host an event" onPress={() => router.push('/events/new')} />
             </View>
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 140 }}>
               <Button
                 label="Your events"
                 variant="outline"

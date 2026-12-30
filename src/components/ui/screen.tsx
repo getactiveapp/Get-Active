@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 
-import { useTheme } from '@/theme';
+import { useResponsive, useTheme, type ContentWidth } from '@/theme';
 
 export interface ScreenProps {
   children: ReactNode;
@@ -38,6 +38,12 @@ export interface ScreenProps {
   inTabBar?: boolean;
   /** Floating content (e.g. a chat bubble) drawn over the screen. */
   overlay?: ReactNode;
+  /**
+   * Maximum centered content width on tablets and laptops (default 'default' = 760pt).
+   * Use 'narrow' (600pt) for forms/auth, 'wide' (1120pt) for multi-column discovery screens,
+   * or 'full' for edge-to-edge layouts.
+   */
+  maxWidth?: ContentWidth;
 }
 
 export function Screen({
@@ -52,20 +58,27 @@ export function Screen({
   header,
   inTabBar = false,
   overlay,
+  maxWidth = 'default',
 }: ScreenProps) {
   const { colors, spacing, scheme } = useTheme();
+  const { horizontalPadding, maxContentWidth } = useResponsive();
   const insets = useSafeAreaInsets();
   // Android draws edge-to-edge: without this, the last items (e.g. "Save draft")
   // end up behind the system navigation bar.
   const bottomInset = inTabBar || edges.includes('bottom') ? 0 : insets.bottom;
+  const cap = maxContentWidth(maxWidth);
+  const frameStyle: ViewStyle =
+    cap !== undefined ? { width: '100%', maxWidth: cap, alignSelf: 'center' } : { width: '100%' };
+  const padX = padded ? horizontalPadding : 0;
+
   const inner: ViewStyle = {
-    paddingHorizontal: padded ? spacing.lg : 0,
+    paddingHorizontal: padX,
     paddingTop: header ? spacing.sm : spacing.lg,
     paddingBottom: spacing.lg + bottomInset,
     gap: spacing.lg,
   };
   const headerStyle: ViewStyle = {
-    paddingHorizontal: padded ? spacing.lg : 0,
+    paddingHorizontal: padX,
     paddingTop: spacing.lg,
     paddingBottom: spacing.sm,
     gap: spacing.md,
@@ -74,7 +87,7 @@ export function Screen({
 
   const body = scroll ? (
     <ScrollView
-      contentContainerStyle={[inner, styles.grow, contentStyle]}
+      contentContainerStyle={[inner, frameStyle, styles.grow, contentStyle]}
       keyboardShouldPersistTaps="handled"
       refreshControl={
         onRefresh ? (
@@ -90,13 +103,17 @@ export function Screen({
       {children}
     </ScrollView>
   ) : (
-    <View style={[inner, styles.flex, contentStyle]}>{children}</View>
+    <View style={[inner, frameStyle, styles.flex, contentStyle]}>{children}</View>
   );
 
   return (
     <SafeAreaView edges={edges} style={[styles.flex, { backgroundColor: colors.background }]}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      {header ? <View style={headerStyle}>{header}</View> : null}
+      {header ? (
+        <View style={{ backgroundColor: colors.background }}>
+          <View style={[headerStyle, frameStyle]}>{header}</View>
+        </View>
+      ) : null}
       {keyboardAware ? (
         <KeyboardAvoidingView
           style={styles.flex}

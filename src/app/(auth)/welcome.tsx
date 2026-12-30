@@ -11,7 +11,7 @@ export default function WelcomeScreen() {
   const { status, configError, setDevPreview } = useSession();
 
   return (
-    <Screen contentStyle={styles.content}>
+    <Screen maxWidth="narrow" contentStyle={styles.content}>
       <View style={[styles.hero, { gap: spacing.md }]}>
         <Logo size={120} />
         <Text variant="display" align="center">

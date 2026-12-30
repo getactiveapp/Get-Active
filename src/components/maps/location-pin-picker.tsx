@@ -10,7 +10,7 @@ import MapView, {
 import { Button, Notice, Text } from '@/components/ui';
 import { currentFix, formatDistance, requestLocationAccess } from '@/features/attendance';
 import { distanceMeters } from '@/features/attendance/geo';
-import { palette, useTheme } from '@/theme';
+import { palette, useTheme, useResponsive } from '@/theme';
 
 import { DEFAULT_CAMPUS_POINT, nativeMapProvider, regionForPoint, type MapPoint } from './helpers';
 
@@ -43,9 +43,11 @@ export function LocationPinPicker({
   radiusM,
   allowClear = false,
   hint = 'Tap anywhere on the map or drag the pin to set the exact spot.',
-  height = 240,
+  height,
   testID,
 }: LocationPinPickerProps) {
+  const { mapHeight } = useResponsive();
+  const resolvedHeight = height ?? mapHeight(240);
   const { colors, radius, scheme, spacing } = useTheme();
   const mapRef = useRef<MapView | null>(null);
   const [locating, setLocating] = useState(false);
@@ -119,7 +121,7 @@ export function LocationPinPicker({
     <View testID={testID ?? 'location-pin-picker'} style={{ gap: spacing.sm }}>
       <View
         style={{
-          height,
+          height: resolvedHeight,
           borderRadius: radius.md,
           borderWidth: 1,
           borderColor: outsideBoundary ? colors.danger : colors.border,

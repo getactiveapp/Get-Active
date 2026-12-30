@@ -31,7 +31,7 @@ import {
 import { usePermissions } from '@/features/rbac';
 import { logger } from '@/lib/logger';
 import { useQuery } from '@/lib/use-query';
-import { useTheme } from '@/theme';
+import { useResponsive, useTheme } from '@/theme';
 
 /** Only replies saved on the server (uuid ids) can be reported. */
 const SAVED_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -129,11 +129,12 @@ function NotSetUp({ starters }: { starters: Starter[] }) {
 
 function Bubble({ text }: { text: string }) {
   const { colors, radius, spacing } = useTheme();
+  const { isWide } = useResponsive();
   return (
     <View
       style={{
         alignSelf: 'flex-end',
-        maxWidth: '85%',
+        maxWidth: isWide ? '72%' : '85%',
         paddingVertical: spacing.sm,
         paddingHorizontal: spacing.md,
         borderRadius: radius.lg,
@@ -161,6 +162,12 @@ function Chat({
   initialPrompt?: string;
 }) {
   const { colors, radius, spacing } = useTheme();
+  const { horizontalPadding, maxContentWidth } = useResponsive();
+  const chatFrame = {
+    width: '100%' as const,
+    maxWidth: maxContentWidth('default'),
+    alignSelf: 'center' as const,
+  };
   const insets = useSafeAreaInsets();
   const scroll = useRef<ScrollViewInstance>(null);
   const [conversationId, setConversationId] = useState<string | null>(initial?.id ?? null);
@@ -261,7 +268,15 @@ function Chat({
       >
         <ScrollView
           ref={scroll}
-          contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, flexGrow: 1 }}
+          contentContainerStyle={[
+            chatFrame,
+            {
+              paddingHorizontal: horizontalPadding,
+              paddingVertical: spacing.lg,
+              gap: spacing.md,
+              flexGrow: 1,
+            },
+          ]}
           keyboardShouldPersistTaps="handled"
           onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}
         >
@@ -309,64 +324,72 @@ function Chat({
         </ScrollView>
         <View
           style={{
-            paddingHorizontal: spacing.lg,
-            paddingTop: spacing.sm,
-            paddingBottom: spacing.sm + insets.bottom,
-            gap: 4,
             borderTopWidth: 1,
             borderTopColor: colors.border,
             backgroundColor: colors.background,
           }}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm }}>
-            <TextInput
-              accessibilityLabel="Ask HYPE MAN"
-              placeholder="Ask HYPE MAN…"
-              placeholderTextColor={colors.textMuted}
-              value={draft}
-              onChangeText={setDraft}
-              multiline
-              maxLength={MAX_MESSAGE_CHARS + 50}
-              style={{
-                flex: 1,
-                minHeight: 44,
-                maxHeight: 120,
-                paddingHorizontal: spacing.md,
-                paddingVertical: spacing.sm,
-                borderRadius: radius.lg,
-                borderWidth: 1,
-                borderColor: tooLong ? colors.danger : colors.border,
-                backgroundColor: colors.surface,
-                color: colors.text,
-                fontSize: 16,
-              }}
-            />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Send"
-              accessibilityState={{ disabled: sending || !draft.trim() || tooLong }}
-              disabled={sending || !draft.trim() || tooLong}
-              onPress={() => void send(draft)}
-              style={({ pressed }) => ({
-                width: 44,
-                height: 44,
-                borderRadius: 22,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: pressed ? colors.primaryPressed : colors.primary,
-                opacity: sending || !draft.trim() || tooLong ? 0.5 : 1,
-              })}
-            >
-              <Ionicons name="arrow-up" size={22} color={colors.onPrimary} />
-            </Pressable>
+          <View
+            style={[
+              chatFrame,
+              {
+                paddingHorizontal: horizontalPadding,
+                paddingTop: spacing.sm,
+                paddingBottom: spacing.sm + insets.bottom,
+                gap: 4,
+              },
+            ]}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm }}>
+              <TextInput
+                accessibilityLabel="Ask HYPE MAN"
+                placeholder="Ask HYPE MAN…"
+                placeholderTextColor={colors.textMuted}
+                value={draft}
+                onChangeText={setDraft}
+                multiline
+                maxLength={MAX_MESSAGE_CHARS + 50}
+                style={{
+                  flex: 1,
+                  minHeight: 44,
+                  maxHeight: 120,
+                  paddingHorizontal: spacing.md,
+                  paddingVertical: spacing.sm,
+                  borderRadius: radius.lg,
+                  borderWidth: 1,
+                  borderColor: tooLong ? colors.danger : colors.border,
+                  backgroundColor: colors.surface,
+                  color: colors.text,
+                  fontSize: 16,
+                }}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Send"
+                accessibilityState={{ disabled: sending || !draft.trim() || tooLong }}
+                disabled={sending || !draft.trim() || tooLong}
+                onPress={() => void send(draft)}
+                style={({ pressed }) => ({
+                  width: 44,
+                  height: 44,
+                  borderRadius: 22,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: pressed ? colors.primaryPressed : colors.primary,
+                  opacity: sending || !draft.trim() || tooLong ? 0.5 : 1,
+                })}
+              >
+                <Ionicons name="arrow-up" size={22} color={colors.onPrimary} />
+              </Pressable>
+            </View>
+            <Text variant="caption" color={tooLong ? 'danger' : 'textMuted'}>
+              {tooLong
+                ? `Questions can be up to ${MAX_MESSAGE_CHARS} characters (${draft.trim().length}).`
+                : remaining !== null && remaining <= 10
+                  ? `${remaining} questions left today.`
+                  : 'AI suggestions can be wrong. Verified items come from Get Active or Open-Meteo.'}
+            </Text>
           </View>
-          <Text variant="caption" color={tooLong ? 'danger' : 'textMuted'}>
-            {tooLong
-              ? `Questions can be up to ${MAX_MESSAGE_CHARS} characters (${draft.trim().length}).`
-              : remaining !== null && remaining <= 10
-                ? `${remaining} questions left today.`
-                : 'AI suggestions can be wrong. Verified items come from Get Active or Open-Meteo.'}
-          </Text>
         </View>
       </KeyboardAvoidingView>
       <ActionSheet

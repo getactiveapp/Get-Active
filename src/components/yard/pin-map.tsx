@@ -9,7 +9,7 @@ import MapView, {
 
 import { DEFAULT_CAMPUS_POINT, nativeMapProvider, regionForPoint } from '@/components/maps';
 import type { LatLng } from '@/features/yard/map';
-import { palette, useTheme } from '@/theme';
+import { palette, useTheme, useResponsive } from '@/theme';
 
 export interface PinMapSpot extends LatLng {
   id: string;
@@ -41,9 +41,11 @@ export function PinMap({
   focus: externalFocus,
   spots = [],
   onPick,
-  height = 240,
+  height,
   interactive = true,
 }: PinMapProps) {
+  const { mapHeight } = useResponsive();
+  const resolvedHeight = height ?? mapHeight(240);
   const { colors, radius, scheme } = useTheme();
   const mapRef = useRef<MapView | null>(null);
   const focus = externalFocus ?? pin ?? campus ?? DEFAULT_CAMPUS_POINT;
@@ -77,7 +79,7 @@ export function PinMap({
     <View
       testID="yard-pin-map"
       style={{
-        height,
+        height: resolvedHeight,
         borderRadius: radius.md,
         borderWidth: 1,
         borderColor: colors.border,

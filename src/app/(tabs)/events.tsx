@@ -7,7 +7,16 @@ import { Chip } from '@/components/chip';
 import { EventCard } from '@/components/event-card';
 import { CampusMapView } from '@/components/maps';
 import { InterestFilterSheet } from '@/components/interest-filter-sheet';
-import { Button, EmptyState, Input, LoadingState, Notice, Screen, Text } from '@/components/ui';
+import {
+  Button,
+  EmptyState,
+  Input,
+  LoadingState,
+  Notice,
+  ResponsiveGrid,
+  Screen,
+  Text,
+} from '@/components/ui';
 import { authErrorMessage, useSession } from '@/features/auth';
 import {
   EVENTS_PAGE_SIZE,
@@ -23,7 +32,7 @@ import { loadInterestCatalog, loadMemberInterests } from '@/features/interests';
 import { usePermissions } from '@/features/rbac';
 import { logger } from '@/lib/logger';
 import { useQuery } from '@/lib/use-query';
-import { useTheme } from '@/theme';
+import { useResponsive, useTheme } from '@/theme';
 import type { Event } from '@/types/database';
 
 function useDebounced(value: string, ms: number): string {
@@ -94,6 +103,7 @@ function FilterButton({ count, onPress }: { count: number; onPress: () => void }
 /** Spec §19: discover, search, filter and browse categories. */
 export default function EventsScreen() {
   const { spacing } = useTheme();
+  const { columns } = useResponsive();
   const { status, devPreview } = useSession();
   const campus = useCampus();
   const { permissions } = usePermissions();
@@ -145,7 +155,7 @@ export default function EventsScreen() {
 
   if (devPreview && status !== 'signed_in') {
     return (
-      <Screen inTabBar>
+      <Screen inTabBar maxWidth="wide">
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <BackToHomeButton />
           <Text variant="title">Events</Text>
@@ -240,6 +250,7 @@ export default function EventsScreen() {
   return (
     <Screen
       inTabBar
+      maxWidth="wide"
       header={header}
       refreshing={false}
       onRefresh={first.reload}
@@ -355,9 +366,11 @@ export default function EventsScreen() {
         })()
       ) : (
         <View style={{ gap: spacing.sm }}>
-          {rows.map((e) => (
-            <EventCard key={e.id} event={e} timeZone={campus.timeZone} />
-          ))}
+          <ResponsiveGrid columns={columns('cards')} gap={spacing.sm}>
+            {rows.map((e) => (
+              <EventCard key={e.id} event={e} timeZone={campus.timeZone} />
+            ))}
+          </ResponsiveGrid>
           {moreError ? <Notice tone="error" message={moreError} /> : null}
           {canLoadMore ? (
             <Button

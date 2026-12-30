@@ -38,7 +38,7 @@ export default function SignInScreen() {
   }
 
   return (
-    <Screen keyboardAware>
+    <Screen maxWidth="narrow" keyboardAware>
       <View style={{ gap: spacing.xs }}>
         <Text variant="title">Sign in</Text>
         <Text color="textMuted">Welcome back.</Text>

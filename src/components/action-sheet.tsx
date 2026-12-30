@@ -2,7 +2,7 @@ import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/ui';
-import { useTheme } from '@/theme';
+import { useResponsive, useTheme } from '@/theme';
 
 export interface SheetAction {
   text: string;
@@ -23,6 +23,7 @@ export interface ActionSheetProps {
  */
 export function ActionSheet({ visible, title, actions, onClose }: ActionSheetProps) {
   const { colors, radius, spacing, minTouchTarget } = useTheme();
+  const { isWide, sheetMaxWidth } = useResponsive();
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -38,6 +39,7 @@ export function ActionSheet({ visible, title, actions, onClose }: ActionSheetPro
           backgroundColor: colors.background,
           borderTopLeftRadius: radius.lg,
           borderTopRightRadius: radius.lg,
+          ...(isWide ? { width: '100%', maxWidth: sheetMaxWidth, alignSelf: 'center' } : {}),
           paddingHorizontal: spacing.lg,
           paddingTop: spacing.lg,
           paddingBottom: spacing.md + insets.bottom,
