@@ -57,3 +57,73 @@ jest.mock('react-native-maps', () => {
     PROVIDER_DEFAULT: null,
   };
 });
+
+jest.mock('@maplibre/maplibre-react-native', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const React = require('react');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { View } = require('react-native');
+
+  const Map = React.forwardRef(function MockMapLibreMap(
+    props: Record<string, unknown>,
+    ref: React.Ref<unknown>,
+  ) {
+    React.useImperativeHandle(ref, () => ({
+      getCenter: jest.fn(async () => [-83.879095, 39.716727]),
+      getZoom: jest.fn(async () => 14),
+    }));
+    return React.createElement(View, { testID: props.testID ?? 'mock-maplibre-map', ...props });
+  });
+
+  const Camera = React.forwardRef(function MockMapLibreCamera(
+    props: Record<string, unknown>,
+    ref: React.Ref<unknown>,
+  ) {
+    React.useImperativeHandle(ref, () => ({
+      setStop: jest.fn(async () => undefined),
+      jumpTo: jest.fn(async () => undefined),
+      easeTo: jest.fn(async () => undefined),
+      flyTo: jest.fn(async () => undefined),
+      fitBounds: jest.fn(async () => undefined),
+    }));
+    return React.createElement(View, { testID: props.testID ?? 'mock-maplibre-camera', ...props });
+  });
+
+  function Marker(props: Record<string, unknown>) {
+    return React.createElement(View, {
+      testID: props.testID ?? `mock-maplibre-marker-${String(props.id ?? 'default')}`,
+      ...props,
+    });
+  }
+
+  function ViewAnnotation(props: Record<string, unknown>) {
+    return React.createElement(View, {
+      testID: props.testID ?? `mock-maplibre-annotation-${String(props.id ?? 'default')}`,
+      ...props,
+    });
+  }
+
+  function GeoJSONSource(props: Record<string, unknown>) {
+    return React.createElement(View, {
+      testID: props.testID ?? `mock-maplibre-source-${String(props.id ?? 'default')}`,
+      ...props,
+    });
+  }
+
+  function Layer(props: Record<string, unknown>) {
+    return React.createElement(View, {
+      testID: props.testID ?? `mock-maplibre-layer-${String(props.id ?? 'default')}`,
+      ...props,
+    });
+  }
+
+  return {
+    __esModule: true,
+    Map,
+    Camera,
+    Marker,
+    ViewAnnotation,
+    GeoJSONSource,
+    Layer,
+  };
+});

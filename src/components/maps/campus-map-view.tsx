@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import { View } from 'react-native';
 
 import { Badge, Button, Card, Text } from '@/components/ui';
-import { palette, useTheme, useResponsive } from '@/theme';
+import { palette, useResponsive, useTheme } from '@/theme';
 
-import { DEFAULT_CAMPUS_POINT, nativeMapProvider, regionForPoints, type MapPoint } from './helpers';
+import { DEFAULT_CAMPUS_POINT, regionForPoints, type MapPoint } from './helpers';
+import { NativeMap } from './native-map';
+import type { NativeMapMarker, NativeMapRef } from './native-map.types';
 
 export interface CampusMapItem {
   id: string;
@@ -29,8 +30,9 @@ export interface CampusMapViewProps {
 }
 
 /**
- * Multi-marker interactive native map for browsing participating schools (Next Door)
- * or campus events. Tapping any pin selects it and shows an action card below the map.
+ * Multi-marker interactive native map (Apple Maps on iOS, MapLibre + OpenFreeMap on Android)
+ * for browsing participating schools (Next Door) or campus events. Tapping any pin selects it
+ * and shows an action card below the map.
  */
 export function CampusMapView({
   items,
@@ -42,7 +44,7 @@ export function CampusMapView({
   const { mapHeight } = useResponsive();
   const resolvedHeight = height ?? mapHeight(320);
   const { colors, radius, scheme, spacing } = useTheme();
-  const mapRef = useRef<MapView | null>(null);
+  const mapRef = useRef<NativeMapRef | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(items[0]?.id ?? null);
 
   const points = useMemo(() => {
@@ -58,6 +60,34 @@ export function CampusMapView({
 
   const selected = items.find((i) => i.id === selectedId) ?? items[0] ?? null;
 
+  const markers = useMemo<NativeMapMarker[]>(() => {
+    const list: NativeMapMarker[] = [];
+    if (homeCampus) {
+      list.push({
+        id: 'home-campus',
+        testID: 'campus-map-home-marker',
+        coordinate: { latitude: homeCampus.latitude, longitude: homeCampus.longitude },
+        title: homeCampus.name ?? 'Your campus',
+        description: 'Your campus',
+        color: palette.neutral[950],
+      });
+    }
+    for (const item of items) {
+      const isSelected = item.id === selected?.id;
+      list.push({
+        id: item.id,
+        testID: `campus-map-marker-${item.id}`,
+        coordinate: { latitude: item.latitude, longitude: item.longitude },
+        title: item.title,
+        description: item.subtitle ?? undefined,
+        color: isSelected ? palette.red[700] : palette.red[550],
+        selected: isSelected,
+        onPress: () => setSelectedId(item.id),
+      });
+    }
+    return list;
+  }, [homeCampus, items, selected?.id]);
+
   return (
     <View testID={testID ?? 'campus-map-view'} style={{ gap: spacing.sm }}>
       <View
@@ -70,41 +100,13 @@ export function CampusMapView({
           backgroundColor: colors.card,
         }}
       >
-        <MapView
+        <NativeMap
           ref={mapRef}
           testID="campus-map-view-map"
-          provider={nativeMapProvider()}
-          style={StyleSheet.absoluteFill}
           initialRegion={initialRegion}
-          userInterfaceStyle={scheme}
-          pitchEnabled={false}
-          rotateEnabled={false}
-          toolbarEnabled={false}
-        >
-          {homeCampus ? (
-            <Marker
-              testID="campus-map-home-marker"
-              coordinate={{ latitude: homeCampus.latitude, longitude: homeCampus.longitude }}
-              title={homeCampus.name ?? 'Your campus'}
-              description="Your campus"
-              pinColor={palette.neutral[950]}
-            />
-          ) : null}
-          {items.map((item) => {
-            const isSelected = item.id === selected?.id;
-            return (
-              <Marker
-                key={item.id}
-                testID={`campus-map-marker-${item.id}`}
-                coordinate={{ latitude: item.latitude, longitude: item.longitude }}
-                title={item.title}
-                description={item.subtitle ?? undefined}
-                pinColor={isSelected ? palette.red[700] : palette.red[550]}
-                onPress={() => setSelectedId(item.id)}
-              />
-            );
-          })}
-        </MapView>
+          scheme={scheme}
+          markers={markers}
+        />
       </View>
 
       {selected ? (
