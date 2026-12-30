@@ -5,7 +5,6 @@ import {
   FlatList,
   Pressable,
   View,
-  useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
@@ -20,19 +19,19 @@ import {
   popularityText,
   type FeaturedSource,
 } from '@/features/events';
-import { useTheme } from '@/theme';
+import { useResponsive, useTheme } from '@/theme';
 import type { Event } from '@/types/database';
-
-const CARD_HEIGHT = 280;
 
 function Slide({
   event,
   width,
+  height,
   timeZone,
   featured,
 }: {
   event: Event;
   width: number;
+  height: number;
   timeZone: string;
   featured: boolean;
 }) {
@@ -47,7 +46,7 @@ function Slide({
       onPress={() => router.push(`/events/${event.id}`)}
       style={({ pressed }) => ({
         width,
-        height: CARD_HEIGHT,
+        height,
         borderRadius: radius.lg,
         overflow: 'hidden',
         backgroundColor: palette.neutral[950],
@@ -58,7 +57,7 @@ function Slide({
         path={event.image_path}
         category={event.category}
         title={event.title}
-        height={CARD_HEIGHT}
+        height={height}
       />
       <View
         style={{
@@ -120,9 +119,16 @@ export function FeaturedCarousel({
   featuredIds?: string[];
 }) {
   const { colors, spacing } = useTheme();
-  const { width: screen } = useWindowDimensions();
+  const { contentWidth, horizontalPadding, isCompact, isWide } = useResponsive();
   const [index, setIndex] = useState(0);
-  const width = screen - spacing.lg * 2;
+  // Each slide spans the full content width on every device.
+  const width = contentWidth();
+  // Phones keep their heights; wider screens grow the slide a little, capped so it never gets too tall.
+  const cardHeight = isWide
+    ? Math.min(420, Math.max(310, Math.round(width * 0.3)))
+    : isCompact
+      ? 240
+      : 280;
   const step = width + spacing.sm;
 
   function onScroll(e: NativeSyntheticEvent<NativeScrollEvent>) {
@@ -141,6 +147,7 @@ export function FeaturedCarousel({
           <Slide
             event={item}
             width={width}
+            height={cardHeight}
             timeZone={timeZone}
             featured={featuredIds ? featuredIds.includes(item.id) : source === 'featured'}
           />
@@ -153,8 +160,8 @@ export function FeaturedCarousel({
         onScroll={onScroll}
         scrollEventThrottle={32}
         // The Home ScrollView pads the screen; let slides use its full width.
-        style={{ marginHorizontal: -spacing.lg }}
-        contentContainerStyle={{ paddingHorizontal: spacing.lg }}
+        style={{ marginHorizontal: -horizontalPadding }}
+        contentContainerStyle={{ paddingHorizontal: horizontalPadding }}
         accessibilityLabel={source === 'featured' ? 'Featured events' : 'Top picks'}
       />
       {events.length > 1 ? (

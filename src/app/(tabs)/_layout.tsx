@@ -6,7 +6,7 @@ import type { ColorValue } from 'react-native';
 import { canSeeDashboard } from '@/features/admin';
 import { useMyProfile } from '@/features/profile';
 import { usePermissions } from '@/features/rbac';
-import { useTheme } from '@/theme';
+import { useResponsive, useTheme } from '@/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -27,6 +27,7 @@ function tabIcon(active: IconName, inactive: IconName) {
 
 export default function TabsLayout() {
   const { colors, scheme } = useTheme();
+  const { isWide, isCompact } = useResponsive();
   const profile = useMyProfile();
   const perms = usePermissions();
   // UI only: the dashboard's data is permission-checked by the server.
@@ -35,6 +36,7 @@ export default function TabsLayout() {
     canSeeDashboard(profile.status === 'ready' ? profile.profile.account_type : null, (p) =>
       perms.permissions.has(p),
     );
+
   return (
     <Tabs
       screenOptions={{
@@ -43,11 +45,15 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: colors.background },
         tabBarActiveTintColor: colors.tabIconActive,
         tabBarInactiveTintColor: colors.tabIconInactive,
+        tabBarLabelPosition: isWide ? 'beside-icon' : 'below-icon',
         tabBarStyle: {
           backgroundColor: colors.tabBar,
           borderTopColor: scheme === 'light' ? colors.border : colors.tabBar,
         },
-        tabBarLabelStyle: { fontWeight: '600' },
+        tabBarLabelStyle: {
+          fontWeight: '600',
+          ...(isCompact ? { fontSize: 11 } : {}),
+        },
       }}
     >
       <Tabs.Screen

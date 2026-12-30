@@ -18,6 +18,7 @@ import {
   LoadingState,
   Logo,
   Notice,
+  ResponsiveGrid,
   Screen,
   Text,
 } from '@/components/ui';
@@ -30,7 +31,7 @@ import { canDeletePost } from '@/features/posts';
 import { usePermissions } from '@/features/rbac';
 import { loadFeed, usePostViewer } from '@/features/social';
 import { useQuery } from '@/lib/use-query';
-import { useTheme } from '@/theme';
+import { useResponsive, useTheme } from '@/theme';
 import type { Event } from '@/types/database';
 
 /**
@@ -125,6 +126,7 @@ const HOME_POSTS = 3;
 /** Spec §18: campus and organization activity, the top of the campus feed (not a following feed). */
 function CampusActivity({ preview = false }: { preview?: boolean }) {
   const { colors, spacing } = useTheme();
+  const { columns } = useResponsive();
   const { viewer, campus, permissions } = usePostViewer();
   const feed = useQuery(
     viewer && !preview ? `home-feed:${viewer.userId}` : null,
@@ -146,22 +148,24 @@ function CampusActivity({ preview = false }: { preview?: boolean }) {
         <Notice tone="error" message={feed.message} />
       ) : posts.length && viewer ? (
         <>
-          {posts.map((p) => (
-            <PostCard
-              key={p.id}
-              post={p}
-              reason={p.reason}
-              timeZone={campus.timeZone}
-              viewer={viewer}
-              canEdit={p.author_id === viewer.userId}
-              canDelete={canDeletePost(p, {
-                userId: viewer.userId,
-                managedOrgIds: [],
-                canModerate: permissions.has('posts.moderate'),
-              })}
-              onDeleted={() => setHidden((h) => [...h, p.id])}
-            />
-          ))}
+          <ResponsiveGrid columns={columns('posts')} gap={spacing.md}>
+            {posts.map((p) => (
+              <PostCard
+                key={p.id}
+                post={p}
+                reason={p.reason}
+                timeZone={campus.timeZone}
+                viewer={viewer}
+                canEdit={p.author_id === viewer.userId}
+                canDelete={canDeletePost(p, {
+                  userId: viewer.userId,
+                  managedOrgIds: [],
+                  canModerate: permissions.has('posts.moderate'),
+                })}
+                onDeleted={() => setHidden((h) => [...h, p.id])}
+              />
+            ))}
+          </ResponsiveGrid>
           <Button
             label="See more in Social"
             variant="outline"
@@ -201,13 +205,15 @@ function SectionHeader({ title }: { title: string }) {
 /** Compact horizontal cards for "Recommended for you". */
 function MiniCard({ event, timeZone }: { event: Event; timeZone: string }) {
   const { spacing } = useTheme();
+  const { isCompact, isWide } = useResponsive();
+  const cardWidth = isCompact ? 156 : isWide ? 220 : 180;
   const when = formatEventWhen(event.starts_at, event.ends_at, timeZone);
   return (
     <Card
       onPress={() => router.push(`/events/${event.id}`)}
       accessibilityLabel={`${event.title}, ${when}`}
     >
-      <View style={{ width: 180, gap: spacing.xs }}>
+      <View style={{ width: cardWidth, gap: spacing.xs }}>
         <EventImage
           path={event.image_path}
           category={event.category}
@@ -227,6 +233,7 @@ function MiniCard({ event, timeZone }: { event: Event; timeZone: string }) {
 
 export default function HomeScreen() {
   const { colors, spacing } = useTheme();
+  const { columns, horizontalPadding, isCompact } = useResponsive();
   const { status, devPreview } = useSession();
   const profile = useMyProfile();
   const permissions = usePermissions();
@@ -237,7 +244,7 @@ export default function HomeScreen() {
 
   const header = (
     <View style={[styles.row, { gap: spacing.sm }]}>
-      <Logo size={40} />
+      <Logo size={isCompact ? 34 : 40} />
       <Text
         variant="title"
         style={styles.flex}
@@ -348,8 +355,8 @@ export default function HomeScreen() {
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                style={{ marginHorizontal: -spacing.lg }}
-                contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: spacing.sm }}
+                style={{ marginHorizontal: -horizontalPadding }}
+                contentContainerStyle={{ paddingHorizontal: horizontalPadding, gap: spacing.sm }}
               >
                 {extraPicks.map((e) => (
                   <MiniCard key={e.id} event={e} timeZone={tz} />
@@ -360,9 +367,11 @@ export default function HomeScreen() {
 
           <View style={{ gap: spacing.sm }}>
             <SectionHeader title="Upcoming events" />
-            {upcomingEvents.map((e) => (
-              <EventCard key={e.id} event={e} timeZone={tz} />
-            ))}
+            <ResponsiveGrid columns={columns('cards')} gap={spacing.sm}>
+              {upcomingEvents.map((e) => (
+                <EventCard key={e.id} event={e} timeZone={tz} />
+              ))}
+            </ResponsiveGrid>
           </View>
         </>
       )}

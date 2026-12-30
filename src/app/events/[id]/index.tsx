@@ -51,7 +51,7 @@ import { usePermissions } from '@/features/rbac';
 import { linkHost } from '@/lib/links';
 import { logger } from '@/lib/logger';
 import { useQuery } from '@/lib/use-query';
-import { useTheme } from '@/theme';
+import { useResponsive, useTheme } from '@/theme';
 
 async function load(id: string, userId: string) {
   const [event, registered, catalog, reminderTimes, featured, fence, attendance, managed] =
@@ -95,6 +95,7 @@ function Row({
 
 export default function EventDetailsScreen() {
   const { colors, spacing } = useTheme();
+  const { isCompact, isWide, mapHeight } = useResponsive();
   const { id } = useLocalSearchParams<{ id: string }>();
   const campus = useCampus();
   const { permissions } = usePermissions();
@@ -171,7 +172,12 @@ export default function EventDetailsScreen() {
   const ev = event;
   return (
     <Screen edges={['left', 'right']} refreshing={false} onRefresh={data.reload} keyboardAware>
-      <EventImage path={ev.image_path} category={ev.category} title={ev.title} height={200} />
+      <EventImage
+        path={ev.image_path}
+        category={ev.category}
+        title={ev.title}
+        height={isWide ? 300 : isCompact ? 180 : 220}
+      />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
         <Badge label={categoryLabel(ev.category)} tone="neutral" />
         {featured ? <Badge label="Featured" tone="brand" /> : null}
@@ -214,7 +220,7 @@ export default function EventDetailsScreen() {
                 label={ev.location_name}
                 subtitle={ev.location_address}
                 radiusM={fence?.radius_m ?? null}
-                height={180}
+                height={mapHeight(180)}
                 onOpenError={(msg) => setError(msg)}
               />
             ) : fence ? (
@@ -224,7 +230,7 @@ export default function EventDetailsScreen() {
                 label={ev.location_name}
                 subtitle={ev.location_address}
                 radiusM={fence.radius_m}
-                height={180}
+                height={mapHeight(180)}
                 onOpenError={(msg) => setError(msg)}
               />
             ) : (

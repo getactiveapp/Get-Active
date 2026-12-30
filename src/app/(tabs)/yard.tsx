@@ -5,7 +5,16 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { Chip } from '@/components/chip';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { Button, EmptyState, Input, LoadingState, Notice, Screen, Text } from '@/components/ui';
+import {
+  Button,
+  EmptyState,
+  Input,
+  LoadingState,
+  Notice,
+  ResponsiveGrid,
+  Screen,
+  Text,
+} from '@/components/ui';
 import { YardListingCard } from '@/components/yard/listing-card';
 import { usePermissions } from '@/features/rbac';
 import {
@@ -22,7 +31,7 @@ import {
 import { logger } from '@/lib/logger';
 import { useNow } from '@/lib/use-now';
 import { useQuery } from '@/lib/use-query';
-import { useTheme } from '@/theme';
+import { useResponsive, useTheme } from '@/theme';
 import type { YardBrowseRow, YardExchangeType, YardListingKind } from '@/types/database';
 
 /** Labeled shortcut to a Yard page, so first-time users can read where each one goes. */
@@ -84,6 +93,7 @@ const EXCHANGES: readonly YardExchangeType[] = [
 /** Spec §34–41: The Yard, the campus marketplace. Browse, search, filter and sort. */
 export default function YardScreen() {
   const { spacing } = useTheme();
+  const { columns } = useResponsive();
   const { permissions, status } = usePermissions();
   const now = useNow().getTime();
   const [text, setText] = useState('');
@@ -327,14 +337,16 @@ export default function YardScreen() {
             />
           ) : (
             <View style={{ gap: spacing.sm }}>
-              {rows.map((r) => (
-                <YardListingCard
-                  key={r.id}
-                  listing={r}
-                  now={now}
-                  onPress={() => router.push(`/yard/${r.id}`)}
-                />
-              ))}
+              <ResponsiveGrid columns={columns('cards')} gap={spacing.sm}>
+                {rows.map((r) => (
+                  <YardListingCard
+                    key={r.id}
+                    listing={r}
+                    now={now}
+                    onPress={() => router.push(`/yard/${r.id}`)}
+                  />
+                ))}
+              </ResponsiveGrid>
               {moreError ? <Notice tone="error" message={moreError} /> : null}
               {canLoadMore ? (
                 <Button

@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { PostCard, type PostViewer } from '@/components/post-card';
-import { Button, EmptyState, LoadingState, Notice } from '@/components/ui';
+import { Button, EmptyState, LoadingState, Notice, ResponsiveGrid } from '@/components/ui';
 import { authErrorMessage } from '@/features/auth';
 import { canDeletePost } from '@/features/posts';
 import { FEED_PAGE_SIZE, type FeedPost, type FeedScope, loadFeed } from '@/features/social';
 import { logger } from '@/lib/logger';
 import { useQuery } from '@/lib/use-query';
-import { useTheme } from '@/theme';
+import { useResponsive, useTheme } from '@/theme';
 
 export interface FeedListProps {
   scope: FeedScope;
@@ -30,6 +30,7 @@ export function FeedList({
   empty,
 }: FeedListProps) {
   const { spacing } = useTheme();
+  const { columns } = useResponsive();
   const key = `feed:${scope}:${refreshKey}`;
   const first = useQuery(key, () => loadFeed(scope), 'We couldn’t load posts. Pull to try again.', {
     keepPrevious: true,
@@ -74,22 +75,24 @@ export function FeedList({
 
   return (
     <View style={{ gap: spacing.md }}>
-      {rows.map((p) => (
-        <PostCard
-          key={p.id}
-          post={p}
-          reason={scope === 'for_you' ? p.reason : null}
-          timeZone={timeZone}
-          viewer={viewer}
-          canEdit={p.author_id === viewer.userId}
-          canDelete={canDeletePost(p, {
-            userId: viewer.userId,
-            managedOrgIds: [],
-            canModerate,
-          })}
-          onDeleted={() => drop(p.id)}
-        />
-      ))}
+      <ResponsiveGrid columns={columns('posts')} gap={spacing.md}>
+        {rows.map((p) => (
+          <PostCard
+            key={p.id}
+            post={p}
+            reason={scope === 'for_you' ? p.reason : null}
+            timeZone={timeZone}
+            viewer={viewer}
+            canEdit={p.author_id === viewer.userId}
+            canDelete={canDeletePost(p, {
+              userId: viewer.userId,
+              managedOrgIds: [],
+              canModerate,
+            })}
+            onDeleted={() => drop(p.id)}
+          />
+        ))}
+      </ResponsiveGrid>
       {moreError ? <Notice tone="error" message={moreError} /> : null}
       {canLoadMore ? (
         <Button

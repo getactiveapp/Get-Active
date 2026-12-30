@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import MapView, { Circle, Marker } from 'react-native-maps';
 
 import { Button, Text } from '@/components/ui';
-import { palette, useTheme } from '@/theme';
+import { palette, useTheme, useResponsive } from '@/theme';
 
 import { nativeMapProvider, openInNativeMaps, regionForPoint, type MapPoint } from './helpers';
 
@@ -33,11 +33,13 @@ export function LocationMapPreview({
   radiusM,
   campus,
   boundaryM,
-  height = 190,
+  height,
   showOpenButton = true,
   onOpenError,
   testID,
 }: LocationMapPreviewProps) {
+  const { mapHeight } = useResponsive();
+  const resolvedHeight = height ?? mapHeight(190);
   const { colors, radius, scheme, spacing } = useTheme();
   const region = regionForPoint(point, radiusM);
 
@@ -52,7 +54,7 @@ export function LocationMapPreview({
         overflow: 'hidden',
       }}
     >
-      <View style={{ height, width: '100%' }}>
+      <View style={{ height: resolvedHeight, width: '100%' }}>
         <MapView
           testID="location-map-preview-map"
           provider={nativeMapProvider()}

@@ -168,7 +168,13 @@ export function MatchModal({
             justifyContent: 'space-between',
           }}
         >
-          <View style={{ alignItems: 'center', gap: spacing.lg }}>
+          <View
+            style={{
+              alignItems: 'center',
+              gap: spacing.lg,
+              width: '100%',
+            }}
+          >
             <Ionicons name="heart" size={40} color={colors.success} />
             <Text variant="display" align="center">
               It’s a match

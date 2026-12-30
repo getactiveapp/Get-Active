@@ -1,15 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import {
-  Alert,
-  Animated,
-  Easing,
-  PanResponder,
-  Pressable,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Alert, Animated, Easing, PanResponder, Pressable, View } from 'react-native';
 
 import { ActionSheet } from '@/components/action-sheet';
 import { Button, EmptyState, LoadingState, Notice, Text } from '@/components/ui';
@@ -25,7 +17,7 @@ import {
   swipe,
 } from '@/features/social';
 import { logger } from '@/lib/logger';
-import { palette, useTheme } from '@/theme';
+import { palette, useTheme, useResponsive } from '@/theme';
 
 import { CandidateCard } from './card';
 import { MatchModal, ProfileSheet } from './sheets';
@@ -53,7 +45,8 @@ type Loaded =
  */
 export function FriendFinderDiscover({ me, refreshKey, onRemaining }: DiscoverProps) {
   const { colors, scheme, spacing } = useTheme();
-  const { width } = useWindowDimensions();
+  const { width: windowWidth } = useResponsive();
+  const width = windowWidth;
   const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' });
   const [queue, setQueue] = useState<FriendFinderCandidate[]>([]);
   const [remaining, setRemaining] = useState(0);
@@ -289,7 +282,12 @@ export function FriendFinderDiscover({ me, refreshKey, onRemaining }: DiscoverPr
   const next = queue[1] ?? null;
 
   return (
-    <View style={{ flex: 1, gap: spacing.md }}>
+    <View
+      style={{
+        flex: 1,
+        gap: spacing.md,
+      }}
+    >
       {error ? <Notice tone="error" message={error} /> : null}
       <View style={{ flex: 1 }}>
         {!top ? (

@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 
 import { Badge, Button, Card, Text } from '@/components/ui';
-import { palette, useTheme } from '@/theme';
+import { palette, useTheme, useResponsive } from '@/theme';
 
 import { DEFAULT_CAMPUS_POINT, nativeMapProvider, regionForPoints, type MapPoint } from './helpers';
 
@@ -36,9 +36,11 @@ export function CampusMapView({
   items,
   homeCampus,
   emptyMessage = 'No map pins available yet.',
-  height = 320,
+  height,
   testID,
 }: CampusMapViewProps) {
+  const { mapHeight } = useResponsive();
+  const resolvedHeight = height ?? mapHeight(320);
   const { colors, radius, scheme, spacing } = useTheme();
   const mapRef = useRef<MapView | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(items[0]?.id ?? null);
@@ -60,7 +62,7 @@ export function CampusMapView({
     <View testID={testID ?? 'campus-map-view'} style={{ gap: spacing.sm }}>
       <View
         style={{
-          height,
+          height: resolvedHeight,
           borderRadius: radius.md,
           borderWidth: 1,
           borderColor: colors.border,

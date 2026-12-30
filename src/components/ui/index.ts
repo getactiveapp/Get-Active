@@ -10,5 +10,6 @@ export * from './list-row';
 export * from './loading-state';
 export * from './logo';
 export * from './notice';
+export * from './responsive-grid';
 export * from './screen';
 export * from './text';
