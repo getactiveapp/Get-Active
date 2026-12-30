@@ -350,3 +350,29 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
 - PROD read-only check in a rolled-back transaction with temporary users: before the sale, the general spot was visible to everyone and the custom pin only to the seller and an Owner; after acceptance, the general spot and the custom pin were visible only to the seller, the buyer and an Owner. Another student, a University Admin moderator and the pending buyer got null. Anon and direct reads of the underlying table or the offer pin columns were denied. Temporary rows were rolled back (0 leftover).
 - App UI: listing screens already omit the suggested spot when it is null, so no app change was needed for this rule. The meetup-screen privacy note from `df65ce7` is not in TestFlight Build 11 and needs a new build before users see that note.
 - Draft PR #30 (`feat/yard-private-meetup-pin`, stacked on PR #29) remains unmerged; `main` untouched.
+
+## PROD live Stripe payments rollout (approved by Jalen Martin via approval card t267s1394 on Dec 30, 2026)
+
+- **Date:** Dec 30, 2026 (1:38 PM EST approval)
+- **Supabase PROD project:** `lqtbkuqvoiiljmnoixei`
+- **Stripe live account:** `acct_1UmfAxBw0HI2ODOi` (charges and payouts enabled)
+- **Live Stripe IDs:**
+  - Active Alum price: `price_1UsRQCBw0HI2ODOimyUtMLd3` (lookup key `active_alum_monthly`, $7.99/month, `livemode: true`)
+  - Active Member price: `price_1UsRQCBw0HI2ODOitwKlIVwp` (lookup key `active_member_monthly`, $4.99/month, `livemode: true`)
+  - Customer Portal configuration: `bpc_1UsRctBw0HI2ODOiXt5135Ux` (`active: true`, `livemode: true`)
+  - Webhook endpoint: `we_1UsRctBw0HI2ODOiA2aCixw7` (`enabled`, `https://lqtbkuqvoiiljmnoixei.supabase.co/functions/v1/stripe-webhook`)
+- **PROD Edge Function secrets set (names only):**
+  - `STRIPE_SECRET_KEY` (restricted `rk_live_` key)
+  - `STRIPE_WEBHOOK_SECRET`
+  - `STRIPE_PORTAL_CONFIGURATION`
+  - `STRIPE_ALLOW_LIVE` (`true`)
+- **PROD Edge Functions deployed (source identical to DEV on `feat/responsive-all-screens`):**
+  - `active-alum-billing` — **v1** (`746bebaa-0783-459a-8d1a-5b8d58bfc69d`, `ACTIVE`, `verify_jwt: false`, 3 files)
+  - `stripe-webhook` — **v1** (`8296584f-5363-4884-ac2b-4278b658ac97`, `ACTIVE`, `verify_jwt: false`, 4 files)
+- **Verification (no real charges created):**
+  - `GET /functions/v1/active-alum-billing?return=checkout-canceled&to=getactive://profile` returned `302` to `getactive://alumni/active-alum?billing=checkout-canceled`.
+  - Unauthenticated `POST /functions/v1/active-alum-billing` `{"action":"quote","plan":"active_alum"}` passed live config checks and returned `401` (`Sign in to manage Active Alum.`).
+  - Unsigned `POST /functions/v1/stripe-webhook` passed live config checks and returned `400` (`{"error":"Invalid signature"}`; logged `stripe-webhook: signature rejected missing_header`).
+  - Verified live Stripe `/v1/prices` lookup with `Stripe-Version: 2025-03-31.basil` and the restricted live key returns `price_1UsRQCBw0HI2ODOimyUtMLd3` ($7.99/mo) and `price_1UsRQCBw0HI2ODOitwKlIVwp` ($4.99/mo); portal config and webhook endpoint both active in live mode.
+  - PROD Edge Function logs (`function_edge_logs` and `function_logs`) checked: 0 errors, 0 5xx responses.
+  - Note: an authenticated `quote` call via a temporary PROD user could not be minted automatically because the scoped Management API PAT lacks `api_gateway_keys_read`, so Jalen should confirm the $7.99 / $4.99 paywalls load in the app and test one real purchase + cancellation.
