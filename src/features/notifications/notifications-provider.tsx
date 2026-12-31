@@ -8,24 +8,25 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { AppState, Platform } from 'react-native';
+import { AppState } from 'react-native';
 
 import { useSession } from '@/features/auth';
 import { useMyProfile } from '@/features/profile';
 import { expectsSystemBanner } from '@/features/push/foreground';
 import { logger } from '@/lib/logger';
-import { supabase } from '@/lib/supabase';
 import type { Notification } from '@/types/database';
 
-import { countUnread } from './api';
+import { countUnread, recentUnreadNotifications } from './api';
 import { hasForegroundPush, onForegroundPush } from './foreground-push';
 
 export const BANNER_AUTO_DISMISS_MS = 5000;
+/** Lightweight unread-count poll while the app is active in the foreground (no Realtime socket). */
+export const FOREGROUND_POLL_MS = 60_000;
 
 interface NotificationsContextValue {
-  /** null until the first count loads (or when signed out / not verified). */
+  /** Unread notification count, or null while signed out or not yet loaded. */
   unread: number | null;
-  /** Most recent live notification to pop up as a foreground banner, or null. */
+  /** The newest in-app notification banner to display at the top of the screen, if any. */
   banner: Notification | null;
   dismissBanner: () => void;
   refresh: () => void;
@@ -33,17 +34,25 @@ interface NotificationsContextValue {
 
 const NotificationsContext = createContext<NotificationsContextValue | null>(null);
 
-function parseRealtimeNotification(raw: unknown): Notification | null {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-  const row = raw as Record<string, unknown>;
-  if (typeof row.id !== 'string' || typeof row.title !== 'string') return null;
-  return row as unknown as Notification;
+interface UnreadState {
+  userId: string;
+  unread: number;
+}
+
+interface BannerState {
+  userId: string;
+  item: Notification;
 }
 
 /**
- * Live unread count & foreground popup banner for verified members: initial query,
- * Realtime changes on the member's own rows (RLS-filtered), and a re-count when
- * the app returns to the foreground (covers missed Realtime events).
+ * Keeps the unread badge current and surfaces in-app fallback banners without holding a per-user
+ * Supabase Realtime connection (F-09, 20k-user scale).
+ *
+ * Updates are driven by:
+ * - foreground push notifications (immediate refresh + duplicate banner suppression)
+ * - app foreground resume (AppState -> 'active')
+ * - explicit refresh() calls after reading/deleting notifications
+ * - a lightweight 60-second foreground-only unread-count poll (paused in background)
  */
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { session } = useSession();
@@ -52,108 +61,131 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     profile.status === 'ready' && profile.profile.verification_status === 'verified'
       ? (session?.user.id ?? null)
       : null;
-  const [nonce, setNonce] = useState(0);
-  const [result, setResult] = useState<{ userId: string; unread: number } | null>(null);
-  const [bannerState, setBannerState] = useState<{ userId: string; item: Notification } | null>(
-    null,
-  );
-  const shownBannerIds = useRef<Set<string>>(new Set());
-  const key = supabase && userId ? `${userId}:${nonce}` : null;
-  const refresh = useCallback(() => setNonce((n) => n + 1), []);
+  const [result, setResult] = useState<UnreadState | null>(null);
+  const [bannerState, setBannerState] = useState<BannerState | null>(null);
+
+  const userIdRef = useRef<string | null>(userId);
+  const prevUnreadRef = useRef<{ userId: string; count: number } | null>(null);
+  const seenBannerIdsRef = useRef<Set<string>>(new Set());
+  const pendingRef = useRef<Set<string>>(new Set());
+  const sessionEpochRef = useRef(0);
+
   const dismissBanner = useCallback(() => setBannerState(null), []);
 
-  useEffect(() => {
-    if (!key || !userId) return;
-    let cancelled = false;
-    countUnread()
-      .then((unread) => {
-        if (!cancelled) setResult({ userId, unread });
+  const maybeShowBanner = useCallback((forUserId: string, item: Notification, epoch: number) => {
+    if (seenBannerIdsRef.current.has(item.id) || hasForegroundPush(item.id)) return;
+    seenBannerIdsRef.current.add(item.id);
+    pendingRef.current.add(item.id);
+
+    void expectsSystemBanner(forUserId, item)
+      .catch((error: unknown) => {
+        logger.error('Checking system notification banners failed', error);
+        return false;
       })
-      .catch((error: unknown) => logger.error('Failed to count notifications', error));
-    return () => {
-      cancelled = true;
-    };
-  }, [key, userId]);
+      .then((systemBannerExpected) => {
+        const stillPending = pendingRef.current.delete(item.id);
+        if (!stillPending || sessionEpochRef.current !== epoch || userIdRef.current !== forUserId) {
+          return;
+        }
+        if (systemBannerExpected || hasForegroundPush(item.id)) return;
+        setBannerState({ userId: forUserId, item });
+      });
+  }, []);
 
-  useEffect(() => {
-    const client = supabase;
-    if (!client || !userId) return;
-    let cancelled = false;
-    let sequence = 0;
-    let displayedSequence = 0;
-    const pending = new Set<string>();
-    const unsubscribePush = onForegroundPush((id) => {
-      pending.delete(id);
-      setBannerState((prev) => (prev?.userId === userId && prev.item.id === id ? null : prev));
-    });
+  const refresh = useCallback(() => {
+    if (!userId) return;
+    const forUser = userId;
+    const epoch = sessionEpochRef.current;
 
-    const showBanner = (incoming: Notification, order: number) => {
-      if (cancelled || hasForegroundPush(incoming.id) || order < displayedSequence) return;
-      displayedSequence = order;
-      setBannerState({ userId, item: incoming });
-    };
+    void countUnread()
+      .then(async (unread) => {
+        if (sessionEpochRef.current !== epoch || userIdRef.current !== forUser) return;
+        const prev = prevUnreadRef.current?.userId === forUser ? prevUnreadRef.current.count : null;
+        prevUnreadRef.current = { userId: forUser, count: unread };
+        setResult({ userId: forUser, unread });
 
-    const channel = client
-      .channel(`notifications:${userId}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },
-        (payload) => {
-          if (payload.eventType === 'INSERT') {
-            const incoming = parseRealtimeNotification(payload.new);
-            if (incoming && incoming.read_at === null && !shownBannerIds.current.has(incoming.id)) {
-              shownBannerIds.current.add(incoming.id);
-              if (shownBannerIds.current.size > 100) {
-                const oldest = shownBannerIds.current.values().next().value;
-                if (typeof oldest === 'string') shownBannerIds.current.delete(oldest);
-              }
-              sequence += 1;
-              const order = sequence;
-              if (Platform.OS === 'ios' || Platform.OS === 'android') {
-                if (!hasForegroundPush(incoming.id)) {
-                  pending.add(incoming.id);
-                  expectsSystemBanner(userId, incoming)
-                    .catch((error: unknown) => {
-                      logger.error('Checking system notification banners failed', error);
-                      return false;
-                    })
-                    .then((systemBanner) => {
-                      if (!pending.delete(incoming.id)) return;
-                      if (!systemBanner) showBanner(incoming, order);
-                    });
-                }
-              } else {
-                showBanner(incoming, order);
-              }
-            }
-          } else if (payload.eventType === 'UPDATE') {
-            const updated = payload.new as Record<string, unknown>;
-            if (typeof updated.id === 'string' && updated.read_at) {
-              pending.delete(updated.id);
-            }
-          } else if (payload.eventType === 'DELETE') {
-            const removed = payload.old as Record<string, unknown>;
-            if (typeof removed.id === 'string') {
-              pending.delete(removed.id);
+        if (unread === 0) {
+          pendingRef.current.clear();
+          setBannerState((cur) => (cur?.userId === forUser ? null : cur));
+          return;
+        }
+
+        // Only fetch recent unread rows when the unread count actually increased
+        // (or when checking whether a pending banner was already read).
+        if (
+          (prev !== null && unread > prev) ||
+          (prev !== null && unread < prev && pendingRef.current.size > 0)
+        ) {
+          const recent = await recentUnreadNotifications();
+          if (sessionEpochRef.current !== epoch || userIdRef.current !== forUser) return;
+          if (!recent.length) {
+            pendingRef.current.clear();
+            return;
+          }
+          if (unread > prev) {
+            const unseen = recent.find((item) => !seenBannerIdsRef.current.has(item.id));
+            if (unseen) maybeShowBanner(forUser, unseen, epoch);
+          } else {
+            const unreadIds = new Set(recent.map((item) => item.id));
+            for (const pendingId of [...pendingRef.current]) {
+              if (!unreadIds.has(pendingId)) pendingRef.current.delete(pendingId);
             }
           }
-          refresh();
-        },
-      )
-      .subscribe((status, error) => {
-        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          logger.warn('Notifications live updates unavailable', error ?? status);
         }
+      })
+      .catch((e: unknown) => {
+        logger.warn('Counting unread notifications failed', e);
       });
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') refresh();
+  }, [userId, maybeShowBanner]);
+
+  useEffect(() => {
+    userIdRef.current = userId;
+    sessionEpochRef.current += 1;
+    const pending = pendingRef.current;
+    pending.clear();
+    seenBannerIdsRef.current.clear();
+    prevUnreadRef.current = null;
+    if (!userId) return;
+
+    refresh();
+
+    const unsubscribePush = onForegroundPush((id) => {
+      pending.delete(id);
+      seenBannerIdsRef.current.add(id);
+      setBannerState((prev) => (prev?.item.id === id ? null : prev));
+      refresh();
     });
+
+    let pollTimer: ReturnType<typeof setInterval> | null = null;
+    const startPoll = () => {
+      if (pollTimer) return;
+      pollTimer = setInterval(() => {
+        if (AppState.currentState === 'active') refresh();
+      }, FOREGROUND_POLL_MS);
+    };
+    const stopPoll = () => {
+      if (!pollTimer) return;
+      clearInterval(pollTimer);
+      pollTimer = null;
+    };
+
+    if (AppState.currentState === 'active') startPoll();
+
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        refresh();
+        startPoll();
+      } else {
+        stopPoll();
+      }
+    });
+
     return () => {
-      cancelled = true;
+      sessionEpochRef.current += 1;
       pending.clear();
+      stopPoll();
       unsubscribePush();
       sub.remove();
-      void client.removeChannel(channel);
     };
   }, [userId, refresh]);
 

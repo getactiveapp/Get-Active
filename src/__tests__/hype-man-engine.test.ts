@@ -514,3 +514,113 @@ describe('the tool loop', () => {
     });
   });
 });
+
+describe('provider 429 retry, backoff, and turn timeout budget', () => {
+  it('retries on 429 honoring Retry-After and succeeds', async () => {
+    let attempts = 0;
+    const sleeps: number[] = [];
+    const fetchFn: ToolContext['fetchFn'] = async () => {
+      attempts += 1;
+      if (attempts === 1) {
+        return {
+          ok: false,
+          status: 429,
+          headers: { get: (k: string) => (k.toLowerCase() === 'retry-after' ? '2' : null) },
+          json: async () => ({ error: { message: 'rate limit' } }),
+        } as unknown as Response;
+      }
+      return jsonResponse(200, openaiAnswer);
+    };
+    const out = await runTurn({
+      adapter: openaiAdapter,
+      apiKey: 'sk-test',
+      model: 'gpt-6-luna',
+      fetchFn,
+      tools: ctx(fakeDb({}), fetchFn),
+      history: [],
+      question: 'What is happening tonight?',
+      secrets: [],
+      sleepFn: async (ms) => {
+        sleeps.push(ms);
+      },
+    });
+    expect(attempts).toBe(2);
+    expect(sleeps).toEqual([2000]);
+    expect(out.content.length).toBeGreaterThan(0);
+  });
+
+  it('throws provider_rate_limited after exhausting retries on 429', async () => {
+    let attempts = 0;
+    const sleeps: number[] = [];
+    const fetchFn: ToolContext['fetchFn'] = async () => {
+      attempts += 1;
+      return {
+        ok: false,
+        status: 429,
+        headers: { get: () => null },
+        json: async () => ({ error: { message: 'rate limit' } }),
+      } as unknown as Response;
+    };
+    await expect(
+      runTurn({
+        adapter: openaiAdapter,
+        apiKey: 'sk-test',
+        model: 'gpt-6-luna',
+        fetchFn,
+        tools: ctx(fakeDb({}), fetchFn),
+        history: [],
+        question: 'What is happening tonight?',
+        secrets: [],
+        sleepFn: async (ms) => {
+          sleeps.push(ms);
+        },
+      }),
+    ).rejects.toMatchObject({ code: 'provider_rate_limited' });
+    expect(attempts).toBe(3);
+    expect(sleeps.length).toBe(2);
+  });
+
+  it('retries transient 503 errors and succeeds', async () => {
+    let attempts = 0;
+    const fetchFn: ToolContext['fetchFn'] = async () => {
+      attempts += 1;
+      if (attempts === 1) return jsonResponse(503, { error: { message: 'overloaded' } });
+      return jsonResponse(200, openaiAnswer);
+    };
+    const out = await runTurn({
+      adapter: openaiAdapter,
+      apiKey: 'sk-test',
+      model: 'gpt-6-luna',
+      fetchFn,
+      tools: ctx(fakeDb({}), fetchFn),
+      history: [],
+      question: 'What is happening tonight?',
+      secrets: [],
+      sleepFn: async () => undefined,
+    });
+    expect(attempts).toBe(2);
+    expect(out.content.length).toBeGreaterThan(0);
+  });
+
+  it('enforces the total turn timeout budget', async () => {
+    let clock = 100_000;
+    const fetchFn: ToolContext['fetchFn'] = async () => {
+      clock += 60_000;
+      return jsonResponse(503, { error: { message: 'slow' } });
+    };
+    await expect(
+      runTurn({
+        adapter: openaiAdapter,
+        apiKey: 'sk-test',
+        model: 'gpt-6-luna',
+        fetchFn,
+        tools: ctx(fakeDb({}), fetchFn),
+        history: [],
+        question: 'What is happening tonight?',
+        secrets: [],
+        sleepFn: async () => undefined,
+        nowMs: () => clock,
+      }),
+    ).rejects.toMatchObject({ code: 'provider_error' });
+  });
+});

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { useEffect } from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react-native';
 import Constants from 'expo-constants';
 import type { Notification as PushNotification, NotificationHandler } from 'expo-notifications';
@@ -13,7 +14,6 @@ import {
 } from '@/features/notifications/notifications-provider';
 import '../push-sync';
 
-type Payload = { eventType: string; new: Record<string, unknown>; old?: Record<string, unknown> };
 type Permission = {
   granted: boolean;
   canAskAgain: boolean;
@@ -23,7 +23,8 @@ type Permission = {
 const mockState: {
   db: MockDb | null;
   userId: string | null;
-  realtime: ((payload: Payload) => void) | null;
+  channelCalls: number;
+  refresh: (() => void) | null;
   token: string | null;
   permission: Permission;
   permissionError: Error | null;
@@ -31,7 +32,8 @@ const mockState: {
 } = {
   db: null,
   userId: 'u1',
-  realtime: null,
+  channelCalls: 0,
+  refresh: null,
   token: null,
   permission: { granted: true, canAskAgain: true },
   permissionError: null,
@@ -51,11 +53,9 @@ jest.mock('@/lib/supabase', () => {
     supabase: {
       ...client,
       channel: () => {
+        mockState.channelCalls += 1;
         const ch = {
-          on: (_type: string, _filter: unknown, callback: (payload: Payload) => void) => {
-            mockState.realtime = callback;
-            return ch;
-          },
+          on: () => ch,
           subscribe: () => ch,
         };
         return ch;
@@ -113,7 +113,10 @@ function db(): MockDb {
 }
 
 function Probe() {
-  const { banner, unread } = useNotifications();
+  const { banner, unread, refresh } = useNotifications();
+  useEffect(() => {
+    mockState.refresh = refresh;
+  }, [refresh]);
   return (
     <>
       <Text testID="banner">{banner?.title ?? 'none'}</Text>
@@ -156,7 +159,7 @@ function makeNotification(overrides: Partial<Notification> = {}): Notification {
 async function insert(item: Notification) {
   db().tables.notifications = [...(db().tables.notifications ?? []), item];
   await act(async () => {
-    mockState.realtime?.({ eventType: 'INSERT', new: item });
+    mockState.refresh?.();
   });
   await flush();
 }
@@ -201,6 +204,8 @@ function setPlatform(os: typeof Platform.OS) {
 beforeEach(async () => {
   setPlatform('ios');
   mockState.userId = 'u1';
+  mockState.channelCalls = 0;
+  mockState.refresh = null;
   mockState.token = TOKEN;
   setProject(true);
   mockState.permission = {
@@ -414,11 +419,12 @@ describe('foreground push banners', () => {
     await render(tree());
     const item = makeNotification();
     await insert(item);
+    db().tables.notifications = [{ ...item, read_at: '2026-12-07T11:00:01Z' }];
     await act(async () => {
-      mockState.realtime?.({
-        eventType: 'UPDATE',
-        new: { ...item, read_at: '2026-12-07T11:00:01Z' },
-      });
+      mockState.refresh?.();
+    });
+    await flush();
+    await act(async () => {
       release();
     });
     await flush();
@@ -460,5 +466,14 @@ describe('foreground push banners', () => {
     const item = makeNotification();
     await insert(item);
     expect(banner()).toBe(item.title);
+  });
+
+  it('never opens a per-user Supabase Realtime channel (F-09 scale fix)', async () => {
+    await render(tree());
+    await flush();
+    const item = makeNotification();
+    await insert(item);
+    expect(mockState.channelCalls).toBe(0);
+    expect(screen.getByTestId('unread').props.children).toBe('1');
   });
 });

@@ -32,6 +32,17 @@ export async function countUnread(): Promise<number> {
   return count ?? 0;
 }
 
+export async function recentUnreadNotifications(limit = 5): Promise<Notification[]> {
+  const { data, error } = await client()
+    .from('notifications')
+    .select('*')
+    .is('read_at', null)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return data;
+}
+
 export async function markRead(id: string): Promise<void> {
   const { error } = await client()
     .from('notifications')
