@@ -145,8 +145,8 @@ select test_helpers.expect_error($q$select public.hype_man_begin_turn(null, repe
 select set_config('test.turn1', public.hype_man_begin_turn(null, '  What''s happening   tonight?  ')::text, false);
 select test_helpers.expect(
   (current_setting('test.turn1')::jsonb ->> 'status') = 'ok'
-  and (current_setting('test.turn1')::jsonb ->> 'remaining_today')::int = 59,
-  'A verified student asks HYPE MAN (59 questions left today)');
+  and (current_setting('test.turn1')::jsonb ->> 'remaining_today')::int = 29,
+  'A verified student asks HYPE MAN (29 questions left today)');
 select set_config('test.conv', current_setting('test.turn1')::jsonb ->> 'conversation_id', false);
 select set_config('test.req1', current_setting('test.turn1')::jsonb ->> 'request_id', false);
 select test_helpers.expect(
@@ -251,20 +251,20 @@ select test_helpers.expect(
 select test_helpers.reset_actor();
 insert into public.hype_man_requests (user_id, university_id, status, message_chars, created_at)
 select '95000000-0000-0000-0000-000000000002', current_setting('test.csu')::uuid, 'answered', 10, now() - interval '2 hours'
-from generate_series(1, 59);
+from generate_series(1, 29);
 insert into public.hype_man_requests (user_id, university_id, status, message_chars, created_at)
 select '95000000-0000-0000-0000-000000000002', current_setting('test.csu')::uuid, 'failed', 10, now() - interval '2 hours'
 from generate_series(1, 5);
 select test_helpers.act_as('95000000-0000-0000-0000-000000000002');
 select test_helpers.expect(
-  (public.hype_man_begin_turn(null, 'sixtieth') ->> 'remaining_today')::int = 0,
+  (public.hype_man_begin_turn(null, 'thirtieth') ->> 'remaining_today')::int = 0,
   'Failed (provider error) requests do not use up the daily allowance');
 select set_config('test.daylimit', public.hype_man_begin_turn(null, 'one too many')::text, false);
 select test_helpers.expect(
   (current_setting('test.daylimit')::jsonb ->> 'status') = 'rate_limited'
   and (current_setting('test.daylimit')::jsonb ->> 'scope') = 'day'
   and (current_setting('test.daylimit')::jsonb ->> 'retry_after_seconds')::int between 70000 and 86400,
-  'More than 60 questions a day are rate limited, with a retry time');
+  'More than 30 questions a day are rate limited, with a retry time');
 
 -- ---------------------------------------------------------------------------
 -- Tools respect visibility and audiences

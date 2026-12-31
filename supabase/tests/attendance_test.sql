@@ -673,10 +673,17 @@ select test_helpers.expect(
   and (select count(*) from public.audit_log where action = 'event.check_in_area_changed') = 1,
   'Deleting the editor''s account clears updated_by without re-stamping or auditing');
 select set_config('test.audits', (select count(*)::text from public.audit_log), false);
+select set_config('test.remaining_areas', (select count(*)::text from public.event_geofences), false);
+select set_config('test.remaining_attendance', (select count(*)::text from public.event_attendance), false);
 delete from auth.users where id = '70000000-0000-0000-0000-000000000002';
 select test_helpers.expect(
-  (select count(*) from public.event_geofences) = 0
+  (select created_by is null from public.events where id = 'a7000000-0000-0000-0000-000000000002')
+  and current_setting('test.remaining_areas')::int > 0
+  and (select count(*) from public.event_geofences)::text = current_setting('test.remaining_areas')
+  and (select count(*) from public.event_attendance)::text = current_setting('test.remaining_attendance')
+  and (select updated_by is null and radius_m = 200 from public.event_geofences
+       where event_id = 'a7000000-0000-0000-0000-000000000002')
   and (select count(*) from public.audit_log where action = 'event.check_in_area_removed')::int = 1,
-  'Deleting a host''s account removes their events and areas without extra audit rows');
+  'Deleting a host''s account preserves their events and areas without extra audit rows');
 
 rollback;

@@ -429,8 +429,8 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
 
 - **Decision:** Jalen approved the Instagram-style Host an event redesign, the Add audio songs feature, and keeping Spotify as a search link (approval message **t296u**, Dec 31, 2026). The Spotify search fallback (`https://open.spotify.com/search/<track artist>`) and the hidden YouTube Music button were accepted, because the Odesli / song.link public API was retired on July 31, 2026.
 
-| Migration file | DEV version | PROD version |
-| --- | --- | --- |
+| Migration file                   | DEV version      | PROD version         |
+| -------------------------------- | ---------------- | -------------------- |
 | `20261207008100_event_songs.sql` | `20261231145947` | **`20261231150327`** |
 
 - Applied to DEV (`vewkyqyamwawyxflxiln`) and PROD (`lqtbkuqvoiiljmnoixei`) after Jalen's approval in t296u. Adds `song_track_id`, `song_name`, `song_artist`, `song_artwork_url`, `song_preview_url`, `song_apple_music_url`, `song_spotify_url`, `song_youtube_music_url` to `public.events`, with host check constraints; existing events RLS applies.
