@@ -388,13 +388,13 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
 
 ### Migration version mapping (applied in order; migration history table untouched)
 
-| Migration file | DEV version | PROD version |
-| --- | --- | --- |
+| Migration file                                                | DEV version      | PROD version         |
+| ------------------------------------------------------------- | ---------------- | -------------------- |
 | `20261207007400_audit_account_deletion_and_ban_retention.sql` | `20261231032035` | **`20261231033712`** |
-| `20261207007500_audit_security_and_privacy_hardening.sql` | `20261231032037` | **`20261231033714`** |
-| `20261207007600_audit_billing_and_hype_man_hardening.sql` | `20261231032038` | **`20261231033716`** |
-| `20261207007700_audit_scalability_push_and_crons.sql` | `20261231032040` | **`20261231033717`** |
-| `20261207007800_fix_yard_strikes_retention_columns.sql` | `20261231033419` | **`20261231033719`** |
+| `20261207007500_audit_security_and_privacy_hardening.sql`     | `20261231032037` | **`20261231033714`** |
+| `20261207007600_audit_billing_and_hype_man_hardening.sql`     | `20261231032038` | **`20261231033716`** |
+| `20261207007700_audit_scalability_push_and_crons.sql`         | `20261231032040` | **`20261231033717`** |
+| `20261207007800_fix_yard_strikes_retention_columns.sql`       | `20261231033419` | **`20261231033719`** |
 
 ### PROD Edge Functions deployed (`lqtbkuqvoiiljmnoixei`)
 
@@ -418,3 +418,9 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
 - **Security advisors:** 0 new errors/warnings; only intentional `public.yard_listings` masking view, intentional authenticated `SECURITY DEFINER` RPCs, and the pending `auth_leaked_password_protection` toggle.
 - **Read-only checks:** `anon` denied on `public.yard_listings` (`42501`) and has RLS policies ONLY on `universities` and `university_email_rules`; `public.yard_listings` view actively masks meetup fields; `handle_new_user()` uses `yard_strikes (university_id, user_id, listing_id, kind)`.
 - **Live HTTP & logs:** Unsigned `POST /functions/v1/stripe-webhook` returned `400` (`Invalid signature`); unauthenticated `POST /functions/v1/active-alum-billing` returned `401` (`Sign in to manage Active Alum.`); PROD function logs show 0 unexpected errors.
+
+## DEV revert: event rotating door code removed (owner decision on Dec 31, 2026)
+
+- **Decision:** Jalen decided the rotating door code (F-12) is unnecessary and GPS check-in is sufficient. PROD (`lqtbkuqvoiiljmnoixei`) never received the feature.
+- **DEV revert migration (`vewkyqyamwawyxflxiln`):** Applied `revert_event_door_code` (DEV version **`20261231050507`**) dropping `public.events.require_door_code`, `private.event_door_secrets`, `public.get_event_door_code()`, `private.compute_door_code()`, `private.ensure_event_door_secret()`, and the 7-argument `public.check_in()` overload, and restoring the exact 6-argument `public.check_in()` definition from PROD.
+- **Verification:** Confirmed `public.check_in()` on DEV matches PROD byte-for-byte (`1` overload, exact signature and body), zero door-code objects remain on DEV, DEV advisors show 0 `unindexed_foreign_keys`, Draft PR #34 closed without merging (branch preserved), and both `feat/audit-fixes` and `feat/android-play-billing` contain zero door-code code.
