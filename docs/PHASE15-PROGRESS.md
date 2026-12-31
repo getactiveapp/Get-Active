@@ -429,8 +429,25 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
 
 - **Decision:** Jalen approved the Instagram-style Host an event redesign, the Add audio songs feature, and keeping Spotify as a search link (approval message **t296u**, Dec 31, 2026). The Spotify search fallback (`https://open.spotify.com/search/<track artist>`) and the hidden YouTube Music button were accepted, because the Odesli / song.link public API was retired on July 31, 2026.
 
-| Migration file | DEV version | PROD version |
-| --- | --- | --- |
+| Migration file                   | DEV version      | PROD version         |
+| -------------------------------- | ---------------- | -------------------- |
 | `20261207008100_event_songs.sql` | `20261231145947` | **`20261231150327`** |
 
 - Applied to DEV (`vewkyqyamwawyxflxiln`) and PROD (`lqtbkuqvoiiljmnoixei`) after Jalen's approval in t296u. Adds `song_track_id`, `song_name`, `song_artist`, `song_artwork_url`, `song_preview_url`, `song_apple_music_url`, `song_spotify_url`, `song_youtube_music_url` to `public.events`, with host check constraints; existing events RLS applies.
+
+### Yard listing fix and scaling read-function repair (Dec 31, 2026)
+- `20261207008400_fix_yard_listing_masked_updates.sql`: DEV `20261231204410`, PROD `20261231204417`. Approved by Jalen in message t310u on Dec 31, 2026.
+- `20261207008500_restore_scaling_read_functions.sql`: DEV `20261231204411`, PROD `20261231204704`. Approved by Jalen via card answer to t310s1558 on Dec 31, 2026.
+
+## 20k-user scaling & HYPE MAN resilience (PR #37 `feat/scale-20k` + PR #39 `fix/yard-and-scaling-regressions`)
+
+- **Decision:** Jalen approved rolling the scaling migrations, read-function repair, and `hype-man` resilience update live to PROD (approval card answer to **t310s1558**, Dec 31, 2026).
+
+| Migration file | DEV version | PROD version |
+| --- | --- | --- |
+| `20261207008200_scale_batching_and_push_pipeline.sql` | `20261231181602` | **`20261231204701`** |
+| `20261207008300_scale_indexes_and_rpc_hardening.sql` | `20261231181603` | **`20261231204703`** |
+| `20261207008500_restore_scaling_read_functions.sql` | `20261231204411` | **`20261231204704`** |
+
+- **Edge Function:** `hype-man` deployed to PROD as **v6** (`verify_jwt: true`, DEV v10).
+- **PROD verification:** `get-active-push-dispatch` (`#7`), `get-active-event-reminders` (`#2`), and `get-active-hype-man-picks` (`#8`) crons active; Security Advisor `authenticated_security_definer_function_executable` dropped from 94 to **83** with 0 new warnings/errors; Performance Advisor has 0 `unindexed_foreign_keys` / RLS issues; unauthenticated `POST /functions/v1/hype-man` returned HTTP **401**; smoke query confirmed 11 `SECURITY INVOKER` + 4 restored `SECURITY DEFINER` + 6 `private.*` functions intact with 0 `anon` execute grants.
