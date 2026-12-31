@@ -434,3 +434,7 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
 | `20261207008100_event_songs.sql` | `20261231145947` | **`20261231150327`** |
 
 - Applied to DEV (`vewkyqyamwawyxflxiln`) and PROD (`lqtbkuqvoiiljmnoixei`) after Jalen's approval in t296u. Adds `song_track_id`, `song_name`, `song_artist`, `song_artwork_url`, `song_preview_url`, `song_apple_music_url`, `song_spotify_url`, `song_youtube_music_url` to `public.events`, with host check constraints; existing events RLS applies.
+
+### Yard listing fix and scaling read-function repair (Dec 31, 2026)
+- `20261207008400_fix_yard_listing_masked_updates.sql`: DEV `20261231204410`, PROD `20261231204417`. Approved by Jalen in message t310u on Dec 31, 2026.
+- `20261207008500_restore_scaling_read_functions.sql`: DEV `20261231204411`. PROD is pending and ships with the scaling migrations 008200/008300 once approved.
