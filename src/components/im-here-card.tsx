@@ -221,12 +221,25 @@ export function ImHereCard({ event, fence, attendance, registered, timeZone }: I
             {status}
           </Text>
           {eligible ? (
-            <Button
-              label="I’m Here"
-              accessibilityHint="Confirms your location and records your attendance"
-              leftIcon={<Ionicons name="checkmark-circle" size={20} color={colors.onPrimary} />}
-              onPress={() => router.push(`/events/${event.id}/here`)}
-            />
+            <>
+              {event.require_door_code ? (
+                <Text variant="caption" color="textMuted">
+                  Ask the host for today’s 6-digit door code when you arrive.
+                </Text>
+              ) : null}
+              <Button
+                label={event.require_door_code ? 'Enter door code & check in' : 'I’m Here'}
+                accessibilityHint="Confirms your location and records your attendance"
+                leftIcon={<Ionicons name="checkmark-circle" size={20} color={colors.onPrimary} />}
+                onPress={() =>
+                  router.push(
+                    event.require_door_code
+                      ? `/events/${event.id}/here?doorCode=1`
+                      : `/events/${event.id}/here`,
+                  )
+                }
+              />
+            </>
           ) : action ? (
             <Button label={action.label} onPress={action.onPress} />
           ) : null}

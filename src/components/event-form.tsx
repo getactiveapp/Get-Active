@@ -130,7 +130,10 @@ export function EventForm({
   const attendanceSummary = [
     values.capacity.trim() ? 'Limit ' + values.capacity.trim() : 'No limit',
     values.registrationRequired ? 'Registration required' : 'Open to everyone',
-  ].join(' · ');
+    values.requireDoorCode ? 'Door code on' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const sharingParts = [
     values.shareWithOtherCampuses ? 'Shared with other campuses' : null,
     values.alumniEvent
@@ -147,7 +150,7 @@ export function EventForm({
   const advancedCount =
     (hasPin ? 1 : 0) +
     (values.tags.length ? 1 : 0) +
-    (values.capacity.trim() || values.registrationRequired ? 1 : 0) +
+    (values.capacity.trim() || values.registrationRequired || values.requireDoorCode ? 1 : 0) +
     (values.shareWithOtherCampuses || values.alumniEvent ? 1 : 0) +
     (values.ticketUrl.trim() ? 1 : 0);
   const advancedSummary = advancedCount
@@ -160,6 +163,7 @@ export function EventForm({
     initial.tags.length > 0 ||
     initial.capacity.trim() ||
     initial.registrationRequired ||
+    initial.requireDoorCode ||
     initial.shareWithOtherCampuses ||
     initial.alumniEvent ||
     initial.reunionYear.trim() ||
@@ -383,7 +387,11 @@ export function EventForm({
             icon="people-outline"
             title="Attendance"
             summary={attendanceSummary}
-            active={Boolean(values.capacity.trim()) || values.registrationRequired}
+            active={
+              Boolean(values.capacity.trim()) ||
+              values.registrationRequired ||
+              values.requireDoorCode
+            }
             expanded={shownGroup === 'attendance'}
             onPress={() => setOpenGroup(shownGroup === 'attendance' ? null : 'attendance')}
           >
@@ -406,6 +414,20 @@ export function EventForm({
                 label="Require registration"
                 value={values.registrationRequired}
                 onValueChange={(v) => set('registrationRequired', v)}
+              />
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+              <View style={{ flex: 1, gap: spacing.xxs }}>
+                <Text variant="bodyStrong">Require door code</Text>
+                <Text variant="caption" color="textMuted">
+                  Attendees enter a rotating 6-digit code from your host screen in addition to GPS
+                  check-in.
+                </Text>
+              </View>
+              <Toggle
+                label="Require door code"
+                value={values.requireDoorCode}
+                onValueChange={(v) => set('requireDoorCode', v)}
               />
             </View>
           </AdvancedGroupRow>

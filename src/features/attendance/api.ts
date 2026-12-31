@@ -67,12 +67,38 @@ export async function removeGeofence(eventId: string): Promise<void> {
  * records whether the member tapped the button ('app') or the phone checked them
  * in on arrival ('background'); the checks are identical.
  */
+export interface EventDoorCode {
+  code: string;
+  periodSec: number;
+  expiresAt: string;
+  secondsRemaining: number;
+  serverNow: string;
+}
+
+/** Hosts, authorized org managers, and Owners only (enforced server-side). */
+export async function getEventDoorCode(eventId: string): Promise<EventDoorCode> {
+  const { data, error } = await client().rpc('get_event_door_code', {
+    p_event_id: eventId,
+  });
+  if (error) throw error;
+  const row = data?.[0];
+  if (!row) throw new Error('Door code unavailable');
+  return {
+    code: row.code,
+    periodSec: row.period_sec,
+    expiresAt: row.expires_at,
+    secondsRemaining: row.seconds_remaining,
+    serverNow: row.server_now,
+  };
+}
+
 export async function checkIn(
   eventId: string,
   fix: Fix,
   source: 'app' | 'background' = 'app',
+  doorCode?: string | null,
 ): Promise<CheckInResult> {
-  const { data, error } = await client().rpc('check_in', {
+  const payload = {
     p_event_id: eventId,
     p_latitude: fix.latitude,
     p_longitude: fix.longitude,
@@ -80,7 +106,9 @@ export async function checkIn(
     p_accuracy_m: fix.accuracy ?? 100000,
     p_mocked: fix.mocked,
     p_source: source,
-  });
+    ...(doorCode !== undefined ? { p_door_code: doorCode } : {}),
+  };
+  const { data, error } = await client().rpc('check_in', payload);
   if (error) throw error;
   const row = data[0];
   if (!row || !isCheckInOutcome(row.outcome)) throw new Error('Unexpected check-in response');
@@ -228,7 +256,7 @@ export async function listAutoCheckInTargets(
   const c = client();
   const { data: regs, error } = await c
     .from('event_registrations')
-    .select('event_id, event:events(id, status, starts_at, ends_at)')
+    .select('event_id, event:events(id, status, starts_at, ends_at, require_door_code)')
     .eq('user_id', userId);
   if (error) throw error;
   const horizon = now.getTime() + 7 * 86400000;
@@ -237,6 +265,7 @@ export async function listAutoCheckInTargets(
     .filter(
       (e) =>
         e.status === 'published' &&
+        !e.require_door_code &&
         new Date(e.ends_at).getTime() > now.getTime() &&
         new Date(e.starts_at).getTime() < horizon,
     )

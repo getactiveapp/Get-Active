@@ -455,10 +455,22 @@ export default function EventDetailsScreen() {
                   } until the end.`
                 : 'Set a check-in area so people going can record attendance with I’m Here.'}
             </Text>
+            {ev.require_door_code ? (
+              <Text variant="caption" color="textMuted">
+                Rotating 6-digit door code is required at check-in.
+              </Text>
+            ) : null}
+            {canManage && ev.require_door_code && (phase === 'upcoming' || phase === 'live') ? (
+              <Button
+                label="Show live door code"
+                leftIcon={<Ionicons name="key-outline" size={18} color={colors.onPrimary} />}
+                onPress={() => router.push(`/events/${ev.id}/door-code`)}
+              />
+            ) : null}
             {canManage && (phase === 'upcoming' || phase === 'live') ? (
               <Button
                 label={fence ? 'Edit check-in area' : 'Set check-in area'}
-                variant={fence ? 'outline' : 'primary'}
+                variant={fence || ev.require_door_code ? 'outline' : 'primary'}
                 onPress={() => router.push(`/events/${ev.id}/check-in-area`)}
               />
             ) : null}

@@ -125,6 +125,7 @@ export type EventFields = Pick<
   | 'location_longitude'
   | 'capacity'
   | 'registration_required'
+  | 'require_door_code'
   | 'ticket_url'
   | 'share_with_other_campuses'
   | 'alumni_event'

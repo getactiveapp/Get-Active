@@ -388,13 +388,13 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
 
 ### Migration version mapping (applied in order; migration history table untouched)
 
-| Migration file | DEV version | PROD version |
-| --- | --- | --- |
+| Migration file                                                | DEV version      | PROD version         |
+| ------------------------------------------------------------- | ---------------- | -------------------- |
 | `20261207007400_audit_account_deletion_and_ban_retention.sql` | `20261231032035` | **`20261231033712`** |
-| `20261207007500_audit_security_and_privacy_hardening.sql` | `20261231032037` | **`20261231033714`** |
-| `20261207007600_audit_billing_and_hype_man_hardening.sql` | `20261231032038` | **`20261231033716`** |
-| `20261207007700_audit_scalability_push_and_crons.sql` | `20261231032040` | **`20261231033717`** |
-| `20261207007800_fix_yard_strikes_retention_columns.sql` | `20261231033419` | **`20261231033719`** |
+| `20261207007500_audit_security_and_privacy_hardening.sql`     | `20261231032037` | **`20261231033714`** |
+| `20261207007600_audit_billing_and_hype_man_hardening.sql`     | `20261231032038` | **`20261231033716`** |
+| `20261207007700_audit_scalability_push_and_crons.sql`         | `20261231032040` | **`20261231033717`** |
+| `20261207007800_fix_yard_strikes_retention_columns.sql`       | `20261231033419` | **`20261231033719`** |
 
 ### PROD Edge Functions deployed (`lqtbkuqvoiiljmnoixei`)
 

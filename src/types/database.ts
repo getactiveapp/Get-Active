@@ -914,6 +914,7 @@ export type Database = {
           organization_id: string | null;
           published_at: string | null;
           registration_required: boolean;
+          require_door_code: boolean;
           rescheduled_at: string | null;
           reunion_class_year: number | null;
           share_with_other_campuses: boolean;
@@ -949,6 +950,7 @@ export type Database = {
           organization_id?: string | null;
           published_at?: string | null;
           registration_required?: boolean;
+          require_door_code?: boolean;
           rescheduled_at?: string | null;
           reunion_class_year?: number | null;
           share_with_other_campuses?: boolean;
@@ -983,6 +985,7 @@ export type Database = {
           organization_id?: string | null;
           published_at?: string | null;
           registration_required?: boolean;
+          require_door_code?: boolean;
           rescheduled_at?: string | null;
           reunion_class_year?: number | null;
           share_with_other_campuses?: boolean;
@@ -3603,6 +3606,7 @@ export type Database = {
       check_in: {
         Args: {
           p_accuracy_m: number;
+          p_door_code?: string | null;
           p_event_id: string;
           p_latitude: number;
           p_longitude: number;
@@ -3630,6 +3634,16 @@ export type Database = {
         Returns: undefined;
       };
       export_my_data: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_event_door_code: {
+        Args: { p_event_id: string };
+        Returns: {
+          code: string;
+          expires_at: string;
+          period_sec: number;
+          seconds_remaining: number;
+          server_now: string;
+        }[];
+      };
       friend_finder_candidates: {
         Args: { p_limit?: number };
         Returns: {
@@ -4106,6 +4120,7 @@ export type Database = {
           organization_id: string | null;
           published_at: string | null;
           registration_required: boolean;
+          require_door_code: boolean;
           rescheduled_at: string | null;
           reunion_class_year: number | null;
           share_with_other_campuses: boolean;
@@ -4299,6 +4314,7 @@ export type Database = {
           organization_id: string | null;
           published_at: string | null;
           registration_required: boolean;
+          require_door_code: boolean;
           rescheduled_at: string | null;
           reunion_class_year: number | null;
           share_with_other_campuses: boolean;

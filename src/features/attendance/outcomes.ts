@@ -16,6 +16,9 @@ export const CHECK_IN_OUTCOMES = [
   'mock_location',
   'low_accuracy',
   'outside_area',
+  'door_code_required',
+  'invalid_door_code',
+  'door_code_rate_limited',
   'rate_limited',
 ] as const;
 export type CheckInOutcome = (typeof CHECK_IN_OUTCOMES)[number];
@@ -87,6 +90,23 @@ export function outcomeMessage(result: CheckInResult): { title: string; message:
       return {
         title: 'I’m Here isn’t set up',
         message: 'The host hasn’t set a check-in area for this event.',
+      };
+    case 'door_code_required':
+      return {
+        title: 'Door code needed',
+        message:
+          'Ask the host for today’s door code, then enter the 6 digits to finish checking in.',
+      };
+    case 'invalid_door_code':
+      return {
+        title: 'That door code didn’t work',
+        message:
+          'Check the host’s screen for the latest 6-digit code — it refreshes automatically.',
+      };
+    case 'door_code_rate_limited':
+      return {
+        title: 'Too many door code tries',
+        message: 'Wait a few minutes before trying another code, or ask the host for help.',
       };
     case 'rate_limited':
       return {

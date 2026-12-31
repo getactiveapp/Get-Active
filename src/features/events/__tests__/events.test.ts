@@ -200,6 +200,7 @@ describe('event form validation', () => {
       location_longitude: null,
       capacity: 30,
       registration_required: false,
+      require_door_code: false,
       ticket_url: null,
       share_with_other_campuses: false,
       alumni_event: false,

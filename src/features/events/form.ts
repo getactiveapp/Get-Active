@@ -39,6 +39,7 @@ export interface EventFormValues {
   locationLongitude?: number | null;
   capacity: string;
   registrationRequired: boolean;
+  requireDoorCode: boolean;
   ticketUrl: string;
   /** Next Door: let students at nearby Get Active campuses see it (off by default). */
   shareWithOtherCampuses: boolean;
@@ -64,6 +65,7 @@ export function emptyEventForm(): EventFormValues {
     locationLongitude: null,
     capacity: '',
     registrationRequired: false,
+    requireDoorCode: false,
     ticketUrl: '',
     shareWithOtherCampuses: false,
     alumniEvent: false,
@@ -85,6 +87,7 @@ export function eventToForm(event: Event): EventFormValues {
     locationLongitude: event.location_longitude ?? null,
     capacity: event.capacity === null ? '' : String(event.capacity),
     registrationRequired: event.registration_required,
+    requireDoorCode: Boolean(event.require_door_code),
     ticketUrl: event.ticket_url ?? '',
     shareWithOtherCampuses: event.share_with_other_campuses,
     alumniEvent: event.alumni_event,
@@ -194,6 +197,7 @@ export function validateEventForm(
       location_longitude: values.locationLongitude ?? null,
       capacity,
       registration_required: values.registrationRequired,
+      require_door_code: values.requireDoorCode,
       ticket_url: ticketUrl || null,
       share_with_other_campuses: values.shareWithOtherCampuses,
       alumni_event: values.alumniEvent,
