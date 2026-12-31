@@ -29,6 +29,13 @@ import {
   type ApplicationFormErrors,
 } from '@/features/active-member';
 import { authErrorMessage } from '@/features/auth';
+import {
+  fetchPlaySubscriptionProduct,
+  isAndroidPlayBilling,
+  openPlaySubscriptionManagement,
+  purchasePlaySubscription,
+  restorePlayPurchases,
+} from '@/features/play-billing';
 import { useCampus } from '@/features/events';
 import { useMyProfile } from '@/features/profile';
 import { usePermissions } from '@/features/rbac';
@@ -163,6 +170,7 @@ export default function ActiveMemberScreen() {
   const campus = useCampus();
   const perms = usePermissions().permissions;
   const params = useLocalSearchParams<{ billing?: string }>();
+  const usePlay = isAndroidPlayBilling();
   const userId = profile.status === 'ready' ? profile.profile.id : null;
   const approvedAccount =
     profile.status === 'ready' && profile.profile.account_type === 'active_member';
@@ -180,20 +188,30 @@ export default function ActiveMemberScreen() {
   const view = status.status === 'ready' ? activeMemberView(status.data.memberships) : null;
   const wantsPrice = view !== null && (view.kind === 'unpaid' || view.kind === 'ended');
   const price = useQuery(
-    wantsPrice ? 'active-member-price' : null,
+    wantsPrice && !usePlay ? 'active-member-price' : null,
     fetchActiveMemberPrice,
     'We couldn’t load the Active Member price.',
   );
+  const playOffer = useQuery(
+    wantsPrice && usePlay ? 'active-member-play-offer' : null,
+    () => fetchPlaySubscriptionProduct('active_member'),
+    'We couldn’t load the Google Play subscription right now.',
+  );
   const [withdrawError, setWithdrawError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'checkout' | 'portal' | null>(null);
+  const [busy, setBusy] = useState<'checkout' | 'portal' | 'restore' | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [playNotice, setPlayNotice] = useState<{
+    tone?: 'brand';
+    title?: string;
+    message: string;
+  } | null>(null);
   const [triesLeft, setTriesLeft] = useState(
-    params.billing === 'checkout-success' ? CONFIRM_TRIES : 0,
+    !usePlay && params.billing === 'checkout-success' ? CONFIRM_TRIES : 0,
   );
   const [seenBilling, setSeenBilling] = useState(params.billing);
   if (params.billing !== seenBilling) {
     setSeenBilling(params.billing);
-    if (params.billing === 'checkout-success') setTriesLeft(CONFIRM_TRIES);
+    if (!usePlay && params.billing === 'checkout-success') setTriesLeft(CONFIRM_TRIES);
   }
 
   const reloadStatus = status.reload;
@@ -210,7 +228,7 @@ export default function ActiveMemberScreen() {
   }, [reloadAll]);
 
   const paid = view?.kind === 'active' || view?.kind === 'canceling';
-  const confirming = approvedAccount && triesLeft > 0 && !paid;
+  const confirming = !usePlay && approvedAccount && triesLeft > 0 && !paid;
   useEffect(() => {
     if (!confirming) return;
     const timer = setInterval(() => {
@@ -249,7 +267,7 @@ export default function ActiveMemberScreen() {
     apps.reload();
   }
 
-  const run = (kind: 'checkout' | 'portal') => {
+  const runStripe = (kind: 'checkout' | 'portal') => {
     setBusy(kind);
     setActionError(null);
     (kind === 'checkout' ? openActiveMemberCheckout() : openActiveMemberPortal())
@@ -260,16 +278,105 @@ export default function ActiveMemberScreen() {
       .finally(() => setBusy(null));
   };
 
-  const manageButton = (
-    <Button
-      label="Manage subscription"
-      variant="outline"
-      loading={busy === 'portal'}
-      disabled={busy !== null}
-      accessibilityHint="Opens Stripe in your browser to cancel, update your card or see receipts"
-      onPress={() => run('portal')}
-    />
-  );
+  const runPlayPurchase = () => {
+    if (playOffer.status !== 'ready') return;
+    setBusy('checkout');
+    setActionError(null);
+    setPlayNotice(null);
+    purchasePlaySubscription('active_member', playOffer.data.offerToken)
+      .then((outcome) => {
+        if (outcome.kind === 'purchased') {
+          reloadAll();
+        } else if (outcome.kind === 'pending') {
+          setPlayNotice({ tone: 'brand', title: 'Payment pending', message: outcome.message });
+        } else if (outcome.kind === 'canceled') {
+          setPlayNotice({ message: 'Purchase canceled. You weren’t charged.' });
+        } else if (outcome.kind === 'already_owned') {
+          setPlayNotice({ tone: 'brand', message: outcome.message });
+        } else {
+          setActionError(outcome.message);
+        }
+      })
+      .catch((e: unknown) => {
+        logger.error('Active Member Play purchase failed', e);
+        setActionError(e instanceof Error ? e.message : 'Something went wrong. Try again.');
+      })
+      .finally(() => setBusy(null));
+  };
+
+  const runPlayRestore = () => {
+    setBusy('restore');
+    setActionError(null);
+    setPlayNotice(null);
+    restorePlayPurchases('active_member')
+      .then((outcome) => {
+        if (outcome.restored) {
+          reloadAll();
+          setPlayNotice({ tone: 'brand', message: outcome.message });
+        } else {
+          setPlayNotice({ message: outcome.message });
+        }
+      })
+      .catch((e: unknown) => {
+        logger.error('Active Member Play restore failed', e);
+        setActionError(e instanceof Error ? e.message : 'Could not restore purchases. Try again.');
+      })
+      .finally(() => setBusy(null));
+  };
+
+  const runPlayManage = () => {
+    setBusy('portal');
+    setActionError(null);
+    openPlaySubscriptionManagement('active_member')
+      .catch((e: unknown) => {
+        logger.error('Open Google Play subscription management failed', e);
+        setActionError(
+          e instanceof Error ? e.message : 'Could not open Google Play subscriptions.',
+        );
+      })
+      .finally(() => setBusy(null));
+  };
+
+  const activeSource =
+    view && (view.kind === 'active' || view.kind === 'canceling' || view.kind === 'past_due')
+      ? view.membership.source
+      : null;
+
+  const manageSection = (() => {
+    if (!activeSource) return null;
+    if (usePlay) {
+      if (activeSource === 'google_play') {
+        return (
+          <Button
+            label="Manage in Google Play"
+            variant="outline"
+            loading={busy === 'portal'}
+            disabled={busy !== null}
+            accessibilityHint="Opens Google Play to manage or cancel your subscription"
+            onPress={runPlayManage}
+          />
+        );
+      }
+      return (
+        <Notice message="Your subscription is active from another device. Manage it where you originally subscribed." />
+      );
+    }
+    if (activeSource === 'google_play') {
+      return (
+        <Notice message="Your subscription is managed through Google Play. Open Google Play on your Android device to manage or cancel it." />
+      );
+    }
+    return (
+      <Button
+        label="Manage subscription"
+        variant="outline"
+        loading={busy === 'portal'}
+        disabled={busy !== null}
+        accessibilityHint="Opens Stripe in your browser to cancel, update your card or see receipts"
+        onPress={() => runStripe('portal')}
+      />
+    );
+  })();
 
   const applications = (
     <>
@@ -338,27 +445,43 @@ export default function ActiveMemberScreen() {
     }
     const isActive = paid || (status.status === 'ready' && status.data.active);
 
-    const priceCard =
-      price.status === 'ready' ? (
+    const priceCard = usePlay ? (
+      playOffer.status === 'ready' ? (
         <View style={{ gap: spacing.xs }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-            <Text variant="heading">{formatPrice(price.data)}</Text>
-            {price.data.test_mode ? <Badge label="Test mode" tone="yellow" /> : null}
-          </View>
+          <Text variant="heading">{playOffer.data.displayPrice} / month</Text>
           <Text color="textMuted">
-            Cancel any time. It stays on until the end of the period you paid for.
+            Billed through Google Play. Cancel any time in Google Play — it stays on until the end
+            of the period you paid for.
           </Text>
-          {price.data.test_mode ? (
-            <Text color="textMuted">
-              Test mode: no real charges. Pay with the test card 4242 4242 4242 4242.
-            </Text>
-          ) : null}
         </View>
-      ) : price.status === 'error' ? (
-        <ErrorState message={price.message} retry={{ label: 'Try again', onPress: price.reload }} />
+      ) : playOffer.status === 'error' ? (
+        <ErrorState
+          message={playOffer.message}
+          retry={{ label: 'Try again', onPress: playOffer.reload }}
+        />
       ) : (
-        <Text color="textMuted">Loading the price…</Text>
-      );
+        <Text color="textMuted">Loading Google Play subscription…</Text>
+      )
+    ) : price.status === 'ready' ? (
+      <View style={{ gap: spacing.xs }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <Text variant="heading">{formatPrice(price.data)}</Text>
+          {price.data.test_mode ? <Badge label="Test mode" tone="yellow" /> : null}
+        </View>
+        <Text color="textMuted">
+          Cancel any time. It stays on until the end of the period you paid for.
+        </Text>
+        {price.data.test_mode ? (
+          <Text color="textMuted">
+            Test mode: no real charges. Pay with the test card 4242 4242 4242 4242.
+          </Text>
+        ) : null}
+      </View>
+    ) : price.status === 'error' ? (
+      <ErrorState message={price.message} retry={{ label: 'Try again', onPress: price.reload }} />
+    ) : (
+      <Text color="textMuted">Loading the price…</Text>
+    );
 
     return (
       <Screen edges={['left', 'right']} refreshing={false} onRefresh={reloadAll}>
@@ -369,8 +492,11 @@ export default function ActiveMemberScreen() {
             message="Stripe is letting us know. This usually takes a few seconds."
           />
         ) : null}
-        {params.billing === 'checkout-canceled' && !paid ? (
+        {!usePlay && params.billing === 'checkout-canceled' && !paid ? (
           <Notice message="Checkout canceled. You weren’t charged." />
+        ) : null}
+        {playNotice ? (
+          <Notice tone={playNotice.tone} title={playNotice.title} message={playNotice.message} />
         ) : null}
         {actionError ? <Notice tone="error" message={actionError} /> : null}
 
@@ -409,13 +535,17 @@ export default function ActiveMemberScreen() {
             <Notice
               tone="error"
               title="Update your payment method"
-              message="Your last Active Member payment didn’t go through, so your creator tools are paused. Update your card in Manage subscription and they turn back on when the payment goes through."
+              message={
+                usePlay && activeSource === 'google_play'
+                  ? 'Your last Google Play payment didn’t go through, so your creator tools are paused. Update your payment method in Google Play and they turn back on when the payment goes through.'
+                  : 'Your last Active Member payment didn’t go through, so your creator tools are paused. Update your payment method and they turn back on when the payment goes through.'
+              }
             />
-            {manageButton}
+            {manageSection}
           </>
         ) : null}
 
-        {view?.kind === 'active' || view?.kind === 'canceling' ? manageButton : null}
+        {view?.kind === 'active' || view?.kind === 'canceling' ? manageSection : null}
 
         <Text variant="subheading">{isActive ? 'What you can do' : 'What Active Member adds'}</Text>
         <Card>
@@ -454,28 +584,57 @@ export default function ActiveMemberScreen() {
         ) : null}
 
         {wantsPrice ? (
-          <>
-            <Card>{priceCard}</Card>
-            <Button
-              label={view?.kind === 'ended' ? 'Subscribe again' : 'Subscribe to Active Member'}
-              loading={busy === 'checkout'}
-              disabled={busy !== null || price.status !== 'ready'}
-              accessibilityHint="Opens Stripe’s secure checkout in your browser"
-              onPress={() => run('checkout')}
-            />
-            <Text color="textMuted">
-              Opens Stripe’s secure checkout in your browser. Get Active never sees your card
-              details.
-            </Text>
-            {status.status === 'ready' && status.data.has_customer && view?.kind === 'ended' ? (
+          usePlay ? (
+            <>
+              <Card>{priceCard}</Card>
               <Button
-                label="Receipts and billing history"
-                variant="ghost"
-                disabled={busy !== null}
-                onPress={() => run('portal')}
+                label={
+                  view?.kind === 'ended'
+                    ? 'Subscribe again with Google Play'
+                    : 'Subscribe with Google Play'
+                }
+                loading={busy === 'checkout'}
+                disabled={busy !== null || playOffer.status !== 'ready'}
+                accessibilityHint="Opens Google Play to subscribe to Active Member"
+                onPress={runPlayPurchase}
               />
-            ) : null}
-          </>
+              <Button
+                label="Restore purchases"
+                variant="outline"
+                loading={busy === 'restore'}
+                disabled={busy !== null}
+                accessibilityHint="Checks Google Play for an existing Active Member subscription"
+                onPress={runPlayRestore}
+              />
+              <Text color="textMuted">
+                Payment is charged to your Google Play account at confirmation of purchase and
+                renews automatically unless canceled in Google Play.
+              </Text>
+            </>
+          ) : (
+            <>
+              <Card>{priceCard}</Card>
+              <Button
+                label={view?.kind === 'ended' ? 'Subscribe again' : 'Subscribe to Active Member'}
+                loading={busy === 'checkout'}
+                disabled={busy !== null || price.status !== 'ready'}
+                accessibilityHint="Opens Stripe’s secure checkout in your browser"
+                onPress={() => runStripe('checkout')}
+              />
+              <Text color="textMuted">
+                Opens Stripe’s secure checkout in your browser. Get Active never sees your card
+                details.
+              </Text>
+              {status.status === 'ready' && status.data.has_customer && view?.kind === 'ended' ? (
+                <Button
+                  label="Receipts and billing history"
+                  variant="ghost"
+                  disabled={busy !== null}
+                  onPress={() => runStripe('portal')}
+                />
+              ) : null}
+            </>
+          )
         ) : null}
         {applications}
       </Screen>
