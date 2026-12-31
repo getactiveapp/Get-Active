@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Alert } from 'react-native';
 
 import { EventForm, type EventFormSubmit } from '@/components/event-form';
-import { EmptyState, ErrorState, LoadingState, Screen } from '@/components/ui';
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui';
 import { authErrorMessage } from '@/features/auth';
 import { eventPhase, eventToForm, getEvent, saveEvent, useCampus } from '@/features/events';
 import { loadInterestCatalog } from '@/features/interests';
@@ -74,17 +74,15 @@ export default function EditEventScreen() {
   }
 
   return (
-    <Screen edges={['left', 'right']} keyboardAware>
-      <EventForm
-        initial={eventToForm(existing)}
-        existing={existing}
-        interests={interests}
-        timeZone={campus.timeZone}
-        hostKind={event.host_kind}
-        saving={saving}
-        error={error}
-        onSubmit={(s) => void submit(s)}
-      />
-    </Screen>
+    <EventForm
+      initial={eventToForm(existing)}
+      existing={existing}
+      interests={interests}
+      timeZone={campus.timeZone}
+      hostKind={event.host_kind}
+      saving={saving}
+      error={error}
+      onSubmit={(s) => void submit(s)}
+    />
   );
 }

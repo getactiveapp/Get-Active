@@ -259,29 +259,35 @@ describe('Events (Phase 4)', () => {
   it('creators publish a new event; the form checks fields first', async () => {
     setup({ me: fay, perms: FACULTY_PERMS, events: [] });
     await renderRouter(routes, { initialUrl: '/events/new' });
-    await fireEvent.press(await screen.findByText('Publish event'));
+    await fireEvent.press(await screen.findByTestId('event-step-next'));
+    await fireEvent.press(await screen.findByText('Post'));
     expect(screen.getByText('Check the highlighted fields.')).toBeTruthy();
     expect(mockDb.current?.writes).toHaveLength(0);
 
     await fireEvent.changeText(screen.getByLabelText('Title'), 'Study Jam');
     await fireEvent.press(screen.getByLabelText('Academics'));
+    await fireEvent.press(screen.getByTestId('event-row-when'));
     await fireEvent.press(screen.getByLabelText('Starts'));
+    await fireEvent.press(screen.getByText('Done'));
+    await fireEvent.press(screen.getByTestId('event-row-location'));
     await fireEvent.changeText(screen.getByLabelText('Location'), 'Hallie Q. Brown Library');
-    await fireEvent.press(screen.getByText('Publish event'));
+    await fireEvent.press(screen.getByText('Post'));
     expect(mockDb.current?.writes).toHaveLength(0);
-    expect(screen.getByText('Add the street address so people know where to go.')).toBeTruthy();
+    expect(
+      screen.getAllByText('Add the street address so people know where to go.').length,
+    ).toBeGreaterThan(0);
     expect(
       screen.getByText('Add a short description of what it is and where it’s happening.'),
     ).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Address'), '1 Library Way, Chicago');
+    await fireEvent.press(screen.getByText('Done'));
     await fireEvent.changeText(
       screen.getByLabelText('Description'),
       'Group study in the second floor commons.',
     );
-    await fireEvent.press(screen.getByTestId('event-form-advanced-options'));
     await fireEvent.press(screen.getByTestId('event-advanced-attendance'));
     await fireEvent.changeText(screen.getByLabelText('Capacity (optional)'), '40');
-    await fireEvent.press(screen.getByText('Publish event'));
+    await fireEvent.press(screen.getByText('Post'));
     const insert = mockDb.current?.writes.find((w) => w.table === 'events' && w.op === 'insert');
     expect(insert?.values).toEqual(
       expect.objectContaining({
@@ -313,7 +319,7 @@ describe('Events (Phase 4)', () => {
     await waitFor(() => expect(rpc.mock.calls.some((c) => c[0] === 'my_permissions')).toBe(true));
     expect(screen.queryByText('Event creation isn’t available')).toBeNull();
     release();
-    expect(await screen.findByText('Publish event')).toBeTruthy();
+    expect(await screen.findByTestId('event-step-next')).toBeTruthy();
     expect(screen.queryByText('Event creation isn’t available')).toBeNull();
   });
 
@@ -471,6 +477,7 @@ describe('Events (Phase 4)', () => {
   it('Active Members are told alumni won’t see their event, and can add a ticket link', async () => {
     setup({ me: mo, perms: FACULTY_PERMS, events: [] });
     await renderRouter(routes, { initialUrl: '/events/new' });
+    await fireEvent.press(await screen.findByTestId('event-step-next'));
     expect(
       await screen.findByText(
         'Students, Faculty and Staff can see this event. Alumni only see events from Faculty, Staff, Active Alum and University Admins.',
@@ -478,23 +485,28 @@ describe('Events (Phase 4)', () => {
     ).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Title'), 'Spring Fling');
     await fireEvent.press(screen.getByLabelText('Lifestyle'));
+    await fireEvent.press(screen.getByTestId('event-row-when'));
     await fireEvent.press(screen.getByLabelText('Starts'));
+    await fireEvent.press(screen.getByText('Done'));
+    await fireEvent.press(screen.getByTestId('event-row-location'));
     await fireEvent.changeText(screen.getByLabelText('Location'), 'Warehouse');
-    await fireEvent.press(screen.getByTestId('event-form-advanced-options'));
     await fireEvent.changeText(screen.getByLabelText('Address'), '12 Warehouse Row, Chicago');
+    await fireEvent.press(screen.getByText('Done'));
     await fireEvent.changeText(
       screen.getByLabelText('Description'),
       'Spring Fling at the warehouse.',
     );
     await fireEvent.press(screen.getByTestId('event-advanced-tickets'));
     await fireEvent.changeText(screen.getByLabelText('Ticket link (optional)'), 'posh.vip/e/x');
-    await fireEvent.press(screen.getByText('Publish event'));
-    expect(screen.getByText('Use the full link, starting with https://')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Post'));
+    expect(screen.getAllByText('Use the full link, starting with https://').length).toBeGreaterThan(
+      0,
+    );
     await fireEvent.changeText(
       screen.getByLabelText('Ticket link (optional)'),
       'https://posh.vip/e/fling',
     );
-    await fireEvent.press(screen.getByText('Publish event'));
+    await fireEvent.press(screen.getByText('Post'));
     const insert = mockDb.current?.writes.find((w) => w.table === 'events' && w.op === 'insert');
     expect(insert?.values).toEqual(
       expect.objectContaining({ title: 'Spring Fling', ticket_url: 'https://posh.vip/e/fling' }),
@@ -504,6 +516,7 @@ describe('Events (Phase 4)', () => {
   it('Faculty are told everyone, including alumni, can see their event', async () => {
     setup({ me: fay, perms: FACULTY_PERMS, events: [] });
     await renderRouter(routes, { initialUrl: '/events/new' });
+    await fireEvent.press(await screen.findByTestId('event-step-next'));
     expect(
       await screen.findByText('Everyone at your university can see this event, including alumni.'),
     ).toBeTruthy();
@@ -512,6 +525,7 @@ describe('Events (Phase 4)', () => {
   it('Active Alum are told alumni can see their event (school event)', async () => {
     setup({ me: ari, perms: FACULTY_PERMS, events: [] });
     await renderRouter(routes, { initialUrl: '/events/new' });
+    await fireEvent.press(await screen.findByTestId('event-step-next'));
     expect(
       await screen.findByText('Everyone at your university can see this event, including alumni.'),
     ).toBeTruthy();

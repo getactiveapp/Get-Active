@@ -6,6 +6,7 @@ import { Alert, Linking, Platform, View } from 'react-native';
 import { EventImage } from '@/components/event-image';
 import { ImHereCard } from '@/components/im-here-card';
 import { LocationMapPreview } from '@/components/maps';
+import { SongCard } from '@/components/song-card';
 import { LinkedText } from '@/components/linked-text';
 import { Toggle } from '@/components/toggle';
 import {
@@ -28,6 +29,7 @@ import {
   cancelEvent,
   cancelRegistration,
   categoryLabel,
+  songFromEvent,
   deleteDraft,
   eventPhase,
   formatEventWhen,
@@ -361,6 +363,14 @@ export default function EventDetailsScreen() {
             handle payments or refunds.
           </Text>
         </View>
+      ) : null}
+
+      {songFromEvent(ev) ? (
+        <SongCard
+          testID="event-song-card"
+          song={songFromEvent(ev)!}
+          onOpenError={() => setError('We couldn’t open that music link on this phone.')}
+        />
       ) : null}
 
       {ev.description ? (

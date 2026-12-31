@@ -129,6 +129,14 @@ export type EventFields = Pick<
   | 'share_with_other_campuses'
   | 'alumni_event'
   | 'reunion_class_year'
+  | 'song_track_id'
+  | 'song_name'
+  | 'song_artist'
+  | 'song_artwork_url'
+  | 'song_preview_url'
+  | 'song_apple_music_url'
+  | 'song_spotify_url'
+  | 'song_youtube_music_url'
 >;
 
 export async function createEvent(

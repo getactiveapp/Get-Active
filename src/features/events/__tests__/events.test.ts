@@ -204,6 +204,14 @@ describe('event form validation', () => {
       share_with_other_campuses: false,
       alumni_event: false,
       reunion_class_year: null,
+      song_track_id: null,
+      song_name: null,
+      song_artist: null,
+      song_artwork_url: null,
+      song_preview_url: null,
+      song_apple_music_url: null,
+      song_spotify_url: null,
+      song_youtube_music_url: null,
     });
   });
 
