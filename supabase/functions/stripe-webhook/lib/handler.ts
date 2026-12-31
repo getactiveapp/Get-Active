@@ -21,7 +21,17 @@ export const HANDLED_EVENTS = [
   'customer.subscription.updated',
   'customer.subscription.deleted',
   'invoice.payment_failed',
+  'charge.refunded',
+  'charge.dispute.created',
 ] as const;
+
+export interface DisputeOrRefundArgs {
+  p_event_id: string;
+  p_event_type: string;
+  p_customer_id: string;
+  p_subscription_id: string | null;
+  p_reason: string;
+}
 
 export interface StripeEvent {
   id: string;
@@ -47,6 +57,8 @@ export interface ApplyArgs {
 export interface WebhookDeps {
   getSubscription(id: string): Promise<StripeSubscription>;
   apply(args: ApplyArgs): Promise<string>;
+  applyDisputeOrRefund?(args: DisputeOrRefundArgs): Promise<string>;
+  clearOpenCheckout?(userId: string, plan: BillingPlan): Promise<void>;
   record(eventId: string, eventType: string, outcome: string): Promise<string>;
   /** Mode of the secret key; events from the other mode are ignored. */
   livemode: boolean;
@@ -158,6 +170,37 @@ export async function handleEvent(event: StripeEvent, deps: WebhookDeps): Promis
   if (!(HANDLED_EVENTS as readonly string[]).includes(event.type)) {
     return deps.record(event.id, event.type, 'ignored_type');
   }
+
+  // F-06: Revoke paid entitlements on chargebacks/disputes and full refunds.
+  if (event.type === 'charge.dispute.created' || event.type === 'charge.refunded') {
+    const o = event.data.object;
+    if (event.type === 'charge.refunded') {
+      const refunded = o.refunded === true;
+      const amount = typeof o.amount === 'number' ? o.amount : 0;
+      const amountRefunded = typeof o.amount_refunded === 'number' ? o.amount_refunded : 0;
+      if (!refunded && (amount <= 0 || amountRefunded < amount)) {
+        return deps.record(event.id, event.type, 'ignored_partial_refund');
+      }
+    }
+    const customerId =
+      idOf(o.customer as string | { id: string } | null) ??
+      idOf((o.charge as { customer?: string | { id: string } | null } | null)?.customer ?? null);
+    if (!customerId) {
+      return deps.record(event.id, event.type, 'ignored_no_customer');
+    }
+    const reason = typeof o.reason === 'string' && o.reason.trim() ? o.reason.trim() : event.type;
+    if (!deps.applyDisputeOrRefund) {
+      return deps.record(event.id, event.type, 'ignored_unhandled_dispute_refund');
+    }
+    return deps.applyDisputeOrRefund({
+      p_event_id: event.id,
+      p_event_type: event.type,
+      p_customer_id: customerId,
+      p_subscription_id: null,
+      p_reason: reason,
+    });
+  }
+
   const subId = subscriptionIdOf(event);
   if (!subId) return deps.record(event.id, event.type, 'ignored_no_subscription');
 
@@ -172,5 +215,10 @@ export async function handleEvent(event: StripeEvent, deps: WebhookDeps): Promis
   }
   const plan = planOf(sub);
   if (!plan) return deps.record(event.id, event.type, 'ignored_other_plan');
-  return deps.apply(toApplyArgs(event, sub, plan));
+  const outcome = await deps.apply(toApplyArgs(event, sub, plan));
+  if (event.type === 'checkout.session.completed' && deps.clearOpenCheckout) {
+    const uid = typeof sub.metadata?.user_id === 'string' ? sub.metadata.user_id : null;
+    if (uid) await deps.clearOpenCheckout(uid, plan).catch(() => {});
+  }
+  return outcome;
 }

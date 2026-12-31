@@ -300,7 +300,7 @@ describe('webhook handler', () => {
 
   it('records but ignores other types, other plans, the other mode and missing subscriptions', async () => {
     let f = fakeDeps(sub());
-    expect(await handleEvent(event('charge.refunded', {}), f.deps)).toBe('ignored_type');
+    expect(await handleEvent(event('customer.created', {}), f.deps)).toBe('ignored_type');
     f = fakeDeps(sub({ metadata: {} }));
     expect(await handleEvent(event('customer.subscription.updated', { id: 'sub_X' }), f.deps)).toBe(
       'ignored_other_plan',

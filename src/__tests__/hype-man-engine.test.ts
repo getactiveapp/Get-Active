@@ -148,7 +148,7 @@ describe('answers: verified facts vs AI suggestions', () => {
     expect(answerText(a)).toBe("Kickoff is at 7 PM at The Yard.\nIt's 41°F.\nGet there early.");
   });
 
-  it('demotes "facts" with no or unknown refs to AI suggestions', () => {
+  it('drops "facts" with no or unknown refs instead of surfacing ungrounded claims (F-14)', () => {
     const a = buildAnswer(
       {
         facts: [
@@ -157,14 +157,12 @@ describe('answers: verified facts vs AI suggestions', () => {
           { text: 'No sources.', source_refs: [] },
         ],
         suggestions: [],
-        event_refs: ['event:made-up'],
+        event_refs: [],
       },
       null,
       sources,
-    )!;
-    expect(a.facts).toEqual([]);
-    expect(a.suggestions).toEqual(['There is a secret party.', 'Mixed sources.', 'No sources.']);
-    expect(a.events).toEqual([]);
+    );
+    expect(a).toBeNull();
   });
 
   it('applies the length limits and says so', () => {
@@ -426,7 +424,7 @@ describe('the tool loop', () => {
     expect(out.usage).toEqual({ inputTokens: 2102, outputTokens: 161 });
   });
 
-  it('without tool data, the "facts" in the fixture answer are shown as AI suggestions', async () => {
+  it('without tool data, ungrounded "facts" in the fixture answer are dropped (F-14)', async () => {
     const { fetchFn } = scripted([openaiAnswer]);
     const out = await runTurn({
       adapter: openaiAdapter,
@@ -439,7 +437,8 @@ describe('the tool loop', () => {
       secrets: [KEY],
     });
     expect(out.answer.facts).toEqual([]);
-    expect(out.answer.suggestions).toHaveLength(3);
+    expect(out.answer.suggestions).toHaveLength(1);
+    expect(out.answer.trimmed).toBe(true);
     expect(out.answer.events).toEqual([]);
   });
 

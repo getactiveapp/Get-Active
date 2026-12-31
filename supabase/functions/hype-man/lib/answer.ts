@@ -95,12 +95,14 @@ export function buildAnswer(
       });
       cited.push(...known);
     } else {
-      // Not backed by this turn's data: shown as the model's own words.
-      suggestions.push(text);
+      // F-14: Drop ungrounded facts rather than surfacing unverified claims as suggestions.
+      trimmed = true;
     }
   }
   for (const s of asArray(args.suggestions)) {
-    const text = clean(s, LIMITS.itemChars);
+    // F-19: Strip arbitrary external URLs from AI suggestions to neutralize link-injection attacks.
+    const raw = clean(s, LIMITS.itemChars);
+    const text = raw ? raw.replace(/https?:\/\/\S+/gi, '[link removed]').trim() : null;
     if (text) suggestions.push(text);
   }
   if (suggestions.length > LIMITS.suggestions) {

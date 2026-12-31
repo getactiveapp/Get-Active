@@ -170,3 +170,23 @@ export function readModerationKey(
   const yard = (get('YARD_MODERATION_API_KEY') ?? '').trim();
   return yard ? { apiKey: yard } : null;
 }
+
+/**
+ * F-14: Lightweight server-side guard against obvious general-purpose homework/coding/essay
+ * requests unrelated to campus life so they don't burn LLM calls.
+ */
+const OFF_TOPIC_PATTERNS = [
+  /\b(write|draft|generate)\s+(me\s+)?(an?\s+|my\s+)?(essay|term paper|research paper|cover letter|resume|code|script|program|poem|story)\b/i,
+  /\b(solve|compute|calculate|simplify|differentiate|integrate)\s+(this|the|my)\s+(equation|integral|derivative|calculus|algebra|math|homework|problem)\b/i,
+  /\b(write|debug|fix|explain)\s+(this\s+)?(python|javascript|typescript|java|c\+\+|sql|html|css)\s+(code|function|script|query)\b/i,
+  /\btranslate\s+(this|the following)\s+(paragraph|text|sentence|essay)\s+into\b/i,
+];
+
+export function isClearlyOffTopic(text: string): boolean {
+  return OFF_TOPIC_PATTERNS.some((re) => re.test(text));
+}
+
+export const OFF_TOPIC_TEXT = [
+  'I stick to campus life on Get Active — events, organizations, your plans, campus weather, and how to use the app.',
+  'Try asking what is happening on campus today or this weekend!',
+];
