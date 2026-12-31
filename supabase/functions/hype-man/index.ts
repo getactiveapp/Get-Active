@@ -23,6 +23,8 @@ import {
   outputBlocked,
   PERSONAL_DATA_MESSAGE,
   readModerationKey,
+  isClearlyOffTopic,
+  OFF_TOPIC_TEXT,
   REFUSAL_TEXT,
   screenSelfHarmWords,
   type ModerationResult,
@@ -156,7 +158,7 @@ Deno.serve(async (req) => {
     return json(200, {
       status: 'ok',
       configured: config.configured,
-      limits: { max_message_chars: MAX_MESSAGE_CHARS, per_day: 60, per_minute: 6 },
+      limits: { max_message_chars: MAX_MESSAGE_CHARS, per_day: 30, per_minute: 6 },
       used_today: count ?? null,
     });
   }
@@ -174,6 +176,24 @@ Deno.serve(async (req) => {
     (typeof conversationId !== 'string' || !UUID.test(conversationId))
   ) {
     return json(400, { error: 'Unknown conversation.' });
+  }
+
+  // F-14: Refuse obvious off-topic homework/coding/essay prompts before burning LLM tokens.
+  if (isClearlyOffTopic(message)) {
+    return json(200, {
+      status: 'ok',
+      conversation_id: conversationId ?? null,
+      answer: {
+        version: 1,
+        facts: [],
+        suggestions: [...OFF_TOPIC_TEXT],
+        events: [],
+        unstructured: false,
+        trimmed: false,
+        safety: 'refused',
+      },
+      content: OFF_TOPIC_TEXT.join('\n'),
+    });
   }
 
   // Personal data never reaches the database or the AI.
@@ -239,7 +259,7 @@ Deno.serve(async (req) => {
     request_id?: string;
     conversation_id?: string;
     remaining_today?: number;
-    scope?: 'minute' | 'day';
+    scope?: 'minute' | 'day' | 'campus' | 'global';
     retry_after_seconds?: number;
   };
   if (turn.status === 'rate_limited') {
@@ -250,7 +270,9 @@ Deno.serve(async (req) => {
       error:
         turn.scope === 'day'
           ? "You've reached today's HYPE MAN limit. Try again tomorrow."
-          : "You're asking fast. Give HYPE MAN a minute.",
+          : turn.scope === 'campus' || turn.scope === 'global'
+            ? 'HYPE MAN is busy right now. Try again in a bit.'
+            : "You're asking fast. Give HYPE MAN a minute.",
     });
   }
 

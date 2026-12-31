@@ -10,7 +10,7 @@
 // Secrets: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET (Supabase function secrets, never in the repo).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-import { handleEvent, isEvent, type ApplyArgs } from './lib/handler.ts';
+import { handleEvent, isEvent, type ApplyArgs, type DisputeOrRefundArgs } from './lib/handler.ts';
 import { verifyStripeSignature } from './lib/signature.ts';
 import { stripeClient, usableKey, type StripeSubscription } from './lib/stripe.ts';
 
@@ -72,6 +72,14 @@ Deno.serve(async (req) => {
         const { data, error } = await service.rpc('stripe_apply_subscription', args);
         if (error) throw new Error('apply failed: ' + error.code + ' ' + error.message);
         return String(data);
+      },
+      applyDisputeOrRefund: async (args: DisputeOrRefundArgs) => {
+        const { data, error } = await service.rpc('stripe_apply_dispute_or_refund', args);
+        if (error) throw new Error('dispute/refund failed: ' + error.code + ' ' + error.message);
+        return String(data);
+      },
+      clearOpenCheckout: async (userId, plan) => {
+        await service.rpc('billing_clear_open_checkout', { p_user_id: userId, p_plan: plan });
       },
       record: async (eventId, eventType, result) => {
         const { data, error } = await service.rpc('stripe_record_event', {

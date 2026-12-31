@@ -204,6 +204,31 @@ Deno.serve(async (req) => {
       });
     }
 
+    // F-05: Reuse any still-open Checkout Session for this member & plan so double-taps or
+    // concurrent browser tabs cannot create two live subscriptions and double-charge.
+    const { data: openCheckout } = await service.rpc('billing_get_open_checkout', {
+      p_user_id: userId,
+      p_plan: plan,
+    });
+    if (
+      openCheckout &&
+      typeof openCheckout === 'object' &&
+      typeof (openCheckout as { session_id?: unknown }).session_id === 'string'
+    ) {
+      const openId = (openCheckout as { session_id: string }).session_id;
+      try {
+        const existing = await stripe.get<{ id: string; status?: string; url?: string | null }>(
+          '/checkout/sessions/' + encodeURIComponent(openId),
+        );
+        if (existing.status === 'open' && existing.url) {
+          return json(200, { url: existing.url });
+        }
+      } catch {
+        // Session expired or unavailable at Stripe; fall through and create a fresh one.
+      }
+      await service.rpc('billing_clear_open_checkout', { p_user_id: userId, p_plan: plan });
+    }
+
     const quote = await loadQuote();
     if (!quote) return json(503, { error: UNAVAILABLE });
     const metadata = {
@@ -211,17 +236,30 @@ Deno.serve(async (req) => {
       user_id: userId,
       university_id: member.university_id,
     };
-    const session = await stripe.post<{ id: string; url: string }>('/checkout/sessions', {
-      mode: 'subscription',
-      customer: customerId,
-      client_reference_id: userId,
-      line_items: [{ price: quote.price_id, quantity: 1 }],
-      subscription_data: { metadata },
-      metadata,
-      success_url: returnPageUrl(functionUrl, 'checkout-success', appReturn, fallbackReturn),
-      cancel_url: returnPageUrl(functionUrl, 'checkout-canceled', appReturn, fallbackReturn),
-      expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
-      billing_address_collection: 'auto',
+    const expiresAtSec = Math.floor(Date.now() / 1000) + 31 * 60;
+    const session = await stripe.post<{ id: string; url: string }>(
+      '/checkout/sessions',
+      {
+        mode: 'subscription',
+        customer: customerId,
+        client_reference_id: userId,
+        line_items: [{ price: quote.price_id, quantity: 1 }],
+        subscription_data: { metadata },
+        metadata,
+        success_url: returnPageUrl(functionUrl, 'checkout-success', appReturn, fallbackReturn),
+        cancel_url: returnPageUrl(functionUrl, 'checkout-canceled', appReturn, fallbackReturn),
+        expires_at: expiresAtSec,
+        billing_address_collection: 'auto',
+      },
+      // Deterministic 10-minute idempotency key prevents concurrent double-creation races.
+      'ga-checkout-' + userId + '-' + plan + '-' + new Date().toISOString().slice(0, 15),
+    );
+    await service.rpc('billing_save_open_checkout', {
+      p_user_id: userId,
+      p_plan: plan,
+      p_session_id: session.id,
+      p_url: session.url,
+      p_expires_at: new Date(expiresAtSec * 1000).toISOString(),
     });
     return json(200, { url: session.url });
   } catch (e) {
