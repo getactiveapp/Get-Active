@@ -26,7 +26,12 @@ grant usage on schema extensions to anon, authenticated, service_role;
 
 create table auth.users (
   id uuid primary key default gen_random_uuid(),
+  instance_id uuid,
+  aud text,
+  role text,
   email text unique,
+  encrypted_password text,
+  updated_at timestamptz,
   email_confirmed_at timestamptz,
   raw_user_meta_data jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()

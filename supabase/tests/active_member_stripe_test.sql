@@ -192,7 +192,17 @@ select test_helpers.reset_actor();
 select test_helpers.denied('c4000000-0000-0000-0000-000000000001', $$update public.active_member_memberships set status = 'active', ends_at = null$$, 'Members can''t change their membership');
 
 select test_helpers.act_as('c4000000-0000-0000-0000-000000000001');
+select test_helpers.expect_error($$select public.delete_my_account()$$, 'Organization owners must transfer or remove their organization first', '%You own an active organization%');
+select test_helpers.reset_actor();
+select set_config('test.owned_orgs', (select coalesce(jsonb_agg(id), '[]'::jsonb)::text from public.organizations where owner_id = 'c4000000-0000-0000-0000-000000000001' and status = 'active'), false);
+update public.organizations set owner_id = 'c4000000-0000-0000-0000-000000000002'
+ where id in (select value::uuid from jsonb_array_elements_text(current_setting('test.owned_orgs')::jsonb));
+select test_helpers.act_as('c4000000-0000-0000-0000-000000000001');
 select test_helpers.expect_error($$select public.delete_my_account()$$, 'Deletion is blocked while the subscription would renew', '%Cancel your Active Member subscription%');
+select test_helpers.reset_actor();
+update public.organizations set owner_id = 'c4000000-0000-0000-0000-000000000001'
+ where id in (select value::uuid from jsonb_array_elements_text(current_setting('test.owned_orgs')::jsonb));
+select test_helpers.act_as('c4000000-0000-0000-0000-000000000001');
 select test_helpers.reset_actor();
 
 -- Cancel at period end.
@@ -259,6 +269,8 @@ select test_helpers.expect_error($$select public.billing_prepare_session('c40000
 select test_helpers.reset_actor();
 
 -- Deletion after the subscription ended.
+update public.organizations set owner_id = 'c4000000-0000-0000-0000-000000000002'
+ where owner_id = 'c4000000-0000-0000-0000-000000000001' and status = 'active';
 select test_helpers.act_as('c4000000-0000-0000-0000-000000000001');
 select public.delete_my_account();
 select test_helpers.reset_actor();

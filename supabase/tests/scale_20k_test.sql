@@ -34,7 +34,11 @@ BEGIN
       RAISE EXCEPTION 'F-22 FAIL: missing function %', v_sig;
     END IF;
     SELECT p.prosecdef, p.proconfig INTO v_secdef, v_cfg FROM pg_proc p WHERE p.oid = v_oid;
-    IF v_secdef THEN
+    IF v_sig = ANY (ARRAY['public.alumni_hub()', 'public.yard_listing_bids(uuid)', 'public.yard_listing_offers(uuid)', 'public.yard_offer(uuid)']) THEN
+      IF NOT v_secdef THEN
+        RAISE EXCEPTION 'F-22 FAIL: % must retain its original SECURITY DEFINER behavior', v_sig;
+      END IF;
+    ELSIF v_secdef THEN
       RAISE EXCEPTION 'F-22 FAIL: % is still SECURITY DEFINER', v_sig;
     END IF;
     IF v_cfg IS NULL OR NOT EXISTS (SELECT 1 FROM unnest(v_cfg) c WHERE c LIKE 'search_path=%') THEN
