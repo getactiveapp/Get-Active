@@ -131,6 +131,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'react-native-maps',
     // Android uses MapLibre Native with free, keyless OpenFreeMap vector tiles.
     '@maplibre/maplibre-react-native',
+    // Android uses Google Play Billing via expo-iap (iOS stays on external Stripe checkout).
+    'expo-iap',
     [
       'expo-image-picker',
       {

@@ -127,3 +127,22 @@ jest.mock('@maplibre/maplibre-react-native', () => {
     Layer,
   };
 });
+
+jest.mock('expo-iap', () => ({
+  ErrorCode: {
+    UserCancelled: 'user-cancelled',
+    AlreadyOwned: 'already-owned',
+    BillingUnavailable: 'billing-unavailable',
+    ServiceDisconnected: 'service-disconnected',
+    NetworkError: 'network-error',
+  },
+  initConnection: jest.fn(() => Promise.resolve(true)),
+  endConnection: jest.fn(() => Promise.resolve(true)),
+  fetchProducts: jest.fn(() => Promise.resolve([])),
+  requestPurchase: jest.fn(() => Promise.resolve(null)),
+  getAvailablePurchases: jest.fn(() => Promise.resolve([])),
+  finishTransaction: jest.fn(() => Promise.resolve(undefined)),
+  deepLinkToSubscriptionsAndroid: jest.fn(() => Promise.resolve(undefined)),
+  purchaseUpdatedListener: jest.fn(() => ({ remove: () => undefined })),
+  purchaseErrorListener: jest.fn(() => ({ remove: () => undefined })),
+}));
