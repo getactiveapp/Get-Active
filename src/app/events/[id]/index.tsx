@@ -28,6 +28,7 @@ import {
   EVENT_LIMITS,
   cancelEvent,
   cancelRegistration,
+  categoryAccent,
   categoryLabel,
   songFromEvent,
   deleteDraft,
@@ -181,7 +182,7 @@ export default function EventDetailsScreen() {
         height={isWide ? 300 : isCompact ? 180 : 220}
       />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-        <Badge label={categoryLabel(ev.category)} tone="neutral" />
+        <Badge label={categoryLabel(ev.category)} accent={categoryAccent(ev.category)} />
         {featured ? <Badge label="Featured" tone="brand" /> : null}
         {phase === 'draft' ? <Badge label="Draft" tone="yellow" /> : null}
         {phase === 'cancelled' ? <Badge label="Cancelled" tone="brand" /> : null}
@@ -384,7 +385,7 @@ export default function EventDetailsScreen() {
       {tags.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
           {tags.map((t) => (
-            <Badge key={t.key} label={t.label} tone="neutral" />
+            <Badge key={t.key} label={t.label} accent={categoryAccent(t.category)} />
           ))}
         </View>
       ) : null}
@@ -405,7 +406,7 @@ export default function EventDetailsScreen() {
             variant="ghost"
             size="md"
             fullWidth={false}
-            leftIcon={<Ionicons name="share-outline" size={18} color={colors.brand} />}
+            leftIcon={<Ionicons name="share-outline" size={18} color={colors.primary} />}
             onPress={() =>
               void shareEvent(ev, tz).catch((e: unknown) => {
                 logger.warn('Share failed', e);

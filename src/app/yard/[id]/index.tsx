@@ -17,7 +17,7 @@ import {
 import { LocationMapPreview } from '@/components/maps';
 import { MeetupPlanner, type CampusArea } from '@/components/yard/meetup-planner';
 import { YardPhoto } from '@/components/yard/yard-photo';
-import { formatEventDay, formatEventTime, useCampus } from '@/features/events';
+import { categoryAccent, formatEventDay, formatEventTime, useCampus } from '@/features/events';
 import { ACCOUNT_TYPE_LABELS } from '@/features/rbac';
 import {
   CONDITION_LABELS,
@@ -148,7 +148,7 @@ export default function YardListingScreen() {
           label={EXCHANGE_LABELS[l.exchange_type]}
           tone={isAuction ? 'orange' : l.exchange_type === 'free' ? 'green' : 'brand'}
         />
-        <Badge label={l.category_name} tone="neutral" />
+        <Badge label={l.category_name} accent={categoryAccent(l.category_name)} />
         {l.condition ? <Badge label={CONDITION_LABELS[l.condition]} tone="dark" /> : null}
         {l.status !== 'active' ? <Badge label={STATUS_LABELS[l.status]} tone="yellow" /> : null}
         {l.under_review ? <Badge label="Under review" tone="yellow" /> : null}

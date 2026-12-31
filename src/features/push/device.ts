@@ -62,7 +62,7 @@ export async function configurePushChannel(): Promise<void> {
   await Notifications.setNotificationChannelAsync('default', {
     name: 'Get Active',
     importance: AndroidImportance.HIGH,
-    lightColor: palette.red[550],
+    lightColor: palette.red[500],
   });
 }
 

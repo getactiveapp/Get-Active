@@ -14,7 +14,8 @@ import {
 import { useMyProfile } from '@/features/profile';
 import { logger } from '@/lib/logger';
 import { useQuery } from '@/lib/use-query';
-import { useTheme } from '@/theme';
+import { categoryAccent } from '@/features/events';
+import { accentSplash, useTheme } from '@/theme';
 import type { Interest } from '@/types/database';
 
 async function load(userId: string) {
@@ -31,7 +32,8 @@ function Chip({
   selected: boolean;
   onPress: () => void;
 }) {
-  const { colors, radius, spacing, palette } = useTheme();
+  const { colors, radius, spacing, palette, scheme } = useTheme();
+  const splash = accentSplash(categoryAccent(interest.category), scheme);
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -45,11 +47,14 @@ function Chip({
         justifyContent: 'center',
         borderRadius: radius.lg,
         borderWidth: 1.5,
-        borderColor: selected ? colors.primary : colors.border,
-        backgroundColor: selected ? colors.primary : pressed ? colors.surfaceAlt : colors.surface,
+        borderColor: selected ? colors.primary : splash.solid,
+        backgroundColor: selected ? colors.primary : pressed ? colors.surfaceAlt : splash.soft,
       })}
     >
-      <Text variant="bodyStrong" style={selected ? { color: palette.neutral[0] } : undefined}>
+      <Text
+        variant="bodyStrong"
+        style={selected ? { color: palette.neutral[0] } : { color: splash.onSoft }}
+      >
         {interest.label}
       </Text>
     </Pressable>

@@ -70,7 +70,14 @@ export function FeedList({
   }
 
   if (!rows.length) {
-    return <EmptyState icon="chatbubbles-outline" title={empty.title} message={empty.message} />;
+    return (
+      <EmptyState
+        icon="chatbubbles-outline"
+        accent="green"
+        title={empty.title}
+        message={empty.message}
+      />
+    );
   }
 
   return (

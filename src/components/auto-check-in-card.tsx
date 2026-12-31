@@ -93,7 +93,7 @@ export function AutoCheckInCard() {
     <Card>
       <View style={{ gap: spacing.sm }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-          <Ionicons name="navigate-circle" size={20} color={colors.brand} />
+          <Ionicons name="navigate-circle" size={20} color={colors.primary} />
           <Text variant="subheading">Automatic check-in</Text>
           <Text variant="caption" color="textMuted">
             Optional

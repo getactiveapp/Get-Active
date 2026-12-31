@@ -71,7 +71,7 @@ export function AnalyticsView({ data, timeZone }: AnalyticsViewProps) {
         <Card>
           <View style={{ gap: spacing.sm }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-              <Ionicons name="chatbubble-ellipses" size={22} color={colors.brand} />
+              <Ionicons name="chatbubble-ellipses" size={22} color={colors.primary} />
               <Text variant="subheading">HYPE MAN tips</Text>
             </View>
             {data.hypeManTips.map((t, i) => (
@@ -81,7 +81,7 @@ export function AnalyticsView({ data, timeZone }: AnalyticsViewProps) {
                 accessible
                 accessibilityLabel={`HYPE MAN tip: ${t.tip}`}
               >
-                <Text style={{ color: colors.brand }}>•</Text>
+                <Text style={{ color: colors.primary }}>•</Text>
                 <Text style={{ flex: 1 }}>{t.tip}</Text>
               </View>
             ))}

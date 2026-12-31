@@ -17,6 +17,7 @@ import {
   Text,
 } from '@/components/ui';
 import { authErrorMessage } from '@/features/auth';
+import { categoryAccent } from '@/features/events';
 import { loadInterestCatalog, loadMemberInterests } from '@/features/interests';
 import { listMemberOrganizations } from '@/features/organizations';
 import { canDeletePost, listPosts } from '@/features/posts';
@@ -132,7 +133,7 @@ export default function MemberScreen() {
           <Text variant="subheading">Interests</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
             {interests.map((i) => (
-              <Badge key={i.key} label={i.label} tone="neutral" />
+              <Badge key={i.key} label={i.label} accent={categoryAccent(i.category)} />
             ))}
           </View>
         </View>

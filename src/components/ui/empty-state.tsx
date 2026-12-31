@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useTheme } from '@/theme';
+import { accentSplash, useTheme, type AccentName } from '@/theme';
 
 import { Button } from './button';
 import { Text } from './text';
@@ -20,6 +20,8 @@ export interface EmptyStateProps {
   icon?: IconName;
   /** Accent color for the icon badge; defaults to brand primary. */
   iconColor?: string;
+  /** Secondary accent splash for the icon and its circle (overrides `iconColor`). */
+  accent?: AccentName;
   action?: StateAction;
 }
 
@@ -28,17 +30,19 @@ export function EmptyState({
   message,
   icon = 'sparkles-outline',
   iconColor,
+  accent,
   action,
 }: EmptyStateProps) {
-  const { colors, spacing, radius } = useTheme();
-  const tint = iconColor ?? colors.brand;
+  const { colors, spacing, radius, scheme } = useTheme();
+  const splash = accent ? accentSplash(accent, scheme) : null;
+  const tint = splash ? splash.onSoft : (iconColor ?? colors.primary);
   return (
     <View style={[styles.container, { gap: spacing.md, padding: spacing.xl }]} accessible>
       <View
         style={[
           styles.badge,
           {
-            backgroundColor: colors.surfaceAlt,
+            backgroundColor: splash ? splash.soft : colors.surfaceAlt,
             borderRadius: radius.pill,
             marginBottom: spacing.sm,
           },

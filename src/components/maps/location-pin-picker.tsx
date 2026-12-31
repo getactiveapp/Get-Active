@@ -126,8 +126,8 @@ export function LocationPinPicker({
         testID: 'location-pin-picker-radius',
         center: value,
         radiusM,
-        strokeColor: palette.red[550],
-        fillColor: 'rgba(201, 54, 48, 0.16)',
+        strokeColor: palette.red[500],
+        fillColor: 'rgba(236, 38, 28, 0.16)',
         strokeWidth: 2,
       });
     }
@@ -141,7 +141,7 @@ export function LocationPinPicker({
         id: 'picked-pin',
         testID: 'location-pin-picker-marker',
         coordinate: value,
-        color: palette.red[550],
+        color: palette.red[500],
         draggable: true,
         onDragEnd: handlePointPicked,
       },

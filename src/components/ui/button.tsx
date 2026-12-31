@@ -43,7 +43,7 @@ export function Button({
       fg: colors.text,
       border: colors.border,
     },
-    ghost: { bg: 'transparent', pressed: colors.surfaceAlt, fg: colors.brand },
+    ghost: { bg: 'transparent', pressed: colors.surfaceAlt, fg: colors.primary },
     danger: {
       bg: 'transparent',
       pressed: colors.brandSoft,

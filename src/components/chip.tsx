@@ -1,7 +1,7 @@
 import { Pressable } from 'react-native';
 
 import { Text } from '@/components/ui';
-import { useTheme } from '@/theme';
+import { accentSplash, useTheme, type AccentName } from '@/theme';
 
 export interface ChipProps {
   label: string;
@@ -10,10 +10,21 @@ export interface ChipProps {
   /** Radio for single-choice filters, checkbox for multi-select. */
   role?: 'radio' | 'checkbox';
   disabled?: boolean;
+  /** Unselected chips show this secondary accent splash (interest tags). */
+  accent?: AccentName;
 }
 
-export function Chip({ label, selected, onPress, role = 'checkbox', disabled = false }: ChipProps) {
-  const { colors, radius, spacing } = useTheme();
+export function Chip({
+  label,
+  selected,
+  onPress,
+  role = 'checkbox',
+  disabled = false,
+  accent,
+}: ChipProps) {
+  const { colors, radius, spacing, scheme } = useTheme();
+  // Accent chips keep their category splash when selected; the thicker border marks selection.
+  const splash = accent ? accentSplash(accent, scheme) : null;
   return (
     <Pressable
       accessibilityRole={role}
@@ -29,13 +40,22 @@ export function Chip({ label, selected, onPress, role = 'checkbox', disabled = f
         minHeight: 40,
         justifyContent: 'center',
         borderRadius: radius.lg,
-        borderWidth: 1.5,
-        borderColor: selected ? colors.brand : colors.border,
-        backgroundColor: selected ? colors.brandSoft : pressed ? colors.surfaceAlt : colors.surface,
+        borderWidth: splash && selected ? 2.5 : 1.5,
+        borderColor: splash ? splash.solid : selected ? colors.brand : colors.border,
+        backgroundColor: splash
+          ? splash.soft
+          : selected
+            ? colors.brandSoft
+            : pressed
+              ? colors.surfaceAlt
+              : colors.surface,
         opacity: disabled ? 0.6 : 1,
       })}
     >
-      <Text variant="bodyStrong" style={selected ? { color: colors.brand } : undefined}>
+      <Text
+        variant="bodyStrong"
+        style={splash ? { color: splash.onSoft } : selected ? { color: colors.brand } : undefined}
+      >
         {label}
       </Text>
     </Pressable>

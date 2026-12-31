@@ -80,7 +80,7 @@ export function CampusMapView({
         coordinate: { latitude: item.latitude, longitude: item.longitude },
         title: item.title,
         description: item.subtitle ?? undefined,
-        color: isSelected ? palette.red[700] : palette.red[550],
+        color: isSelected ? palette.red[600] : palette.red[500],
         selected: isSelected,
         onPress: () => setSelectedId(item.id),
       });
