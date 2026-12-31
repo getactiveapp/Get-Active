@@ -2437,6 +2437,66 @@ export type Database = {
         };
         Relationships: [];
       };
+      app_config: {
+        Row: {
+          android_update_url: string | null;
+          app_locked: boolean;
+          gate_message: string | null;
+          gate_title: string | null;
+          id: boolean;
+          ios_update_url: string | null;
+          min_android_build: number | null;
+          min_android_version: string | null;
+          min_ios_build: number | null;
+          min_ios_version: string | null;
+          update_message: string | null;
+          update_title: string | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          android_update_url?: string | null;
+          app_locked?: boolean;
+          gate_message?: string | null;
+          gate_title?: string | null;
+          id?: boolean;
+          ios_update_url?: string | null;
+          min_android_build?: number | null;
+          min_android_version?: string | null;
+          min_ios_build?: number | null;
+          min_ios_version?: string | null;
+          update_message?: string | null;
+          update_title?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          android_update_url?: string | null;
+          app_locked?: boolean;
+          gate_message?: string | null;
+          gate_title?: string | null;
+          id?: boolean;
+          ios_update_url?: string | null;
+          min_android_build?: number | null;
+          min_android_version?: string | null;
+          min_ios_build?: number | null;
+          min_ios_version?: string | null;
+          update_message?: string | null;
+          update_title?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'app_config_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       app_owners: {
         Row: {
           granted_at: string;
@@ -3685,6 +3745,7 @@ export type Database = {
           result: string;
         }[];
       };
+      get_app_config: { Args: Record<PropertyKey, never>; Returns: Json };
       hype_man_begin_turn: {
         Args: { p_conversation_id: string; p_message: string };
         Returns: Json;
