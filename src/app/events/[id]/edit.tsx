@@ -63,7 +63,12 @@ export default function EditEventScreen() {
       router.back();
     } catch (e) {
       logger.warn('Saving event failed', e);
-      setError(authErrorMessage(e));
+      const code = (e as { code?: string } | null)?.code;
+      setError(
+        code === '42501'
+          ? 'You no longer have permission to manage this event.'
+          : authErrorMessage(e),
+      );
       setSaving(false);
     }
   }

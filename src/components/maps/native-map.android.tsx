@@ -9,7 +9,7 @@ import {
   type PressEvent,
   type ViewAnnotationEvent,
 } from '@maplibre/maplibre-react-native';
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text as RNText, View, type NativeSyntheticEvent } from 'react-native';
 
 import {
@@ -81,6 +81,7 @@ export const NativeMap = forwardRef<NativeMapRef, NativeMapProps>(function Nativ
   ref,
 ) {
   const cameraRef = useRef<CameraRef | null>(null);
+  const [tileError, setTileError] = useState(false);
   const startRegion = region ?? initialRegion;
   const mapStyle = mapLibreStyleForScheme(scheme);
 
@@ -130,6 +131,8 @@ export const NativeMap = forwardRef<NativeMapRef, NativeMapProps>(function Nativ
         testID={testID}
         style={StyleSheet.absoluteFill}
         mapStyle={mapStyle}
+        onDidFailLoadingMap={() => setTileError(true)}
+        onDidFinishLoadingMap={() => setTileError(false)}
         dragPan={scrollEnabled}
         touchZoom={zoomEnabled}
         doubleTapZoom={zoomEnabled}
@@ -199,6 +202,25 @@ export const NativeMap = forwardRef<NativeMapRef, NativeMapProps>(function Nativ
         )}
       </Map>
 
+      {tileError ? (
+        <View
+          testID="map-tile-error"
+          style={[
+            styles.tileErrorBanner,
+            {
+              backgroundColor:
+                scheme === 'dark' ? 'rgba(10, 10, 10, 0.92)' : 'rgba(255, 255, 255, 0.96)',
+            },
+          ]}
+        >
+          <RNText
+            style={[styles.tileErrorText, { color: scheme === 'dark' ? '#FFFFFF' : '#111111' }]}
+          >
+            Map tiles couldn’t load right now. Check your connection and try again.
+          </RNText>
+        </View>
+      ) : null}
+
       <View
         pointerEvents="none"
         testID="maplibre-attribution"
@@ -247,6 +269,21 @@ const styles = StyleSheet.create({
     borderTopWidth: 8,
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
+  },
+  tileErrorBanner: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    right: 10,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: '#EC261C',
+  },
+  tileErrorText: {
+    fontSize: 12,
+    fontWeight: '600',
   },
   attributionBadge: {
     position: 'absolute',

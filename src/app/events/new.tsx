@@ -98,7 +98,12 @@ export default function NewEventScreen() {
       router.replace(`/events/${event.id}`);
     } catch (e) {
       logger.warn('Creating event failed', e);
-      setError(authErrorMessage(e));
+      const code = (e as { code?: string } | null)?.code;
+      setError(
+        code === '23505'
+          ? 'You already have an event with this title at that start time.'
+          : authErrorMessage(e),
+      );
       setSaving(false);
     }
   }

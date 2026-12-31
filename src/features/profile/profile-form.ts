@@ -61,7 +61,7 @@ export function profileUpdate(
 ): TablesUpdate<'profiles'> {
   return {
     display_name: form.displayName.trim(),
-    username: form.username.trim() || null,
+    username: form.username.trim().toLowerCase() || null,
     bio: form.bio.trim(),
     job_title: needsJobTitle(accountType) ? form.jobTitle.trim() : null,
     graduation_year: form.graduationYear.trim() ? Number(form.graduationYear.trim()) : null,
