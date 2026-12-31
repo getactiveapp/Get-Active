@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AutoCheckInSync } from '@/components/auto-check-in-sync';
 import { useRecordActivity } from '@/features/admin';
+import { AppConfigProvider, AppGate } from '@/features/app-config';
 import { SessionProvider, resolveAccess, useSession, type ProfileGate } from '@/features/auth';
 import { NotificationBanner, NotificationsProvider } from '@/features/notifications';
 import { MyProfileProvider, useMyProfile } from '@/features/profile';
@@ -370,6 +371,7 @@ function RootNavigator() {
           }}
         />
       </Stack>
+      <AppGate access={access} />
       <SplashOverlay onShown={onSplashShown} />
     </>
   );
@@ -381,9 +383,11 @@ export default function RootLayout() {
       <ThemeProvider>
         <SessionProvider>
           <MyProfileProvider>
-            <NotificationsProvider>
-              <RootNavigator />
-            </NotificationsProvider>
+            <AppConfigProvider>
+              <NotificationsProvider>
+                <RootNavigator />
+              </NotificationsProvider>
+            </AppConfigProvider>
           </MyProfileProvider>
         </SessionProvider>
       </ThemeProvider>

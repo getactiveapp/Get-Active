@@ -237,7 +237,7 @@ select test_helpers.expect(
      from information_schema.role_table_grants
     where grantee = 'anon' and table_schema = 'public'
       and table_name not in ('university_email_domains'))
-  = '{universities:SELECT,university_email_rules:SELECT}',
+  = '{app_config:SELECT,universities:SELECT,university_email_rules:SELECT}',
   'Signed-out clients can only read the university list and email rules');
 select test_helpers.expect(
   not exists (select 1 from information_schema.role_table_grants
