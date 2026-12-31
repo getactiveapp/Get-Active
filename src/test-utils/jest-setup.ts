@@ -127,3 +127,45 @@ jest.mock('@maplibre/maplibre-react-native', () => {
     Layer,
   };
 });
+
+/**
+ * Test-only: expo-audio needs native modules that Jest doesn't have. Previews "play" silently;
+ * tests check the play/pause controls, not real sound.
+ */
+jest.mock('expo-audio', () => {
+  const players = new Map<unknown, { playing: boolean }>();
+  const playerFor = (key: unknown) => {
+    let p = players.get(key);
+    if (!p) {
+      const state = { playing: false };
+      p = state;
+      players.set(key, state);
+    }
+    const state = p;
+    return {
+      get playing() {
+        return state.playing;
+      },
+      play: () => {
+        state.playing = true;
+      },
+      pause: () => {
+        state.playing = false;
+      },
+      seekTo: () => Promise.resolve(),
+      remove: () => undefined,
+    };
+  };
+  return {
+    useAudioPlayer: (source: unknown) =>
+      playerFor(source && typeof source === 'object' ? (source as { uri?: string }).uri : source),
+    useAudioPlayerStatus: (player: { playing: boolean }) => ({
+      playing: player.playing,
+      isBuffering: false,
+      didJustFinish: false,
+      currentTime: 0,
+      duration: 30,
+    }),
+    setAudioModeAsync: () => Promise.resolve(),
+  };
+});

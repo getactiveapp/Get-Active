@@ -1,12 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
-
-import { Chip } from '@/components/chip';
+import { Alert, View } from 'react-native';
 
 import { EventForm, type EventFormSubmit } from '@/components/event-form';
-import { EmptyState, ErrorState, LoadingState, Screen, Text } from '@/components/ui';
+import { EmptyState, ErrorState, LoadingState, Text } from '@/components/ui';
 import { authErrorMessage } from '@/features/auth';
 import { emptyEventForm, expectedHostKind, saveEvent, useCampus } from '@/features/events';
 import { loadInterestCatalog } from '@/features/interests';
@@ -109,78 +107,56 @@ export default function NewEventScreen() {
   }
 
   return (
-    <Screen edges={['left', 'right']} keyboardAware>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'flex-start',
-          gap: spacing.sm,
-          padding: spacing.sm + 2,
-          borderRadius: radius.md,
-          backgroundColor: colors.surfaceAlt,
-        }}
-      >
-        <Ionicons name="calendar-outline" size={18} color={colors.brand} style={{ marginTop: 1 }} />
-        <Text variant="caption" color="textSecondary" style={{ flex: 1 }}>
-          Schedule a campus event with a date, time and location. It shows on Events and the map,
-          and students can RSVP.
-        </Text>
-      </View>
-      {hostOrgs.length ? (
-        <View style={{ gap: spacing.xs }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-            <Text variant="label">Hosted by</Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={{ flex: 1, marginRight: -spacing.lg }}
-              contentContainerStyle={{
-                flexDirection: 'row',
-                gap: spacing.sm,
-                paddingVertical: spacing.xs,
-                paddingRight: spacing.lg,
-              }}
-            >
-              <Chip
-                role="radio"
-                label={profile.display_name || 'Yourself'}
-                selected={selectedOrg === null}
-                onPress={() => setHostOrg(null)}
-              />
-              {hostOrgs.map((o) => (
-                <Chip
-                  key={o.id}
-                  role="radio"
-                  label={o.name}
-                  selected={selectedOrg?.id === o.id}
-                  onPress={() => setHostOrg(o.id)}
-                />
-              ))}
-            </ScrollView>
-          </View>
-          <Text variant="caption" color="textMuted">
-            {selectedOrg
-              ? `Shows ${selectedOrg.name} as the organizer, lists the event on its page. This can’t be changed later.`
-              : 'Shows you as the organizer.'}
+    <EventForm
+      initial={emptyEventForm()}
+      interests={interests.data}
+      timeZone={campus.timeZone}
+      hostKind={expectedHostKind(
+        profile.account_type,
+        permissions.permissions.has('events.manage_any'),
+      )}
+      saving={saving}
+      error={error}
+      onSubmit={(s) => void submit(s)}
+      intro={
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            gap: spacing.sm,
+            padding: spacing.sm + 2,
+            borderRadius: radius.md,
+            backgroundColor: colors.surfaceAlt,
+          }}
+        >
+          <Ionicons
+            name="calendar-outline"
+            size={18}
+            color={colors.brand}
+            style={{ marginTop: 1 }}
+          />
+          <Text variant="caption" color="textSecondary" style={{ flex: 1 }}>
+            Schedule a campus event with a date, time and location. It shows on Events and the map,
+            and students can RSVP.
           </Text>
         </View>
-      ) : orgs.status === 'error' ? (
-        <Text variant="caption" color="textMuted">
-          {orgs.message} You can still host as yourself.
-        </Text>
-      ) : null}
-      <EventForm
-        initial={emptyEventForm()}
-        interests={interests.data}
-        timeZone={campus.timeZone}
-        hostKind={expectedHostKind(
-          profile.account_type,
-          permissions.permissions.has('events.manage_any'),
-        )}
-        saving={saving}
-        error={error}
-        onSubmit={(s) => void submit(s)}
-      />
-    </Screen>
+      }
+      host={
+        hostOrgs.length
+          ? {
+              choices: [
+                { id: null, label: profile.display_name || 'Yourself' },
+                ...hostOrgs.map((o) => ({ id: o.id, label: o.name })),
+              ],
+              selectedId: selectedOrg?.id ?? null,
+              onChange: (id) => setHostOrg(id),
+              helper: selectedOrg
+                ? `Shows ${selectedOrg.name} as the organizer, lists the event on its page. This can’t be changed later.`
+                : 'Shows you as the organizer.',
+            }
+          : null
+      }
+      hostError={orgs.status === 'error' && !hostOrgs.length ? orgs.message : null}
+    />
   );
 }

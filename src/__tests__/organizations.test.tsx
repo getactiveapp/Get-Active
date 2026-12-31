@@ -244,6 +244,7 @@ describe('Organizations (Phase 6)', () => {
   it('Active Members host new events as their organization by default', async () => {
     setup({ me: max, perms: ACTIVE_MEMBER_PERMS, mine: [org()] });
     await renderRouter(routes, { initialUrl: '/events/new' });
+    await fireEvent.press(await screen.findByTestId('event-step-next'));
     expect(await screen.findByText('Hosted by')).toBeTruthy();
     const chip = screen.getByRole('radio', { name: 'Robotics Club' });
     expect(chip.props.accessibilityState?.checked ?? chip.props.accessibilityState?.selected).toBe(

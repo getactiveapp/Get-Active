@@ -424,3 +424,13 @@ welcome, Terms, Help & support, sign-up step 1. No dark-mode captures were taken
 - **Decision:** Jalen decided the rotating door code (F-12) is unnecessary and GPS check-in is sufficient. PROD (`lqtbkuqvoiiljmnoixei`) never received the feature.
 - **DEV revert migration (`vewkyqyamwawyxflxiln`):** Applied `revert_event_door_code` (DEV version **`20261231050507`**) dropping `public.events.require_door_code`, `private.event_door_secrets`, `public.get_event_door_code()`, `private.compute_door_code()`, `private.ensure_event_door_secret()`, and the 7-argument `public.check_in()` overload, and restoring the exact 6-argument `public.check_in()` definition from PROD.
 - **Verification:** Confirmed `public.check_in()` on DEV matches PROD byte-for-byte (`1` overload, exact signature and body), zero door-code objects remain on DEV, DEV advisors show 0 `unindexed_foreign_keys`, Draft PR #34 closed without merging (branch preserved), and both `feat/audit-fixes` and `feat/android-play-billing` contain zero door-code code.
+
+## Host an event steps + Add audio (PR #36, `feat/host-event-steps`)
+
+- **Decision:** Jalen approved the Instagram-style Host an event redesign, the Add audio songs feature, and keeping Spotify as a search link (approval message **t296u**, Dec 31, 2026). The Spotify search fallback (`https://open.spotify.com/search/<track artist>`) and the hidden YouTube Music button were accepted, because the Odesli / song.link public API was retired on July 31, 2026.
+
+| Migration file | DEV version | PROD version |
+| --- | --- | --- |
+| `20261207008100_event_songs.sql` | `20261231145947` | **`20261231150327`** |
+
+- Applied to DEV (`vewkyqyamwawyxflxiln`) and PROD (`lqtbkuqvoiiljmnoixei`) after Jalen's approval in t296u. Adds `song_track_id`, `song_name`, `song_artist`, `song_artwork_url`, `song_preview_url`, `song_apple_music_url`, `song_spotify_url`, `song_youtube_music_url` to `public.events`, with host check constraints; existing events RLS applies.

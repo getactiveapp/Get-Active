@@ -1,6 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState, type ComponentProps, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { router, useNavigation, usePreventRemove } from 'expo-router';
+import { useCallback, useEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import {
+  BackHandler,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Chip } from '@/components/chip';
 import { LocationPinPicker } from '@/components/maps';
@@ -8,11 +19,19 @@ import { DateTimeField } from '@/components/date-time-field';
 import { TagPicker } from '@/components/tag-picker';
 import { Toggle } from '@/components/toggle';
 import { EventImage } from '@/components/event-image';
-import { Button, CollapsibleSection, Input, Notice, Text } from '@/components/ui';
+import { SongCard } from '@/components/song-card';
+import { SongSearchScreen } from '@/components/song-search-screen';
+import { Button, Input, Notice, Text } from '@/components/ui';
 import {
   EVENT_CATEGORIES,
   EVENT_LIMITS,
   audienceText,
+  categoryLabel,
+  formatEventDay,
+  formatEventTime,
+  listHostedEvents,
+  suggestedSongs,
+  type EventSong,
   useCampus,
   validateEventForm,
   type EventFields,
@@ -21,7 +40,7 @@ import {
 } from '@/features/events';
 import { PhotoPermissionError, pickPhoto } from '@/features/profile';
 import { logger } from '@/lib/logger';
-import { useTheme } from '@/theme';
+import { useResponsive, useTheme } from '@/theme';
 import type { Event, EventHostKind, Interest } from '@/types/database';
 
 export interface EventFormSubmit {
@@ -31,6 +50,20 @@ export interface EventFormSubmit {
   imageUri: string | null;
   /** The existing image should be removed. */
   removeImage: boolean;
+}
+
+export interface EventHostChoice {
+  /** null = host as yourself. */
+  id: string | null;
+  label: string;
+}
+
+export interface EventFormHost {
+  choices: EventHostChoice[];
+  selectedId: string | null;
+  onChange: (id: string | null) => void;
+  /** Explains what the current choice means (organizer label, can't change later). */
+  helper?: string | null;
 }
 
 export interface EventFormProps {
@@ -43,6 +76,53 @@ export interface EventFormProps {
   saving: boolean;
   error: string | null;
   onSubmit: (submit: EventFormSubmit) => void;
+  /** "Hosted by" choices (new events only; the host can't change later). */
+  host?: EventFormHost | null;
+  /** Content shown above step 1 (e.g. the short explanation of what hosting does). */
+  intro?: ReactNode;
+  /** Shown when the host's organizations couldn't be loaded (hosting as yourself still works). */
+  hostError?: string | null;
+}
+
+type IconName = ComponentProps<typeof Ionicons>['name'];
+type Step = 'cover' | 'details';
+type Sheet =
+  'when' | 'location' | 'category' | 'host' | 'map' | 'tags' | 'attendance' | 'sharing' | 'tickets';
+
+/** A place this host used before, offered as a quick-pick chip under Location. */
+export interface RecentLocation {
+  name: string;
+  address: string;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+/** Pure helper (tested): distinct recent places from the host's own events, newest first. */
+export function recentLocationsFrom(
+  events: Pick<
+    Event,
+    'location_name' | 'location_address' | 'location_latitude' | 'location_longitude'
+  >[],
+  max = 5,
+): RecentLocation[] {
+  const seen = new Set<string>();
+  const out: RecentLocation[] = [];
+  for (const e of events) {
+    const name = (e.location_name ?? '').trim();
+    if (!name) continue;
+    const address = (e.location_address ?? '').trim();
+    const key = name.toLowerCase() + '|' + address.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      name,
+      address,
+      latitude: e.location_latitude ?? null,
+      longitude: e.location_longitude ?? null,
+    });
+    if (out.length >= max) break;
+  }
+  return out;
 }
 
 function nextHour(): Date {
@@ -51,6 +131,12 @@ function nextHour(): Date {
   return d;
 }
 
+/**
+ * Host / edit an event, laid out like Instagram's New post flow:
+ * step 1 picks the cover photo, step 2 holds the title, description and one row per detail,
+ * each row opening a focused sheet. Every field, check and save action from the single-page
+ * form is kept.
+ */
 export function EventForm({
   initial,
   existing,
@@ -60,8 +146,13 @@ export function EventForm({
   saving,
   error,
   onSubmit,
+  host,
+  intro,
+  hostError,
 }: EventFormProps) {
-  const { spacing, colors, radius } = useTheme();
+  const { spacing, colors } = useTheme();
+  const { horizontalPadding, isWide, contentWidth } = useResponsive();
+  const navigation = useNavigation();
   const campus = useCampus();
   const campusPoint =
     campus.university?.latitude != null && campus.university?.longitude != null
@@ -70,12 +161,89 @@ export function EventForm({
           longitude: Number(campus.university.longitude),
         }
       : null;
+  const [step, setStep] = useState<Step>('cover');
+  const [sheet, setSheet] = useState<Sheet | null>(null);
   const [values, setValues] = useState<EventFormValues>(initial);
   const [errors, setErrors] = useState<EventFormErrors>({});
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [removeImage, setRemoveImage] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
-  const [openGroup, setOpenGroup] = useState<AdvancedGroup | null>(null);
+  const [recent, setRecent] = useState<RecentLocation[]>([]);
+  const [songSearchOpen, setSongSearchOpen] = useState(false);
+  const [suggested, setSuggested] = useState<EventSong[]>([]);
+  // Set right before a successful submit hands off, so leaving after Post isn't caught as "back".
+
+  const userId = campus.profile?.id ?? null;
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    listHostedEvents(userId)
+      .then((events) => {
+        if (!cancelled) setRecent(recentLocationsFrom(events.filter((e) => e.id !== existing?.id)));
+      })
+      .catch((e: unknown) => logger.warn('Loading recent event locations failed', e));
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, existing?.id]);
+
+  const goToDetails = useCallback(() => setStep('details'), []);
+  const goToCover = useCallback(() => {
+    setSheet(null);
+    setStep('cover');
+  }, []);
+
+  // Back from step 2 returns to the cover step and keeps everything typed so far.
+  usePreventRemove(step === 'details' && !saving, () => {
+    if (songSearchOpen) setSongSearchOpen(false);
+    else if (sheet) setSheet(null);
+    else goToCover();
+  });
+  useEffect(() => {
+    if (step !== 'details') return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (songSearchOpen) {
+        setSongSearchOpen(false);
+        return true;
+      }
+      if (sheet) {
+        setSheet(null);
+        return true;
+      }
+      goToCover();
+      return true;
+    });
+    return () => back.remove();
+  }, [step, sheet, songSearchOpen, goToCover]);
+
+  useEffect(() => {
+    navigation.setOptions({
+      title: existing ? 'Edit event' : step === 'cover' ? 'New event' : 'Event details',
+      headerLeft: () => (
+        <HeaderBack
+          onPress={() => {
+            if (step === 'details') goToCover();
+            else if (router.canGoBack()) router.back();
+            else router.replace('/');
+          }}
+        />
+      ),
+      headerRight: step === 'cover' ? () => <HeaderNext onPress={goToDetails} /> : undefined,
+    });
+  }, [navigation, step, existing, goToCover, goToDetails]);
+
+  useEffect(() => {
+    if (step !== 'details' || suggested.length) return;
+    let cancelled = false;
+    suggestedSongs()
+      .then((songs) => {
+        if (!cancelled) setSuggested(songs);
+      })
+      .catch((e: unknown) => logger.warn('Loading suggested songs failed', e));
+    return () => {
+      cancelled = true;
+    };
+  }, [step, suggested.length]);
 
   const set = <K extends keyof EventFormValues>(key: K, value: EventFormValues[K]) =>
     setValues((v) => ({ ...v, [key]: value }));
@@ -107,7 +275,9 @@ export function EventForm({
   function submit(publish: boolean) {
     const result = validateEventForm(values, { existing });
     setErrors(result.errors);
-    if (result.fields) onSubmit({ fields: result.fields, publish, imageUri, removeImage });
+    if (result.fields) {
+      onSubmit({ fields: result.fields, publish, imageUri, removeImage });
+    }
   }
 
   const status = existing?.status ?? 'draft';
@@ -115,18 +285,29 @@ export function EventForm({
   const startDefault = values.startsAt ?? nextHour();
   const hasErrors = Object.keys(errors).length > 0;
   const hasPin = values.locationLatitude != null && values.locationLongitude != null;
-  const advancedError: AdvancedGroup | 'address' | null = errors.capacity
-    ? 'attendance'
-    : errors.reunionYear
-      ? 'sharing'
-      : errors.ticketUrl
-        ? 'tickets'
-        : errors.locationAddress
-          ? 'address'
-          : null;
-  // A validation error opens the group that holds the highlighted field.
-  const shownGroup: AdvancedGroup | null =
-    advancedError && advancedError !== 'address' ? advancedError : openGroup;
+  const coverPath = removeImage ? null : (existing?.image_path ?? null);
+
+  const whenSummary =
+    values.startsAt && values.endsAt
+      ? formatEventDay(values.startsAt, timeZone) +
+        ', ' +
+        formatEventTime(values.startsAt, timeZone) +
+        ' – ' +
+        formatEventTime(values.endsAt, timeZone)
+      : values.startsAt
+        ? formatEventDay(values.startsAt, timeZone) +
+          ', ' +
+          formatEventTime(values.startsAt, timeZone)
+        : null;
+  const locationSummary = values.locationName.trim()
+    ? [values.locationName.trim(), values.locationAddress.trim()].filter(Boolean).join(' · ')
+    : null;
+  const tagSummary = values.tags.length
+    ? interests
+        .filter((i) => values.tags.includes(i.key))
+        .map((i) => i.label)
+        .join(', ') || values.tags.length + ' selected'
+    : null;
   const attendanceSummary = [
     values.capacity.trim() ? 'Limit ' + values.capacity.trim() : 'No limit',
     values.registrationRequired ? 'Registration required' : 'Open to everyone',
@@ -139,152 +320,424 @@ export function EventForm({
         : 'Alumni event'
       : null,
   ].filter(Boolean);
-  const sharingSummary = sharingParts.length
-    ? sharingParts.join(' · ')
-    : hostKind === 'university'
-      ? 'Other campuses and alumni events'
-      : 'Show it to other campuses';
-  const advancedCount =
-    (hasPin ? 1 : 0) +
-    (values.tags.length ? 1 : 0) +
-    (values.capacity.trim() || values.registrationRequired ? 1 : 0) +
-    (values.shareWithOtherCampuses || values.alumniEvent ? 1 : 0) +
-    (values.ticketUrl.trim() ? 1 : 0);
-  const advancedSummary = advancedCount
-    ? advancedCount + ' set · Map pin, tags, attendance, sharing & tickets'
-    : 'Optional: map pin, tags, attendance, sharing & tickets';
+  const selectedHost = host?.choices.find((c) => c.id === host.selectedId) ?? null;
+  const whenError = errors.startsAt ?? errors.endsAt;
+  const locationError = errors.locationName ?? errors.locationAddress;
 
-  const hasAdvancedDefaults = Boolean(
-    initial.locationLatitude != null ||
-    initial.locationLongitude != null ||
-    initial.tags.length > 0 ||
-    initial.capacity.trim() ||
-    initial.registrationRequired ||
-    initial.shareWithOtherCampuses ||
-    initial.alumniEvent ||
-    initial.reunionYear.trim() ||
-    initial.ticketUrl.trim(),
+  const pad = { paddingHorizontal: horizontalPadding };
+  const thumb = isWide ? 112 : 84;
+
+  const coverActions = (
+    <View
+      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'center' }}
+    >
+      <CoverAction
+        icon={hasImage ? 'image-outline' : 'images-outline'}
+        label={hasImage ? 'Change cover image' : 'Add cover image'}
+        onPress={() => void chooseImage()}
+        primary={!hasImage}
+      />
+      {hasImage ? (
+        <CoverAction
+          icon="trash-outline"
+          label="Remove image"
+          onPress={() => {
+            setImageUri(null);
+            setRemoveImage(Boolean(existing?.image_path));
+          }}
+        />
+      ) : null}
+    </View>
+  );
+
+  const footer = (children: ReactNode) => (
+    <SafeAreaView
+      edges={['bottom']}
+      style={{
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: colors.border,
+        backgroundColor: colors.background,
+      }}
+    >
+      <View
+        style={{
+          paddingTop: spacing.md,
+          paddingBottom: spacing.md,
+          ...pad,
+        }}
+      >
+        {children}
+      </View>
+    </SafeAreaView>
   );
 
   return (
-    <View style={{ gap: spacing.md }}>
-      <View>
-        <EventImage
-          path={removeImage ? null : (existing?.image_path ?? null)}
-          localUri={imageUri}
-          category={values.category ?? 'community'}
-          title={values.title || 'New event'}
-          height={124}
-        />
-        <View
-          style={{
-            position: 'absolute',
-            right: spacing.sm,
-            bottom: spacing.sm,
-            flexDirection: 'row',
-            gap: spacing.sm,
-          }}
-        >
-          <CoverAction
-            icon={hasImage ? 'image-outline' : 'camera-outline'}
-            label={hasImage ? 'Change cover image' : 'Add cover image'}
-            onPress={() => void chooseImage()}
-          />
-          {hasImage ? (
-            <CoverAction
-              icon="trash-outline"
-              label="Remove image"
-              onPress={() => {
-                setImageUri(null);
-                setRemoveImage(Boolean(existing?.image_path));
-              }}
-            />
-          ) : null}
-        </View>
-        {imageError ? <Notice tone="error" message={imageError} /> : null}
-      </View>
-
-      <Input
-        label="Title"
-        value={values.title}
-        onChangeText={(t) => set('title', t)}
-        maxLength={EVENT_LIMITS.titleMax}
-        error={errors.title}
-      />
-      <Input
-        label="Description"
-        hint="Say what it is and where to find it. People see this on the event page."
-        value={values.description}
-        onChangeText={(t) => set('description', t)}
-        multiline
-        maxLength={EVENT_LIMITS.descriptionMax}
-        style={{ minHeight: 92, textAlignVertical: 'top', paddingTop: spacing.sm }}
-        error={errors.description}
-      />
-
-      <View
-        style={{ gap: spacing.sm }}
-        accessibilityRole="radiogroup"
-        accessibilityLabel="Category"
+    <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: colors.background }}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <Text variant="label">Category</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={{ marginHorizontal: -spacing.lg }}
-          contentContainerStyle={{
-            flexDirection: 'row',
-            gap: spacing.sm,
-            paddingHorizontal: spacing.lg,
-            paddingVertical: spacing.xxs,
+        {step === 'cover' ? (
+          <>
+            <ScrollView
+              testID="event-step-cover"
+              contentContainerStyle={[
+                { paddingTop: spacing.lg, paddingBottom: spacing.lg, gap: spacing.lg },
+                pad,
+              ]}
+              keyboardShouldPersistTaps="handled"
+            >
+              {intro}
+              <View
+                style={{
+                  width: '100%',
+                  maxWidth: isWide ? Math.min(contentWidth(), 720) : undefined,
+                  alignSelf: 'center',
+                  gap: spacing.md,
+                }}
+              >
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={hasImage ? 'Change cover image' : 'Add cover image'}
+                  onPress={() => void chooseImage()}
+                >
+                  <EventImage
+                    path={coverPath}
+                    localUri={imageUri}
+                    category={values.category ?? 'community'}
+                    title={values.title || 'New event'}
+                    height={isWide ? 380 : Math.round((contentWidth() * 9) / 16)}
+                  />
+                </Pressable>
+                {coverActions}
+                {imageError ? <Notice tone="error" message={imageError} /> : null}
+                <Text variant="caption" color="textMuted" style={{ textAlign: 'center' }}>
+                  {hasImage
+                    ? 'This is the cover people see on Events, Home and the event page.'
+                    : 'A cover photo is optional. Without one, your event shows a category icon.'}
+                </Text>
+              </View>
+            </ScrollView>
+            {footer(<Button label="Next" onPress={goToDetails} testID="event-step-next" />)}
+          </>
+        ) : (
+          <>
+            <ScrollView
+              testID="event-step-details"
+              contentContainerStyle={{ paddingBottom: spacing.lg }}
+              keyboardShouldPersistTaps="handled"
+            >
+              {/* Small cover preview beside the title and description, like Instagram's caption row. */}
+              <View
+                style={[
+                  {
+                    flexDirection: 'row',
+                    gap: spacing.md,
+                    paddingTop: spacing.lg,
+                    paddingBottom: spacing.md,
+                  },
+                  pad,
+                ]}
+              >
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Change cover photo"
+                  onPress={goToCover}
+                >
+                  <EventImage
+                    path={coverPath}
+                    localUri={imageUri}
+                    category={values.category ?? 'community'}
+                    title={values.title || 'New event'}
+                    width={thumb}
+                    height={thumb}
+                  />
+                </Pressable>
+                <View style={{ flex: 1, gap: spacing.xs }}>
+                  <Input
+                    label="Title"
+                    value={values.title}
+                    onChangeText={(t) => set('title', t)}
+                    maxLength={EVENT_LIMITS.titleMax}
+                    error={errors.title}
+                    placeholder="Event title"
+                  />
+                </View>
+              </View>
+              <View style={[pad, { paddingBottom: spacing.md }]}>
+                <Input
+                  label="Description"
+                  hint="Say what it is and where to find it. People see this on the event page."
+                  value={values.description}
+                  onChangeText={(t) => set('description', t)}
+                  multiline
+                  maxLength={EVENT_LIMITS.descriptionMax}
+                  style={{ minHeight: 92, textAlignVertical: 'top', paddingTop: spacing.sm }}
+                  error={errors.description}
+                  placeholder="Add a description…"
+                />
+              </View>
+
+              <DetailRow
+                testID="event-row-audio"
+                icon="musical-notes-outline"
+                label="Add audio"
+                value={values.song ? values.song.trackName + ' · ' + values.song.artistName : null}
+                placeholder="Add a song"
+                onPress={() => setSongSearchOpen(true)}
+              />
+              {values.song ? (
+                <View style={[pad, { paddingBottom: spacing.sm }]}>
+                  <SongCard
+                    testID="event-form-song"
+                    song={values.song}
+                    compact
+                    onRemove={() => set('song', null)}
+                  />
+                </View>
+              ) : suggested.length ? (
+                <ChipStrip label="Suggested songs">
+                  {suggested.map((song) => (
+                    <Chip
+                      key={song.trackId}
+                      label={song.trackName + ' · ' + song.artistName}
+                      selected={false}
+                      onPress={() => set('song', song)}
+                    />
+                  ))}
+                </ChipStrip>
+              ) : null}
+              <DetailRow
+                testID="event-row-when"
+                icon="calendar-outline"
+                label="Date & time"
+                value={whenSummary}
+                placeholder="Add date and time"
+                error={whenError}
+                onPress={() => setSheet('when')}
+              />
+              <DetailRow
+                testID="event-row-location"
+                icon="location-outline"
+                label="Location"
+                value={locationSummary}
+                placeholder="Add location"
+                error={locationError}
+                onPress={() => setSheet('location')}
+              />
+              {recent.length ? (
+                <ChipStrip>
+                  {recent.map((r) => (
+                    <Chip
+                      key={r.name + '|' + r.address}
+                      role="radio"
+                      label={r.name}
+                      selected={
+                        values.locationName.trim() === r.name &&
+                        values.locationAddress.trim() === r.address
+                      }
+                      onPress={() =>
+                        setValues((v) => ({
+                          ...v,
+                          locationName: r.name,
+                          locationAddress: r.address,
+                          locationLatitude: r.latitude,
+                          locationLongitude: r.longitude,
+                        }))
+                      }
+                    />
+                  ))}
+                </ChipStrip>
+              ) : null}
+              <DetailRow
+                testID="event-row-category"
+                icon="pricetag-outline"
+                label="Category"
+                value={values.category ? categoryLabel(values.category) : null}
+                placeholder="Choose a category"
+                error={errors.category}
+                onPress={() => setSheet('category')}
+              />
+              <ChipStrip label="Category">
+                {EVENT_CATEGORIES.map((c) => (
+                  <Chip
+                    key={c.value}
+                    role="radio"
+                    label={c.label}
+                    selected={values.category === c.value}
+                    onPress={() => set('category', c.value)}
+                  />
+                ))}
+              </ChipStrip>
+              {host && host.choices.length ? (
+                <>
+                  <DetailRow
+                    testID="event-row-host"
+                    icon="people-circle-outline"
+                    label="Hosted by"
+                    value={selectedHost?.label ?? null}
+                    placeholder="Choose who hosts"
+                    onPress={() => setSheet('host')}
+                  />
+                  <ChipStrip label="Hosted by">
+                    {host.choices.map((c) => (
+                      <Chip
+                        key={c.id ?? 'self'}
+                        role="radio"
+                        label={c.label}
+                        selected={host.selectedId === c.id}
+                        onPress={() => host.onChange(c.id)}
+                      />
+                    ))}
+                  </ChipStrip>
+                  {host.helper ? (
+                    <Text
+                      variant="caption"
+                      color="textMuted"
+                      style={[pad, { paddingBottom: spacing.sm }]}
+                    >
+                      {host.helper}
+                    </Text>
+                  ) : null}
+                </>
+              ) : null}
+              {hostError ? (
+                <Text
+                  variant="caption"
+                  color="textMuted"
+                  style={[pad, { paddingBottom: spacing.sm }]}
+                >
+                  {hostError} You can still host as yourself.
+                </Text>
+              ) : null}
+
+              <View style={[pad, { paddingTop: spacing.md, paddingBottom: spacing.xs }]}>
+                <Text variant="label" color="textMuted">
+                  More options
+                </Text>
+              </View>
+              <DetailRow
+                testID="event-advanced-map-pin"
+                icon="map-outline"
+                label="Map pin"
+                value={hasPin ? 'Pin dropped' : null}
+                placeholder="Show the exact spot on the map"
+                onPress={() => setSheet('map')}
+              />
+              <DetailRow
+                testID="event-advanced-tags"
+                icon="pricetags-outline"
+                label="Tags"
+                value={tagSummary}
+                placeholder="Help people with these interests find it"
+                badge={values.tags.length ? String(values.tags.length) : undefined}
+                error={errors.tags}
+                onPress={() => setSheet('tags')}
+              />
+              <DetailRow
+                testID="event-advanced-attendance"
+                icon="people-outline"
+                label="Attendance"
+                value={
+                  values.capacity.trim() || values.registrationRequired ? attendanceSummary : null
+                }
+                placeholder={attendanceSummary}
+                error={errors.capacity}
+                onPress={() => setSheet('attendance')}
+              />
+              <DetailRow
+                testID="event-advanced-sharing"
+                icon="globe-outline"
+                label={hostKind === 'university' ? 'Sharing & alumni' : 'Sharing'}
+                value={sharingParts.length ? sharingParts.join(' · ') : null}
+                placeholder={
+                  hostKind === 'university'
+                    ? 'Other campuses and alumni events'
+                    : 'Show it to other campuses'
+                }
+                error={errors.reunionYear}
+                onPress={() => setSheet('sharing')}
+              />
+              <DetailRow
+                testID="event-advanced-tickets"
+                icon="ticket-outline"
+                label="Ticket link"
+                value={values.ticketUrl.trim() || null}
+                placeholder="Link to Posh, Eventbrite or another site"
+                error={errors.ticketUrl}
+                onPress={() => setSheet('tickets')}
+              />
+
+              <View style={[pad, { paddingTop: spacing.lg, gap: spacing.sm }]}>
+                <Notice message={audienceText(hostKind)} />
+                {status === 'published' ? (
+                  <Notice message="People going are notified when you change the time or place." />
+                ) : null}
+                {hasErrors ? <Notice tone="error" message="Check the highlighted fields." /> : null}
+                {error ? <Notice tone="error" message={error} /> : null}
+              </View>
+            </ScrollView>
+            {footer(
+              status === 'published' ? (
+                <Button label="Save changes" loading={saving} onPress={() => submit(true)} />
+              ) : (
+                <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                  <View style={{ flex: 1 }}>
+                    <Button
+                      label="Save draft"
+                      variant="outline"
+                      disabled={saving}
+                      onPress={() => submit(false)}
+                    />
+                  </View>
+                  <View style={{ flex: 1.6 }}>
+                    <Button label="Post" loading={saving} onPress={() => submit(true)} />
+                  </View>
+                </View>
+              ),
+            )}
+          </>
+        )}
+      </KeyboardAvoidingView>
+
+      <SongSearchScreen
+        visible={songSearchOpen}
+        selected={values.song ?? null}
+        onSelect={(song) => set('song', song)}
+        onClose={() => setSongSearchOpen(false)}
+      />
+
+      <EditorSheet visible={sheet === 'when'} title="Date & time" onClose={() => setSheet(null)}>
+        <DateTimeField
+          label="Starts"
+          value={values.startsAt}
+          defaultValue={startDefault}
+          timeZone={timeZone}
+          error={errors.startsAt}
+          onChange={(d) => {
+            setValues((v) => {
+              // Keep the same length when moving the start.
+              const length =
+                v.startsAt && v.endsAt ? v.endsAt.getTime() - v.startsAt.getTime() : 2 * 3600000;
+              return {
+                ...v,
+                startsAt: d,
+                endsAt: new Date(d.getTime() + Math.max(length, 15 * 60000)),
+              };
+            });
           }}
-        >
-          {EVENT_CATEGORIES.map((c) => (
-            <Chip
-              key={c.value}
-              role="radio"
-              label={c.label}
-              selected={values.category === c.value}
-              onPress={() => set('category', c.value)}
-            />
-          ))}
-        </ScrollView>
-        {errors.category ? (
-          <Text variant="caption" color="danger">
-            {errors.category}
-          </Text>
-        ) : null}
-      </View>
+        />
+        <DateTimeField
+          label="Ends"
+          value={values.endsAt}
+          defaultValue={new Date(startDefault.getTime() + 2 * 3600000)}
+          timeZone={timeZone}
+          error={errors.endsAt}
+          onChange={(d) => set('endsAt', d)}
+        />
+      </EditorSheet>
 
-      <DateTimeField
-        label="Starts"
-        value={values.startsAt}
-        defaultValue={startDefault}
-        timeZone={timeZone}
-        error={errors.startsAt}
-        onChange={(d) => {
-          setValues((v) => {
-            // Keep the same length when moving the start.
-            const length =
-              v.startsAt && v.endsAt ? v.endsAt.getTime() - v.startsAt.getTime() : 2 * 3600000;
-            return {
-              ...v,
-              startsAt: d,
-              endsAt: new Date(d.getTime() + Math.max(length, 15 * 60000)),
-            };
-          });
-        }}
-      />
-      <DateTimeField
-        label="Ends"
-        value={values.endsAt}
-        defaultValue={new Date(startDefault.getTime() + 2 * 3600000)}
-        timeZone={timeZone}
-        error={errors.endsAt}
-        onChange={(d) => set('endsAt', d)}
-      />
-
-      <View style={{ gap: spacing.sm }}>
+      <EditorSheet visible={sheet === 'location'} title="Location" onClose={() => setSheet(null)}>
         <Input
           label="Location"
           value={values.locationName}
@@ -301,346 +754,432 @@ export function EventForm({
           error={errors.locationAddress}
           hint="Street address, used for directions in Maps and shown on the event page."
         />
-      </View>
-      <CollapsibleSection
-        testID="event-form-advanced-options"
-        title="Advanced options"
-        subtitle={advancedSummary}
-        defaultExpanded={hasAdvancedDefaults}
-        forceExpanded={advancedError !== null && advancedError !== 'address'}
-      >
-        <Text variant="caption" color="textMuted">
-          Everything here is optional. Tap a row to change it.
-        </Text>
+        {recent.length ? (
+          <View style={{ gap: spacing.sm }}>
+            <Text variant="label">Recent places</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+              {recent.map((r) => (
+                <Chip
+                  key={r.name + '|' + r.address}
+                  role="radio"
+                  label={r.name}
+                  selected={
+                    values.locationName.trim() === r.name &&
+                    values.locationAddress.trim() === r.address
+                  }
+                  onPress={() =>
+                    setValues((v) => ({
+                      ...v,
+                      locationName: r.name,
+                      locationAddress: r.address,
+                      locationLatitude: r.latitude,
+                      locationLongitude: r.longitude,
+                    }))
+                  }
+                />
+              ))}
+            </View>
+          </View>
+        ) : null}
+      </EditorSheet>
+
+      <EditorSheet visible={sheet === 'category'} title="Category" onClose={() => setSheet(null)}>
         <View
-          style={{
-            borderWidth: StyleSheet.hairlineWidth,
-            borderColor: colors.border,
-            borderRadius: radius.lg,
-            overflow: 'hidden',
-          }}
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Category"
+          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}
         >
-          <AdvancedGroupRow
-            testID="event-advanced-map-pin"
-            icon="location-outline"
-            title="Map pin"
-            summary={hasPin ? 'Pin dropped' : 'Show the exact spot on the map'}
-            active={hasPin}
-            expanded={shownGroup === 'map'}
-            onPress={() => setOpenGroup(shownGroup === 'map' ? null : 'map')}
-          >
-            <LocationPinPicker
-              testID="event-form-pin-picker"
-              value={
-                hasPin
-                  ? {
-                      latitude: values.locationLatitude as number,
-                      longitude: values.locationLongitude as number,
-                    }
-                  : null
-              }
-              campus={campusPoint}
-              allowClear
-              hint="Tap the map or drag the pin so attendees see the exact spot on the event page."
-              onChange={(pt) => {
-                setValues((v) => ({
-                  ...v,
-                  locationLatitude: pt?.latitude ?? null,
-                  locationLongitude: pt?.longitude ?? null,
-                }));
-              }}
+          {EVENT_CATEGORIES.map((c) => (
+            <Chip
+              key={c.value}
+              role="radio"
+              label={c.label}
+              selected={values.category === c.value}
+              onPress={() => set('category', c.value)}
             />
-          </AdvancedGroupRow>
-
-          <AdvancedGroupRow
-            testID="event-advanced-tags"
-            icon="pricetags-outline"
-            title="Tags"
-            summary={
-              values.tags.length
-                ? interests
-                    .filter((i) => values.tags.includes(i.key))
-                    .map((i) => i.label)
-                    .join(', ') || values.tags.length + ' selected'
-                : 'Help people with these interests find it'
-            }
-            active={values.tags.length > 0}
-            badge={values.tags.length ? String(values.tags.length) : undefined}
-            expanded={shownGroup === 'tags'}
-            onPress={() => setOpenGroup(shownGroup === 'tags' ? null : 'tags')}
-          >
-            <TagPicker
-              interests={interests}
-              selected={values.tags}
-              max={EVENT_LIMITS.tagsMax}
-              category={values.category}
-              onToggle={toggleTag}
-            />
-          </AdvancedGroupRow>
-
-          <AdvancedGroupRow
-            testID="event-advanced-attendance"
-            icon="people-outline"
-            title="Attendance"
-            summary={attendanceSummary}
-            active={Boolean(values.capacity.trim()) || values.registrationRequired}
-            expanded={shownGroup === 'attendance'}
-            onPress={() => setOpenGroup(shownGroup === 'attendance' ? null : 'attendance')}
-          >
-            <Input
-              label="Capacity (optional)"
-              value={values.capacity}
-              onChangeText={(t) => set('capacity', t.replace(/[^0-9]/g, ''))}
-              keyboardType="number-pad"
-              placeholder="No limit"
-              error={errors.capacity}
-            />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-              <View style={{ flex: 1, gap: spacing.xxs }}>
-                <Text variant="bodyStrong">Require registration</Text>
-                <Text variant="caption" color="textMuted">
-                  Members tap Register instead of I’m Going. Both count toward capacity.
-                </Text>
-              </View>
-              <Toggle
-                label="Require registration"
-                value={values.registrationRequired}
-                onValueChange={(v) => set('registrationRequired', v)}
-              />
-            </View>
-          </AdvancedGroupRow>
-
-          <AdvancedGroupRow
-            testID="event-advanced-sharing"
-            icon="globe-outline"
-            title={hostKind === 'university' ? 'Sharing & alumni' : 'Sharing'}
-            summary={sharingSummary}
-            active={values.shareWithOtherCampuses || values.alumniEvent}
-            expanded={shownGroup === 'sharing'}
-            onPress={() => setOpenGroup(shownGroup === 'sharing' ? null : 'sharing')}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-              <View style={{ flex: 1, gap: spacing.xxs }}>
-                <Text variant="bodyStrong">Share with other campuses</Text>
-                <Text variant="caption" color="textMuted">
-                  Shows this event in Next Door at other universities on Get Active. People there
-                  can see and like it, and filter by distance; RSVPs stay with your school.
-                </Text>
-              </View>
-              <Toggle
-                label="Share with other campuses"
-                value={values.shareWithOtherCampuses}
-                onValueChange={(v) => set('shareWithOtherCampuses', v)}
-              />
-            </View>
-            {hostKind === 'university' ? (
-              <>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-                  <View style={{ flex: 1, gap: spacing.xxs }}>
-                    <Text variant="bodyStrong">Alumni event</Text>
-                    <Text variant="caption" color="textMuted">
-                      Homecoming, a reunion or an alumni panel. It’s listed in the Alumni hub for
-                      alumni of your school, and everyone at your school can still see it.
-                    </Text>
-                  </View>
-                  <Toggle
-                    label="Alumni event"
-                    value={values.alumniEvent}
-                    onValueChange={(v) => set('alumniEvent', v)}
-                  />
-                </View>
-                {values.alumniEvent ? (
-                  <Input
-                    label="Reunion class year (optional)"
-                    value={values.reunionYear}
-                    onChangeText={(t) => set('reunionYear', t.replace(/[^0-9]/g, ''))}
-                    placeholder="e.g. 2015"
-                    keyboardType="number-pad"
-                    maxLength={4}
-                    error={errors.reunionYear}
-                    hint="Alumni from that class see it marked as their reunion."
-                  />
-                ) : null}
-              </>
-            ) : null}
-          </AdvancedGroupRow>
-
-          <AdvancedGroupRow
-            testID="event-advanced-tickets"
-            icon="ticket-outline"
-            title="Ticket link"
-            summary={
-              values.ticketUrl.trim()
-                ? values.ticketUrl.trim()
-                : 'Link to Posh, Eventbrite or another site'
-            }
-            active={Boolean(values.ticketUrl.trim())}
-            last
-            expanded={shownGroup === 'tickets'}
-            onPress={() => setOpenGroup(shownGroup === 'tickets' ? null : 'tickets')}
-          >
-            <Input
-              label="Ticket link (optional)"
-              value={values.ticketUrl}
-              onChangeText={(t) => set('ticketUrl', t)}
-              placeholder="https://"
-              keyboardType="url"
-              autoCapitalize="none"
-              autoCorrect={false}
-              maxLength={EVENT_LIMITS.ticketUrlMax}
-              error={errors.ticketUrl}
-              hint="Selling tickets on Posh, Eventbrite or another site? Paste the link. Get Active doesn’t handle payments."
-            />
-          </AdvancedGroupRow>
+          ))}
         </View>
-      </CollapsibleSection>
+      </EditorSheet>
 
-      <Notice message={audienceText(hostKind)} />
-      {status === 'published' ? (
-        <Notice message="People going are notified when you change the time or place." />
+      {host ? (
+        <EditorSheet visible={sheet === 'host'} title="Hosted by" onClose={() => setSheet(null)}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+            {host.choices.map((c) => (
+              <Chip
+                key={c.id ?? 'self'}
+                role="radio"
+                label={c.label}
+                selected={host.selectedId === c.id}
+                onPress={() => host.onChange(c.id)}
+              />
+            ))}
+          </View>
+          {host.helper ? (
+            <Text variant="caption" color="textMuted">
+              {host.helper}
+            </Text>
+          ) : null}
+        </EditorSheet>
       ) : null}
-      {hasErrors ? <Notice tone="error" message="Check the highlighted fields." /> : null}
-      {error ? <Notice tone="error" message={error} /> : null}
 
-      {status === 'published' ? (
-        <Button label="Save changes" loading={saving} onPress={() => submit(true)} />
-      ) : (
-        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-          <View style={{ flex: 1 }}>
-            <Button
-              label="Save draft"
-              variant="outline"
-              disabled={saving}
-              onPress={() => submit(false)}
-            />
+      <EditorSheet visible={sheet === 'map'} title="Map pin" onClose={() => setSheet(null)}>
+        <LocationPinPicker
+          testID="event-form-pin-picker"
+          value={
+            hasPin
+              ? {
+                  latitude: values.locationLatitude as number,
+                  longitude: values.locationLongitude as number,
+                }
+              : null
+          }
+          campus={campusPoint}
+          allowClear
+          hint="Tap the map or drag the pin so attendees see the exact spot on the event page."
+          onChange={(pt) => {
+            setValues((v) => ({
+              ...v,
+              locationLatitude: pt?.latitude ?? null,
+              locationLongitude: pt?.longitude ?? null,
+            }));
+          }}
+        />
+      </EditorSheet>
+
+      <EditorSheet visible={sheet === 'tags'} title="Tags" onClose={() => setSheet(null)}>
+        <TagPicker
+          interests={interests}
+          selected={values.tags}
+          max={EVENT_LIMITS.tagsMax}
+          category={values.category}
+          onToggle={toggleTag}
+        />
+      </EditorSheet>
+
+      <EditorSheet
+        visible={sheet === 'attendance'}
+        title="Attendance"
+        onClose={() => setSheet(null)}
+      >
+        <Input
+          label="Capacity (optional)"
+          value={values.capacity}
+          onChangeText={(t) => set('capacity', t.replace(/[^0-9]/g, ''))}
+          keyboardType="number-pad"
+          placeholder="No limit"
+          error={errors.capacity}
+        />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <View style={{ flex: 1, gap: spacing.xxs }}>
+            <Text variant="bodyStrong">Require registration</Text>
+            <Text variant="caption" color="textMuted">
+              Members tap Register instead of I’m Going. Both count toward capacity.
+            </Text>
           </View>
-          <View style={{ flex: 1.4 }}>
-            <Button label="Publish event" loading={saving} onPress={() => submit(true)} />
-          </View>
+          <Toggle
+            label="Require registration"
+            value={values.registrationRequired}
+            onValueChange={(v) => set('registrationRequired', v)}
+          />
         </View>
-      )}
-    </View>
+      </EditorSheet>
+
+      <EditorSheet
+        visible={sheet === 'sharing'}
+        title={hostKind === 'university' ? 'Sharing & alumni' : 'Sharing'}
+        onClose={() => setSheet(null)}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <View style={{ flex: 1, gap: spacing.xxs }}>
+            <Text variant="bodyStrong">Share with other campuses</Text>
+            <Text variant="caption" color="textMuted">
+              Shows this event in Next Door at other universities on Get Active. People there can
+              see and like it, and filter by distance; RSVPs stay with your school.
+            </Text>
+          </View>
+          <Toggle
+            label="Share with other campuses"
+            value={values.shareWithOtherCampuses}
+            onValueChange={(v) => set('shareWithOtherCampuses', v)}
+          />
+        </View>
+        {hostKind === 'university' ? (
+          <>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+              <View style={{ flex: 1, gap: spacing.xxs }}>
+                <Text variant="bodyStrong">Alumni event</Text>
+                <Text variant="caption" color="textMuted">
+                  Homecoming, a reunion or an alumni panel. It’s listed in the Alumni hub for alumni
+                  of your school, and everyone at your school can still see it.
+                </Text>
+              </View>
+              <Toggle
+                label="Alumni event"
+                value={values.alumniEvent}
+                onValueChange={(v) => set('alumniEvent', v)}
+              />
+            </View>
+            {values.alumniEvent ? (
+              <Input
+                label="Reunion class year (optional)"
+                value={values.reunionYear}
+                onChangeText={(t) => set('reunionYear', t.replace(/[^0-9]/g, ''))}
+                placeholder="e.g. 2015"
+                keyboardType="number-pad"
+                maxLength={4}
+                error={errors.reunionYear}
+                hint="Alumni from that class see it marked as their reunion."
+              />
+            ) : null}
+          </>
+        ) : null}
+      </EditorSheet>
+
+      <EditorSheet visible={sheet === 'tickets'} title="Ticket link" onClose={() => setSheet(null)}>
+        <Input
+          label="Ticket link (optional)"
+          value={values.ticketUrl}
+          onChangeText={(t) => set('ticketUrl', t)}
+          placeholder="https://"
+          keyboardType="url"
+          autoCapitalize="none"
+          autoCorrect={false}
+          maxLength={EVENT_LIMITS.ticketUrlMax}
+          error={errors.ticketUrl}
+          hint="Selling tickets on Posh, Eventbrite or another site? Paste the link. Get Active doesn’t handle payments."
+        />
+      </EditorSheet>
+    </SafeAreaView>
   );
 }
 
-type AdvancedGroup = 'map' | 'tags' | 'attendance' | 'sharing' | 'tickets';
-
-interface AdvancedGroupRowProps {
-  icon: ComponentProps<typeof Ionicons>['name'];
-  title: string;
-  summary: string;
-  active: boolean;
-  badge?: string;
-  expanded: boolean;
-  last?: boolean;
-  testID?: string;
-  onPress: () => void;
-  children: ReactNode;
+function HeaderNext({ onPress }: { onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Next"
+      hitSlop={10}
+      onPress={onPress}
+      style={{ paddingHorizontal: 8, paddingVertical: 4 }}
+    >
+      <Text variant="bodyStrong" style={{ color: colors.brand }}>
+        Next
+      </Text>
+    </Pressable>
+  );
 }
 
-/** Compact summary row inside Advanced options; tap to reveal that group’s controls. */
-function AdvancedGroupRow({
+function HeaderBack({ onPress }: { onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Back"
+      hitSlop={10}
+      onPress={onPress}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 2, paddingRight: 8 }}
+    >
+      <Ionicons name="chevron-back" size={22} color={colors.text} />
+      <Text variant="bodyStrong">Back</Text>
+    </Pressable>
+  );
+}
+
+/** Full-width tappable row: icon, label, chosen value (or placeholder) and a chevron. */
+function DetailRow({
   icon,
-  title,
-  summary,
-  active,
+  label,
+  value,
+  placeholder,
+  error,
   badge,
-  expanded,
-  last = false,
   testID,
   onPress,
-  children,
-}: AdvancedGroupRowProps) {
-  const { colors, radius, spacing, minTouchTarget } = useTheme();
+}: {
+  icon: IconName;
+  label: string;
+  value: string | null;
+  placeholder: string;
+  error?: string;
+  badge?: string;
+  testID?: string;
+  onPress: () => void;
+}) {
+  const { colors, spacing, minTouchTarget } = useTheme();
+  const { horizontalPadding } = useResponsive();
   return (
-    <View
-      style={
-        last
-          ? undefined
-          : { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }
-      }
-    >
+    <View>
       <Pressable
         testID={testID}
         accessibilityRole="button"
-        accessibilityState={{ expanded }}
-        accessibilityLabel={title + ', ' + summary}
+        accessibilityLabel={label + ', ' + (value ?? placeholder) + (error ? ', ' + error : '')}
+        accessibilityHint={error}
         onPress={onPress}
         style={({ pressed }) => ({
           flexDirection: 'row',
           alignItems: 'center',
           minHeight: minTouchTarget + 8,
-          paddingHorizontal: spacing.md,
+          paddingHorizontal: horizontalPadding,
           paddingVertical: spacing.sm,
           gap: spacing.md,
-          backgroundColor: pressed
-            ? colors.surfaceAlt
-            : expanded
-              ? colors.surfaceAlt
-              : 'transparent',
+          borderTopWidth: StyleSheet.hairlineWidth,
+          borderTopColor: colors.border,
+          backgroundColor: pressed ? colors.surfaceAlt : 'transparent',
         })}
       >
-        <View
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: radius.pill,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: active ? colors.brandSoft : colors.surfaceAlt,
-          }}
-        >
-          <Ionicons name={icon} size={17} color={active ? colors.brand : colors.textSecondary} />
-        </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text variant="bodyStrong">{title}</Text>
-          <Text variant="caption" color={active ? 'text' : 'textMuted'} numberOfLines={1}>
-            {summary}
-          </Text>
-        </View>
-        {badge ? (
-          <View
-            style={{
-              minWidth: 22,
-              height: 22,
-              paddingHorizontal: 6,
-              borderRadius: radius.pill,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: colors.primary,
-            }}
-          >
-            <Text variant="caption" style={{ color: colors.onPrimary, fontWeight: '700' }}>
-              {badge}
+        <Ionicons name={icon} size={24} color={error ? colors.danger : colors.text} />
+        <View style={{ flex: 1, gap: 1 }}>
+          <Text variant="body">{label}</Text>
+          {value ? (
+            <Text variant="caption" color="textSecondary" numberOfLines={2}>
+              {value}
             </Text>
-          </View>
-        ) : active ? (
-          <Ionicons name="checkmark-circle" size={18} color={colors.brand} />
-        ) : null}
-        <Ionicons
-          name={expanded ? 'chevron-up' : 'chevron-down'}
-          size={18}
-          color={colors.textMuted}
-        />
-      </Pressable>
-      {expanded ? (
-        <View style={{ paddingHorizontal: spacing.md, paddingBottom: spacing.lg, gap: spacing.md }}>
-          {children}
+          ) : null}
         </View>
+        {!value ? (
+          <Text
+            variant="body"
+            color={error ? 'danger' : 'textMuted'}
+            numberOfLines={1}
+            style={{ maxWidth: '45%', textAlign: 'right' }}
+          >
+            {placeholder}
+          </Text>
+        ) : null}
+        {badge ? (
+          <Text variant="caption" color="brand" style={{ fontWeight: '700' }}>
+            {badge}
+          </Text>
+        ) : null}
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </Pressable>
+      {error ? (
+        <Text
+          variant="caption"
+          color="danger"
+          style={{ paddingHorizontal: horizontalPadding, paddingBottom: spacing.sm }}
+        >
+          {error}
+        </Text>
       ) : null}
     </View>
   );
 }
 
-/** Compact pill action drawn on top of the cover image, so the cover needs no button row. */
+/** Horizontal quick-pick chips under a row, like Instagram's suggested locations. */
+function ChipStrip({ children, label }: { children: ReactNode; label?: string }) {
+  const { spacing } = useTheme();
+  const { horizontalPadding } = useResponsive();
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      accessibilityRole={label ? 'radiogroup' : undefined}
+      accessibilityLabel={label}
+      contentContainerStyle={{
+        flexDirection: 'row',
+        gap: spacing.sm,
+        paddingHorizontal: horizontalPadding,
+        paddingBottom: spacing.sm,
+      }}
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
+/** Bottom sheet that edits one detail; Done closes it and keeps the change. */
+function EditorSheet({
+  visible,
+  title,
+  onClose,
+  children,
+}: {
+  visible: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const { colors, radius, spacing } = useTheme();
+  const { horizontalPadding, isWide } = useResponsive();
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <KeyboardAvoidingView
+        style={{ flex: 1, justifyContent: 'flex-end' }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={'Close ' + title}
+          onPress={onClose}
+          style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]}
+        />
+        <View
+          accessibilityViewIsModal
+          style={{
+            backgroundColor: colors.background,
+            borderTopLeftRadius: radius.lg,
+            borderTopRightRadius: radius.lg,
+            maxHeight: '88%',
+            width: '100%',
+            alignSelf: 'center',
+            ...(isWide
+              ? { maxWidth: 720, borderRadius: radius.lg, marginBottom: spacing.lg }
+              : null),
+          }}
+        >
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingHorizontal: horizontalPadding,
+              paddingTop: spacing.lg,
+              paddingBottom: spacing.sm,
+            }}
+          >
+            <Text variant="heading" accessibilityRole="header">
+              {title}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Done"
+              hitSlop={10}
+              onPress={onClose}
+            >
+              <Text variant="bodyStrong" style={{ color: colors.brand }}>
+                Done
+              </Text>
+            </Pressable>
+          </View>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{
+              paddingHorizontal: horizontalPadding,
+              paddingBottom: spacing.xl,
+              gap: spacing.md,
+            }}
+          >
+            {children}
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+/** Pill action under the cover image. */
 function CoverAction({
   icon,
   label,
   onPress,
+  primary = false,
 }: {
-  icon: ComponentProps<typeof Ionicons>['name'];
+  icon: IconName;
   label: string;
   onPress: () => void;
+  primary?: boolean;
 }) {
   const { colors, radius, spacing } = useTheme();
   return (
@@ -653,16 +1192,16 @@ function CoverAction({
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacing.xs,
-        minHeight: 36,
-        paddingHorizontal: spacing.md,
+        minHeight: 40,
+        paddingHorizontal: spacing.lg,
         borderRadius: radius.pill,
         borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
+        borderColor: primary ? colors.brand : colors.border,
+        backgroundColor: pressed ? colors.surfaceAlt : primary ? colors.brandSoft : colors.surface,
       })}
     >
-      <Ionicons name={icon} size={16} color={colors.text} />
-      <Text variant="caption" style={{ fontWeight: '700' }}>
+      <Ionicons name={icon} size={16} color={primary ? colors.brand : colors.text} />
+      <Text variant="bodyStrong" style={primary ? { color: colors.brand } : undefined}>
         {label}
       </Text>
     </Pressable>

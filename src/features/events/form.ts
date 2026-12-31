@@ -1,5 +1,7 @@
 import type { Event } from '@/types/database';
 
+import { songFromEvent, songToColumns, type EventSong } from './songs';
+
 import type { EventCategory, EventFields } from './api';
 
 /** Mirrors the database checks (migrations 1100 and 1400) so people see problems before saving. */
@@ -46,6 +48,8 @@ export interface EventFormValues {
   alumniEvent: boolean;
   /** Phase 11: optional reunion class year (needs alumniEvent). */
   reunionYear: string;
+  /** Song from Apple's iTunes catalog attached to the event ("Add audio"). */
+  song: EventSong | null;
 }
 
 export type EventFormErrors = Partial<Record<keyof EventFormValues, string>>;
@@ -68,6 +72,7 @@ export function emptyEventForm(): EventFormValues {
     shareWithOtherCampuses: false,
     alumniEvent: false,
     reunionYear: '',
+    song: null,
   };
 }
 
@@ -89,6 +94,7 @@ export function eventToForm(event: Event): EventFormValues {
     shareWithOtherCampuses: event.share_with_other_campuses,
     alumniEvent: event.alumni_event,
     reunionYear: event.reunion_class_year === null ? '' : String(event.reunion_class_year),
+    song: songFromEvent(event),
   };
 }
 
@@ -198,6 +204,7 @@ export function validateEventForm(
       share_with_other_campuses: values.shareWithOtherCampuses,
       alumni_event: values.alumniEvent,
       reunion_class_year: values.alumniEvent ? reunionClassYear : null,
+      ...songToColumns(values.song ?? null),
     },
   };
 }

@@ -1,5 +1,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Stack } from 'expo-router';
+import { renderRouter } from 'expo-router/testing-library';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Chip } from '@/components/chip';
@@ -133,95 +135,124 @@ describe('Hick’s Law UX primitives & behaviors', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it('EventForm collapses Advanced options on create and auto-expands when editing with optional fields', async () => {
-    const { rerender } = await render(
-      <ThemeProvider scheme="light">
-        <EventForm
-          initial={emptyEventForm()}
-          hostKind="university"
-          interests={[]}
-          timeZone="America/New_York"
-          saving={false}
-          error={null}
-          onSubmit={() => {}}
-        />
-      </ThemeProvider>,
+  it('EventForm keeps optional details as compact rows on the details step, and shows saved values when editing', async () => {
+    await renderRouter(
+      {
+        _layout: () => (
+          <ThemeProvider scheme="light">
+            <Stack />
+          </ThemeProvider>
+        ),
+        index: () => (
+          <EventForm
+            initial={emptyEventForm()}
+            hostKind="university"
+            interests={[]}
+            timeZone="America/New_York"
+            saving={false}
+            error={null}
+            onSubmit={() => {}}
+          />
+        ),
+      },
+      { initialUrl: '/' },
     );
-
+    // Step 1 is just the cover photo and Next.
     expect(screen.queryByTestId('event-advanced-tickets')).toBeNull();
-    await fireEvent.press(screen.getByTestId('event-form-advanced-options'));
-    // Advanced options now opens to compact summary rows; each group opens on tap.
+    await fireEvent.press(await screen.findByTestId('event-step-next'));
+    // Optional details are rows; their controls only appear in the row's sheet.
     expect(screen.getByTestId('event-advanced-tickets')).toBeTruthy();
     expect(screen.queryByLabelText('Ticket link (optional)')).toBeNull();
     await fireEvent.press(screen.getByTestId('event-advanced-tickets'));
     expect(screen.getByLabelText('Ticket link (optional)')).toBeTruthy();
-
-    await rerender(
-      <ThemeProvider scheme="light">
-        <EventForm
-          key="edit"
-          initial={{ ...emptyEventForm(), ticketUrl: 'https://example.com/tickets' }}
-          hostKind="university"
-          interests={[]}
-          timeZone="America/New_York"
-          saving={false}
-          error={null}
-          onSubmit={() => {}}
-        />
-      </ThemeProvider>,
-    );
-    // Editing an event that already has a ticket link opens Advanced options and shows it on the row.
-    expect(screen.getByTestId('event-advanced-tickets')).toBeTruthy();
-    expect(screen.getByText('https://example.com/tickets')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('event-advanced-tickets'));
-    expect(screen.getByLabelText('Ticket link (optional)')).toBeTruthy();
   });
 
-  it('EventForm shows the required Address outside Advanced options and opens one option group at a time', async () => {
-    const onSubmit = jest.fn();
-    await render(
-      <ThemeProvider scheme="dark">
-        <EventForm
-          initial={{
-            ...emptyEventForm(),
-            title: 'Study Jam',
-            description: 'Group study in the commons.',
-            category: 'academics',
-            startsAt: new Date(Date.now() + 86400000),
-            endsAt: new Date(Date.now() + 90000000),
-            locationName: 'Library',
-            locationAddress: '1 Library Way, Chicago',
-          }}
-          hostKind="university"
-          interests={[]}
-          timeZone="America/New_York"
-          saving={false}
-          error={null}
-          onSubmit={onSubmit}
-        />
-      </ThemeProvider>,
+  it('EventForm shows a saved ticket link on its row when editing', async () => {
+    await renderRouter(
+      {
+        _layout: () => (
+          <ThemeProvider scheme="light">
+            <Stack />
+          </ThemeProvider>
+        ),
+        index: () => (
+          <EventForm
+            initial={{ ...emptyEventForm(), ticketUrl: 'https://example.com/tickets' }}
+            hostKind="university"
+            interests={[]}
+            timeZone="America/New_York"
+            saving={false}
+            error={null}
+            onSubmit={() => {}}
+          />
+        ),
+      },
+      { initialUrl: '/' },
     );
-    // Address is required, so it is no longer hidden under Advanced options.
-    expect(screen.getByLabelText('Address')).toBeTruthy();
-    expect(screen.queryByTestId('event-advanced-map-pin')).toBeNull();
+    await fireEvent.press(await screen.findByTestId('event-step-next'));
+    expect(screen.getByText('https://example.com/tickets')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('event-advanced-tickets'));
+    expect(screen.getByLabelText('Ticket link (optional)').props.value).toBe(
+      'https://example.com/tickets',
+    );
+  });
 
-    await fireEvent.press(screen.getByTestId('event-form-advanced-options'));
+  it('EventForm keeps the required Address on the Location row and keeps values across sheets', async () => {
+    const onSubmit = jest.fn();
+    await renderRouter(
+      {
+        _layout: () => (
+          <ThemeProvider scheme="dark">
+            <Stack />
+          </ThemeProvider>
+        ),
+        index: () => (
+          <EventForm
+            initial={{
+              ...emptyEventForm(),
+              title: 'Study Jam',
+              description: 'Group study in the commons.',
+              category: 'academics',
+              startsAt: new Date(Date.now() + 86400000),
+              endsAt: new Date(Date.now() + 90000000),
+              locationName: 'Library',
+              locationAddress: '1 Library Way, Chicago',
+            }}
+            hostKind="university"
+            interests={[]}
+            timeZone="America/New_York"
+            saving={false}
+            error={null}
+            onSubmit={onSubmit}
+          />
+        ),
+      },
+      { initialUrl: '/' },
+    );
+    await fireEvent.press(await screen.findByTestId('event-step-next'));
+    // Address is required, so it sits with Location, not under optional details.
+    await fireEvent.press(screen.getByTestId('event-row-location'));
+    expect(screen.getByLabelText('Address').props.value).toBe('1 Library Way, Chicago');
+    await fireEvent.press(screen.getByText('Done'));
+
     for (const id of ['map-pin', 'tags', 'attendance', 'sharing', 'tickets']) {
-      expect(screen.getByTestId(`event-advanced-${id}`)).toBeTruthy();
+      expect(screen.getByTestId('event-advanced-' + id)).toBeTruthy();
     }
     await fireEvent.press(screen.getByTestId('event-advanced-attendance'));
     await fireEvent.changeText(screen.getByLabelText('Capacity (optional)'), '40');
     await fireEvent(screen.getByLabelText('Require registration'), 'valueChange', true);
-    // Opening another group closes Attendance, but its values stay.
+    await fireEvent.press(screen.getByText('Done'));
     await fireEvent.press(screen.getByTestId('event-advanced-sharing'));
     expect(screen.queryByLabelText('Capacity (optional)')).toBeNull();
     await fireEvent(screen.getByLabelText('Share with other campuses'), 'valueChange', true);
     await fireEvent(screen.getByLabelText('Alumni event'), 'valueChange', true);
     expect(screen.getByLabelText('Reunion class year (optional)')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Done'));
     await fireEvent.press(screen.getByTestId('event-advanced-attendance'));
     expect(screen.getByLabelText('Capacity (optional)').props.value).toBe('40');
+    await fireEvent.press(screen.getByText('Done'));
 
-    await fireEvent.press(screen.getByText('Publish event'));
+    await fireEvent.press(screen.getByText('Post'));
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({

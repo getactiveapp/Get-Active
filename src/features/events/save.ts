@@ -1,5 +1,7 @@
 import type { Event } from '@/types/database';
 
+import { resolveSongLinks, songFromEvent, songToColumns } from './songs';
+
 import {
   createEvent,
   removeEventImage,
@@ -24,15 +26,24 @@ export interface SaveEventInput {
 export async function saveEvent(
   input: SaveEventInput,
 ): Promise<{ event: Event; imageError: unknown }> {
+  let fields = input.fields;
+  // Resolve Spotify / YouTube Music links once, when the song is new or changed.
+  if (
+    fields.song_track_id != null &&
+    fields.song_track_id !== (input.existing?.song_track_id ?? null)
+  ) {
+    const song = songFromEvent(fields);
+    if (song) fields = { ...fields, ...songToColumns(await resolveSongLinks(song)) };
+  }
   let event: Event;
   if (input.existing) {
     const publishing = input.publish && input.existing.status === 'draft';
     event = await updateEvent(input.existing.id, {
-      ...input.fields,
+      ...fields,
       ...(publishing ? { status: 'published' as const } : {}),
     });
   } else {
-    event = await createEvent(input.fields, input.owner, input.publish);
+    event = await createEvent(fields, input.owner, input.publish);
   }
 
   try {
