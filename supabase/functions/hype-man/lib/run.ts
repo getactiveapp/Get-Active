@@ -22,7 +22,11 @@ export const RUN_LIMITS = {
   toolCallsPerStep: 6,
   toolCallsTotal: 15,
   maxOutputTokens: 1000,
-  providerTimeoutMs: 30000,
+  providerTimeoutMs: 25_000,
+  turnTimeoutMs: 50_000,
+  maxRetries: 2,
+  retryBaseDelayMs: 500,
+  retryMaxDelayMs: 4_000,
   historyChars: 1500,
 };
 
@@ -37,6 +41,10 @@ export interface TurnInput {
   question: string;
   /** Strings that must never be echoed back (keys). */
   secrets: string[];
+  /** Injectable sleep for deterministic retry tests; defaults to setTimeout. */
+  sleepFn?: (ms: number) => Promise<void>;
+  /** Injectable clock for deterministic timeout tests; defaults to Date.now. */
+  nowMs?: () => number;
 }
 
 export interface TurnOutput {
@@ -47,11 +55,42 @@ export interface TurnOutput {
   flags: string[];
 }
 
+const RETRYABLE_STATUSES = new Set([429, 502, 503, 529]);
+
+function defaultSleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function parseRetryAfterMs(res: Response, maxMs: number): number | null {
+  const raw = res.headers?.get?.('retry-after');
+  if (!raw) return null;
+  const seconds = Number(raw);
+  if (Number.isFinite(seconds) && seconds >= 0) {
+    return Math.min(Math.round(seconds * 1000), maxMs);
+  }
+  const dateMs = Date.parse(raw);
+  if (Number.isFinite(dateMs)) {
+    return Math.min(Math.max(0, dateMs - Date.now()), maxMs);
+  }
+  return null;
+}
+
+function backoffDelayMs(attempt: number, retryAfterMs: number | null): number {
+  if (retryAfterMs !== null) return retryAfterMs;
+  const exp = RUN_LIMITS.retryBaseDelayMs * Math.pow(2, attempt);
+  const jitter = 0.75 + Math.random() * 0.5;
+  return Math.min(Math.round(exp * jitter), RUN_LIMITS.retryMaxDelayMs);
+}
+
 async function callProvider(
   input: TurnInput,
   messages: ChatMessage[],
   system: string,
+  deadlineMs: number,
 ): Promise<ChatResult> {
+  const sleep = input.sleepFn ?? defaultSleep;
+  const nowMs = input.nowMs ?? Date.now;
+
   const req = input.adapter.buildRequest(
     {
       model: input.model,
@@ -62,42 +101,80 @@ async function callProvider(
     },
     input.apiKey,
   );
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), RUN_LIMITS.providerTimeoutMs);
-  let res: Response;
-  try {
-    res = await input.fetchFn(req.url, {
-      method: 'POST',
-      headers: req.headers,
-      body: JSON.stringify(req.body),
-      signal: controller.signal,
-    });
-  } catch {
-    throw new ProviderError('The AI provider could not be reached', 'provider_unreachable');
-  } finally {
-    clearTimeout(timer);
+
+  for (let attempt = 0; attempt <= RUN_LIMITS.maxRetries; attempt++) {
+    const remainingMs = deadlineMs - nowMs();
+    if (remainingMs <= 0) {
+      throw new ProviderError('The AI provider timed out', 'provider_timeout');
+    }
+    const attemptTimeoutMs = Math.min(RUN_LIMITS.providerTimeoutMs, remainingMs);
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, attemptTimeoutMs);
+
+    let res: Response;
+    try {
+      res = await input.fetchFn(req.url, {
+        method: 'POST',
+        headers: req.headers,
+        body: JSON.stringify(req.body),
+        signal: controller.signal,
+      });
+    } catch {
+      clearTimeout(timer);
+      if (timedOut) {
+        throw new ProviderError('The AI provider timed out', 'provider_timeout');
+      }
+      if (attempt < RUN_LIMITS.maxRetries) {
+        const delay = backoffDelayMs(attempt, null);
+        if (deadlineMs - nowMs() > delay + 500) {
+          await sleep(delay);
+          continue;
+        }
+      }
+      throw new ProviderError('The AI provider could not be reached', 'provider_unreachable');
+    } finally {
+      clearTimeout(timer);
+    }
+
+    let json: unknown = null;
+    try {
+      json = await res.json();
+    } catch {
+      json = null;
+    }
+
+    if (!res.ok) {
+      if (RETRYABLE_STATUSES.has(res.status) && attempt < RUN_LIMITS.maxRetries) {
+        const retryAfter = parseRetryAfterMs(res, RUN_LIMITS.retryMaxDelayMs);
+        const delay = backoffDelayMs(attempt, retryAfter);
+        if (deadlineMs - nowMs() > delay + 500) {
+          await sleep(delay);
+          continue;
+        }
+      }
+      const code =
+        res.status === 401 || res.status === 403
+          ? 'provider_auth'
+          : res.status === 429
+            ? 'provider_rate_limited'
+            : res.status === 404
+              ? 'provider_model_not_found'
+              : 'provider_error';
+      throw new ProviderError(input.adapter.parseError(res.status, json), code);
+    }
+    return input.adapter.parseResponse(json);
   }
-  let json: unknown = null;
-  try {
-    json = await res.json();
-  } catch {
-    json = null;
-  }
-  if (!res.ok) {
-    const code =
-      res.status === 401 || res.status === 403
-        ? 'provider_auth'
-        : res.status === 429
-          ? 'provider_rate_limited'
-          : res.status === 404
-            ? 'provider_model_not_found'
-            : 'provider_error';
-    throw new ProviderError(input.adapter.parseError(res.status, json), code);
-  }
-  return input.adapter.parseResponse(json);
+
+  throw new ProviderError('The AI provider could not be reached', 'provider_unreachable');
 }
 
 export async function runTurn(input: TurnInput): Promise<TurnOutput> {
+  const nowMs = input.nowMs ?? Date.now;
+  const deadlineMs = nowMs() + RUN_LIMITS.turnTimeoutMs;
   const system = buildSystemPrompt(input.tools.viewer);
   const messages: ChatMessage[] = [
     ...input.history.map((m): ChatMessage =>
@@ -116,7 +193,7 @@ export async function runTurn(input: TurnInput): Promise<TurnOutput> {
   const flags: string[] = [];
 
   for (let step = 0; step < RUN_LIMITS.steps; step++) {
-    const result = await callProvider(input, messages, system);
+    const result = await callProvider(input, messages, system, deadlineMs);
     usage.inputTokens += result.usage.inputTokens ?? 0;
     usage.outputTokens += result.usage.outputTokens ?? 0;
 

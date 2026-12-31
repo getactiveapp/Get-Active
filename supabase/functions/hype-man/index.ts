@@ -44,10 +44,15 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-const json = (status: number, body: unknown) =>
+const json = (status: number, body: unknown, extraHeaders?: Record<string, string>) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+    headers: {
+      ...CORS,
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+      ...(extraHeaders ?? {}),
+    },
   });
 
 const env = (name: string) => Deno.env.get(name);
@@ -58,18 +63,34 @@ function anonKey(): string {
 
 const MODERATION_TIMEOUT_MS = 10_000;
 
-/** OpenAI moderation (omni-moderation-latest). Throws when it can't run. */
+/** OpenAI moderation (omni-moderation-latest) with 1 retry on 429/5xx. Throws when it can't run. */
 async function moderate(apiKey: string, text: string): Promise<ModerationResult[]> {
-  const res = await fetch('https://api.openai.com/v1/moderations', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: 'omni-moderation-latest', input: text.slice(0, 8000) }),
-    signal: AbortSignal.timeout(MODERATION_TIMEOUT_MS),
-  });
-  if (!res.ok) throw new Error(`moderation HTTP ${res.status}`);
-  const body = (await res.json()) as { results?: ModerationResult[] };
-  if (!Array.isArray(body.results)) throw new Error('moderation returned no results');
-  return body.results;
+  let lastError = 'moderation failed';
+  for (let attempt = 0; attempt <= 1; attempt++) {
+    const res = await fetch('https://api.openai.com/v1/moderations', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'omni-moderation-latest', input: text.slice(0, 8000) }),
+      signal: AbortSignal.timeout(MODERATION_TIMEOUT_MS),
+    });
+    if (res.ok) {
+      const body = (await res.json()) as { results?: ModerationResult[] };
+      if (!Array.isArray(body.results)) throw new Error('moderation returned no results');
+      return body.results;
+    }
+    lastError = `moderation HTTP ${res.status}`;
+    if ((res.status === 429 || res.status >= 500) && attempt === 0) {
+      const retryAfter = Number(res.headers.get('retry-after') ?? '');
+      const delay =
+        Number.isFinite(retryAfter) && retryAfter > 0
+          ? Math.min(Math.round(retryAfter * 1000), 2_000)
+          : 400 + Math.round(Math.random() * 400);
+      await new Promise((r) => setTimeout(r, delay));
+      continue;
+    }
+    throw new Error(lastError);
+  }
+  throw new Error(lastError);
 }
 
 function safetyAnswer(kind: 'crisis' | 'refused'): { content: string; answer: HypeManAnswer } {
@@ -397,17 +418,28 @@ Deno.serve(async (req) => {
       p_error_code: code,
       p_flags: safetyFlags.length ? safetyFlags : null,
     });
-    return json(502, {
-      status: 'failed',
-      code,
-      conversation_id: turn.conversation_id,
-      error:
-        code === 'blocked_output'
-          ? "HYPE MAN can't share that."
-          : code === 'safety_unavailable'
-            ? SAFETY_UNAVAILABLE
-            : "HYPE MAN couldn't answer right now. Your question didn't count toward today's limit. Try again in a moment.",
-    });
+    const httpStatus =
+      code === 'provider_rate_limited' ? 429 : code === 'provider_timeout' ? 504 : 502;
+    return json(
+      httpStatus,
+      {
+        status: 'failed',
+        code,
+        conversation_id: turn.conversation_id,
+        ...(code === 'provider_rate_limited' ? { retry_after_seconds: 15 } : {}),
+        error:
+          code === 'blocked_output'
+            ? "HYPE MAN can't share that."
+            : code === 'safety_unavailable'
+              ? SAFETY_UNAVAILABLE
+              : code === 'provider_rate_limited'
+                ? "HYPE MAN is getting a lot of questions right now. Your question didn't count toward today's limit. Try again in a few seconds."
+                : code === 'provider_timeout'
+                  ? "HYPE MAN took too long to answer. Your question didn't count toward today's limit. Try again in a moment."
+                  : "HYPE MAN couldn't answer right now. Your question didn't count toward today's limit. Try again in a moment.",
+      },
+      code === 'provider_rate_limited' ? { 'Retry-After': '15' } : undefined,
+    );
   }
 });
 
