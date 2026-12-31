@@ -80,8 +80,8 @@ function ContactRow({ icon, label, url }: { icon: IconName; label: string; url: 
         minHeight: minTouchTarget,
       }}
     >
-      <Ionicons name={icon} size={20} color={colors.brand} />
-      <Text style={{ flex: 1, color: colors.brand }}>{label}</Text>
+      <Ionicons name={icon} size={20} color={colors.primary} />
+      <Text style={{ flex: 1, color: colors.primary }}>{label}</Text>
       {failed ? (
         <Text variant="caption" color="danger">
           Can’t open on this phone

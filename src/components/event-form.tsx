@@ -24,6 +24,7 @@ import { SongSearchScreen } from '@/components/song-search-screen';
 import { Button, Input, Notice, Text } from '@/components/ui';
 import {
   EVENT_CATEGORIES,
+  categoryAccent,
   EVENT_LIMITS,
   audienceText,
   categoryLabel,
@@ -564,6 +565,7 @@ export function EventForm({
                     key={c.value}
                     role="radio"
                     label={c.label}
+                    accent={categoryAccent(c.value)}
                     selected={values.category === c.value}
                     onPress={() => set('category', c.value)}
                   />
@@ -794,6 +796,7 @@ export function EventForm({
               key={c.value}
               role="radio"
               label={c.label}
+              accent={categoryAccent(c.value)}
               selected={values.category === c.value}
               onPress={() => set('category', c.value)}
             />

@@ -5,21 +5,17 @@
  * strategically for categories, status, badges, charts and highlights. They support,
  * never replace, the red/black/white identity.
  *
- * `palette.red[500]` is sampled from the official G + A logo mark. The UI reds are calmer
- * crimson shades of that same red, tuned so buttons, links and helper text stay easy on the
- * eye for every age while the red, black and white identity stays unmistakable.
+ * `brand.red` is sampled from the official G + A logo mark.
  */
 export const palette = {
   red: {
     50: '#FFF1F0',
     100: '#FFDCD9',
     300: '#FF8A80',
-    400: '#F0726B', // calm red for text and icons on dark surfaces (AA)
-    500: '#EC261C', // brand red sampled from the G + A logo (kept for the logo artwork only)
-    550: '#C93630', // calm crimson for solid red fills with white labels in dark mode (AA)
-    600: '#B91C1C', // calm crimson for fills, text and icons in light mode (AA)
-    700: '#991B1B', // pressed state in light mode
-    800: '#A82824', // pressed state in dark mode
+    400: '#F5564C', // brand red for text and icons on dark surfaces (AA)
+    500: '#EC261C', // brand red (logo)
+    600: '#C81E15', // pressed / text-on-white (AA contrast)
+    700: '#A3170F',
     900: '#5C0A05',
   },
   neutral: {
@@ -42,6 +38,51 @@ export const palette = {
   orange: { 500: '#FF7A1A', 600: '#E0600A', 700: '#B34700', 100: '#FFE7D6' },
 } as const;
 
+/**
+ * Secondary accent splashes (spec §3): green, yellow, orange and blue, used for category
+ * chips, tags, small icons and card stripes. Red, black and white stay the structure.
+ */
+export type AccentName = 'blue' | 'green' | 'yellow' | 'orange';
+
+export interface AccentSplash {
+  /** Vivid accent, for stripes, dots and icons. */
+  solid: string;
+  /** Tinted pill background. */
+  soft: string;
+  /** Label / icon color on `soft`. */
+  onSoft: string;
+}
+
+const lightSplashes: Record<AccentName, AccentSplash> = {
+  blue: { solid: palette.blue[500], soft: palette.blue[100], onSoft: palette.blue[600] },
+  green: { solid: palette.green[500], soft: palette.green[100], onSoft: palette.green[700] },
+  yellow: { solid: palette.yellow[500], soft: palette.yellow[100], onSoft: palette.neutral[950] },
+  orange: { solid: palette.orange[500], soft: palette.orange[100], onSoft: palette.orange[700] },
+};
+
+const darkSplashes: Record<AccentName, AccentSplash> = {
+  blue: { solid: palette.blue[400], soft: 'rgba(31, 123, 255, 0.22)', onSoft: palette.blue[400] },
+  green: {
+    solid: palette.green[500],
+    soft: 'rgba(20, 198, 107, 0.20)',
+    onSoft: palette.green[500],
+  },
+  yellow: {
+    solid: palette.yellow[500],
+    soft: 'rgba(255, 200, 20, 0.20)',
+    onSoft: palette.yellow[500],
+  },
+  orange: {
+    solid: palette.orange[500],
+    soft: 'rgba(255, 122, 26, 0.22)',
+    onSoft: palette.orange[500],
+  },
+};
+
+export function accentSplash(name: AccentName, scheme: ColorScheme): AccentSplash {
+  return (scheme === 'light' ? lightSplashes : darkSplashes)[name];
+}
+
 export type ColorScheme = 'light' | 'dark';
 
 export interface ThemeColors {
@@ -56,10 +97,7 @@ export interface ThemeColors {
   /** Between `text` and `textMuted`: descriptions, secondary lines. */
   textSecondary: string;
   textInverse: string;
-  /**
-   * Brand red for text, icons, links and outlines on `background`/`surface` (deeper in light
-   * mode, lighter in dark mode, so it always meets AA contrast).
-   */
+  /** Brand red for text and icons on `background`/`surface` (darker in light mode for AA contrast). */
   brand: string;
   /** Tinted brand background (selected rows, highlights). */
   brandSoft: string;
@@ -68,11 +106,7 @@ export interface ThemeColors {
   cardPressed: string;
   /** Small drag handle on bottom sheets. */
   handle: string;
-  /**
-   * Solid brand red fill for primary actions, always paired with `onPrimary` labels. In dark
-   * mode this is deeper than `brand`, because a fill that carries white text and a red drawn
-   * on a dark surface need opposite brightness to stay readable.
-   */
+  /** Brand primary action color */
   primary: string;
   primaryPressed: string;
   onPrimary: string;
@@ -104,7 +138,7 @@ export const lightColors: ThemeColors = {
   surfaceAlt: palette.neutral[100],
   border: palette.neutral[200],
   text: palette.neutral[950],
-  textMuted: '#5F5F66',
+  textMuted: palette.neutral[500],
   textSecondary: palette.neutral[600],
   textInverse: palette.neutral[0],
   brand: palette.red[600],
@@ -131,7 +165,7 @@ export const lightColors: ThemeColors = {
   },
   tabBar: palette.neutral[0],
   tabIconActive: palette.red[600],
-  tabIconInactive: '#5F5F66',
+  tabIconInactive: palette.neutral[500],
   overlay: 'rgba(10, 10, 10, 0.5)',
 };
 
@@ -140,19 +174,19 @@ export const darkColors: ThemeColors = {
   surface: palette.neutral[900],
   surfaceAlt: palette.neutral[800],
   border: palette.neutral[700],
-  text: '#F3F4F6',
+  text: palette.neutral[0],
   textMuted: palette.neutral[400],
   textSecondary: palette.neutral[300],
   textInverse: palette.neutral[950],
   brand: palette.red[400],
-  brandSoft: 'rgba(201, 54, 48, 0.25)',
+  brandSoft: 'rgba(236, 38, 28, 0.25)',
   card: palette.neutral[800],
   cardPressed: palette.neutral[700],
   handle: palette.neutral[600],
-  primary: palette.red[550],
-  primaryPressed: palette.red[800],
+  primary: palette.red[500],
+  primaryPressed: palette.red[600],
   onPrimary: palette.neutral[0],
-  secondary: '#F3F4F6',
+  secondary: palette.neutral[0],
   secondaryPressed: palette.neutral[200],
   onSecondary: palette.neutral[950],
   danger: palette.red[300],
@@ -167,7 +201,7 @@ export const darkColors: ThemeColors = {
     orange: palette.orange[500],
   },
   tabBar: palette.neutral[950],
-  tabIconActive: palette.red[400],
+  tabIconActive: palette.red[500],
   tabIconInactive: palette.neutral[400],
   overlay: 'rgba(0, 0, 0, 0.6)',
 };

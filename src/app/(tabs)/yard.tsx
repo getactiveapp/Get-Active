@@ -209,6 +209,7 @@ export default function YardScreen() {
       ) : !canView ? (
         <EmptyState
           icon="storefront-outline"
+          accent="orange"
           title="The Yard opens after verification"
           message="Verified students, Faculty, Staff, Alumni and University Admins can buy, sell, trade and give away items and services on their campus."
         />
@@ -323,6 +324,7 @@ export default function YardScreen() {
           ) : rows.length === 0 ? (
             <EmptyState
               icon="storefront-outline"
+              accent="orange"
               title={query || activeFilters ? 'No matches' : 'No listings yet'}
               message={
                 query || activeFilters

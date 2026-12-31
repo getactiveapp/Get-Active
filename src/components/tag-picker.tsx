@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Chip } from '@/components/chip';
+import { categoryAccent } from '@/features/events';
 import { Button, Input, Text } from '@/components/ui';
 import { useTheme } from '@/theme';
 import type { Interest } from '@/types/database';
@@ -64,7 +65,13 @@ export function TagPicker({ interests, selected, max, category, onToggle }: TagP
       {chosen.length ? (
         <View style={row} accessibilityLabel="Chosen tags">
           {chosen.map((i) => (
-            <Chip key={i.key} label={i.label} selected onPress={() => onToggle(i.key)} />
+            <Chip
+              key={i.key}
+              label={i.label}
+              selected
+              accent={categoryAccent(i.category)}
+              onPress={() => onToggle(i.key)}
+            />
           ))}
         </View>
       ) : null}
@@ -84,7 +91,13 @@ export function TagPicker({ interests, selected, max, category, onToggle }: TagP
           />
           <View style={row}>
             {shown.map((i) => (
-              <Chip key={i.key} label={i.label} selected={false} onPress={() => onToggle(i.key)} />
+              <Chip
+                key={i.key}
+                label={i.label}
+                selected={false}
+                accent={categoryAccent(i.category)}
+                onPress={() => onToggle(i.key)}
+              />
             ))}
           </View>
           {query.trim() && shown.length === 0 ? (

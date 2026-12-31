@@ -17,7 +17,7 @@ export function LoadingState({ message = 'Loading…' }: LoadingStateProps) {
       accessibilityLabel={message}
       accessibilityState={{ busy: true }}
     >
-      <ActivityIndicator size="large" color={colors.brand} />
+      <ActivityIndicator size="large" color={colors.primary} />
       <Text color="textMuted">{message}</Text>
     </View>
   );

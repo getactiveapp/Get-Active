@@ -54,7 +54,7 @@ export function OrgLogo({ path, name, size = 48, localUri }: OrgLogoProps) {
       {url ? (
         <Image source={cachedImageSource(url)} style={shape} contentFit="cover" transition={150} />
       ) : (
-        <Text variant="bodyStrong" style={{ color: palette.red[400], fontSize: size * 0.36 }}>
+        <Text variant="bodyStrong" style={{ color: palette.red[500], fontSize: size * 0.36 }}>
           {initials(name)}
         </Text>
       )}

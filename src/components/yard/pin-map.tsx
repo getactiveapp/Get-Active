@@ -91,8 +91,8 @@ export function PinMap({
         testID: 'yard-pin-map-radius',
         center: pin,
         radiusM: pinRadiusM,
-        strokeColor: palette.red[550],
-        fillColor: 'rgba(201, 54, 48, 0.16)',
+        strokeColor: palette.red[500],
+        fillColor: 'rgba(236, 38, 28, 0.16)',
         strokeWidth: 2,
       });
     }
@@ -112,7 +112,7 @@ export function PinMap({
         id: 'meetup-pin',
         testID: 'yard-pin-map-marker',
         coordinate: pin,
-        color: palette.red[550],
+        color: palette.red[500],
         draggable: interactive && Boolean(onPick),
         onDragEnd: interactive && onPick ? handlePick : undefined,
       });

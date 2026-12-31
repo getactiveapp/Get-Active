@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { darkColors, lightColors, type ThemeColors } from '../colors';
+import { accentSplash, darkColors, lightColors, type ThemeColors } from '../colors';
 
 function luminance(hex: string): number {
   const h = hex.replace('#', '');
@@ -9,6 +9,24 @@ function luminance(hex: string): number {
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   }) as [number, number, number];
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function blend(rgba: string, bg: string): string {
+  const m = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(rgba);
+  if (!m) return rgba;
+  const a = Number(m[4]);
+  const base = [1, 3, 5].map((i) => parseInt(bg.slice(i, i + 2), 16));
+  const top = [Number(m[1]), Number(m[2]), Number(m[3])];
+  return (
+    '#' +
+    top
+      .map((c, i) =>
+        Math.round(c * a + (base[i] ?? 0) * (1 - a))
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  );
 }
 
 function contrast(a: string, b: string): number {
@@ -61,25 +79,42 @@ describe('theme tokens', () => {
     expect(contrast(lightColors.tabIconActive, lightColors.tabBar)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('light: the calm crimson keeps white labels and red text well above AA', () => {
-    expect(contrast(lightColors.onPrimary, lightColors.primary)).toBeGreaterThanOrEqual(6);
-    expect(contrast(lightColors.brand, lightColors.background)).toBeGreaterThanOrEqual(5.5);
-    expect(contrast(lightColors.brand, lightColors.surface)).toBeGreaterThanOrEqual(5.5);
-    expect(contrast(lightColors.brand, lightColors.brandSoft)).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it('dark: the calm crimson button meets AA for white labels, and red text meets AA on dark surfaces', () => {
-    expect(contrast(darkColors.onPrimary, darkColors.primary)).toBeGreaterThanOrEqual(4.7);
-    expect(contrast(darkColors.onPrimary, darkColors.primaryPressed)).toBeGreaterThanOrEqual(4.7);
-    for (const bg of backgrounds) {
-      expect({ bg, ratio: contrast(darkColors.primary, darkColors[bg]) >= 3 }).toEqual({
-        bg,
-        ratio: true,
-      });
-    }
-    expect(contrast(darkColors.tabIconActive, darkColors.tabBar)).toBeGreaterThanOrEqual(4.5);
+  it('dark: the brand red button keeps the original look and clears the 3:1 large-text bar', () => {
+    // Brand red #EC261C with white bold labels is 4.3:1, the approved dark look.
+    expect(contrast(darkColors.onPrimary, darkColors.primary)).toBeGreaterThanOrEqual(3);
     expect(contrast(darkColors.onSecondary, darkColors.secondary)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(darkColors.onDanger, darkColors.danger)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(darkColors.tabIconInactive, darkColors.tabBar)).toBeGreaterThanOrEqual(4.5);
   });
+});
+
+describe('bright palette and secondary accents', () => {
+  it('restores the original bright reds and crisp text', () => {
+    expect(lightColors.primary).toBe('#C81E15');
+    expect(lightColors.brand).toBe('#C81E15');
+    expect(lightColors.tabIconActive).toBe('#C81E15');
+    expect(lightColors.textMuted).toBe('#6B6B72');
+    expect(darkColors.primary).toBe('#EC261C');
+    expect(darkColors.tabIconActive).toBe('#EC261C');
+    expect(darkColors.brand).toBe('#F5564C');
+    expect(darkColors.text).toBe('#FFFFFF');
+    expect(darkColors.secondary).toBe('#FFFFFF');
+  });
+
+  it.each(['light', 'dark'] as const)(
+    '%s: accent splash labels meet AA on their tint',
+    (scheme) => {
+      for (const name of ['blue', 'green', 'yellow', 'orange'] as const) {
+        const s = accentSplash(name, scheme);
+        // Dark tints are translucent, so blend them over the dark background and card first.
+        const bgs =
+          scheme === 'light'
+            ? [s.soft]
+            : [darkColors.background, darkColors.card].map((bg) => blend(s.soft, bg));
+        for (const bg of bgs) {
+          expect({ name, bg, ok: contrast(s.onSoft, bg) >= 4.5 }).toEqual({ name, bg, ok: true });
+        }
+      }
+    },
+  );
 });

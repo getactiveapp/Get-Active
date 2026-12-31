@@ -121,7 +121,7 @@ export function ImHereCard({ event, fence, attendance, registered, timeZone }: I
 
   const title = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-      <Ionicons name="location" size={20} color={colors.brand} />
+      <Ionicons name="location" size={20} color={colors.primary} />
       <Text variant="subheading">I’m Here</Text>
     </View>
   );

@@ -64,8 +64,8 @@ export function LocationMapPreview({
         testID: 'location-map-radius-circle',
         center: point,
         radiusM,
-        strokeColor: palette.red[550],
-        fillColor: 'rgba(201, 54, 48, 0.16)',
+        strokeColor: palette.red[500],
+        fillColor: 'rgba(236, 38, 28, 0.16)',
         strokeWidth: 2,
       });
     }
@@ -80,7 +80,7 @@ export function LocationMapPreview({
         coordinate: point,
         title: label ?? undefined,
         description: subtitle ?? undefined,
-        color: palette.red[550],
+        color: palette.red[500],
       },
     ],
     [label, point, subtitle],

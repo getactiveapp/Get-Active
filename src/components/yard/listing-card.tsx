@@ -3,8 +3,10 @@ import { View } from 'react-native';
 import { Badge, Card, Text } from '@/components/ui';
 import { ACCOUNT_TYPE_LABELS } from '@/features/rbac';
 import { EXCHANGE_LABELS, priceLine, timeLeft } from '@/features/yard';
-import { useTheme } from '@/theme';
+import { accentSplash, useTheme } from '@/theme';
 import type { YardBrowseRow } from '@/types/database';
+
+import { categoryAccent } from '@/features/events';
 
 import { YardPhoto } from './yard-photo';
 
@@ -25,10 +27,14 @@ export function YardListingCard({
   onPress: () => void;
   now: number;
 }) {
-  const { spacing } = useTheme();
+  const { spacing, scheme } = useTheme();
   const seller = `${listing.seller_name} · ${ACCOUNT_TYPE_LABELS[listing.seller_account_type] ?? 'Member'}`;
   return (
-    <Card onPress={onPress} accessibilityLabel={`${listing.title}, ${priceLine(listing)}`}>
+    <Card
+      accentColor={accentSplash(categoryAccent(listing.category_name), scheme).solid}
+      onPress={onPress}
+      accessibilityLabel={`${listing.title}, ${priceLine(listing)}`}
+    >
       <View style={{ flexDirection: 'row', gap: spacing.md }}>
         <YardPhoto
           path={listing.photo_path}
@@ -42,7 +48,7 @@ export function YardListingCard({
               label={EXCHANGE_LABELS[listing.exchange_type]}
               tone={EXCHANGE_TONE[listing.exchange_type]}
             />
-            <Badge label={listing.category_name} tone="neutral" />
+            <Badge label={listing.category_name} accent={categoryAccent(listing.category_name)} />
           </View>
           <Text variant="bodyStrong" numberOfLines={2}>
             {listing.title}

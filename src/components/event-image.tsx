@@ -3,9 +3,9 @@ import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { View, type DimensionValue } from 'react-native';
 
-import { categoryIcon, eventImageUrl } from '@/features/events';
+import { categoryAccent, categoryIcon, eventImageUrl } from '@/features/events';
 import { logger } from '@/lib/logger';
-import { useTheme } from '@/theme';
+import { accentSplash, useTheme } from '@/theme';
 import { cachedImageSource } from '@/lib/signed-url';
 
 export interface EventImageProps {
@@ -27,7 +27,8 @@ export function EventImage({
   height,
   localUri,
 }: EventImageProps) {
-  const { colors, radius } = useTheme();
+  const { colors, radius, scheme } = useTheme();
+  const splash = accentSplash(categoryAccent(category), scheme);
   const [loaded, setLoaded] = useState<{ path: string; url: string } | null>(null);
 
   useEffect(() => {
@@ -53,7 +54,7 @@ export function EventImage({
         height,
         borderRadius: radius.md,
         overflow: 'hidden',
-        backgroundColor: colors.surfaceAlt,
+        backgroundColor: uri ? colors.surfaceAlt : splash.soft,
         alignItems: 'center',
         justifyContent: 'center',
       }}
@@ -69,7 +70,7 @@ export function EventImage({
         <Ionicons
           name={categoryIcon(category)}
           size={Math.min(height / 2.5, 40)}
-          color={colors.textMuted}
+          color={splash.onSoft}
         />
       )}
     </View>

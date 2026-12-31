@@ -5,13 +5,14 @@ import { View } from 'react-native';
 import { EventImage } from '@/components/event-image';
 import { Badge, Card, Text } from '@/components/ui';
 import {
+  categoryAccent,
   categoryLabel,
   eventPhase,
   formatEventWhen,
   isPopular,
   popularityText,
 } from '@/features/events';
-import { useTheme } from '@/theme';
+import { accentSplash, useTheme } from '@/theme';
 import type { Event } from '@/types/database';
 
 export interface EventCardProps {
@@ -21,12 +22,13 @@ export interface EventCardProps {
 }
 
 export function EventCard({ event, timeZone, going }: EventCardProps) {
-  const { colors, spacing } = useTheme();
+  const { colors, spacing, scheme } = useTheme();
   const phase = eventPhase(event);
   const popularity = popularityText(event);
   const when = formatEventWhen(event.starts_at, event.ends_at, timeZone);
   return (
     <Card
+      accentColor={accentSplash(categoryAccent(event.category), scheme).solid}
       onPress={() => router.push(`/events/${event.id}`)}
       accessibilityLabel={`${event.title}, ${when}, ${event.location_name}`}
     >
@@ -40,7 +42,7 @@ export function EventCard({ event, timeZone, going }: EventCardProps) {
         />
         <View style={{ flex: 1, gap: spacing.xxs }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-            <Badge label={categoryLabel(event.category)} tone="neutral" />
+            <Badge label={categoryLabel(event.category)} accent={categoryAccent(event.category)} />
             {phase === 'cancelled' ? <Badge label="Cancelled" tone="brand" /> : null}
             {phase === 'draft' ? <Badge label="Draft" tone="yellow" /> : null}
             {phase === 'live' ? <Badge label="Happening now" tone="green" /> : null}

@@ -212,6 +212,7 @@ function SocialBody({ section, onSection }: { section: Section; onSection: (s: S
       ) : !viewer ? (
         <EmptyState
           icon="lock-closed-outline"
+          accent="blue"
           title="Social opens after verification"
           message="Once your university account is verified, you’ll see campus posts here."
         />

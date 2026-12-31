@@ -290,7 +290,7 @@ export function PostCard({
               backgroundColor: pressed ? colors.surfaceAlt : colors.background,
             })}
           >
-            <Ionicons name="calendar-outline" size={20} color={colors.brand} />
+            <Ionicons name="calendar-outline" size={20} color={colors.primary} />
             <View style={{ flex: 1 }}>
               <Text variant="bodyStrong" numberOfLines={1}>
                 {post.event.title}
@@ -325,7 +325,7 @@ export function PostCard({
               <Ionicons
                 name={liked ? 'heart' : 'heart-outline'}
                 size={22}
-                color={liked ? colors.brand : colors.textMuted}
+                color={liked ? colors.primary : colors.textMuted}
               />
               <Text variant="bodyStrong" color={liked ? 'primary' : 'textMuted'}>
                 {likeCount > 0 ? String(likeCount) : 'Like'}

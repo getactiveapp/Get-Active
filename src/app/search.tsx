@@ -134,6 +134,7 @@ export default function SearchScreen() {
       ) : rows.length === 0 ? (
         <EmptyState
           icon="search-outline"
+          accent="blue"
           title="No matches"
           message={`Nothing at your campus matches “${query}”.`}
         />
@@ -184,7 +185,7 @@ export default function SearchScreen() {
                         r.kind === 'post' ? 'chatbubble-ellipses-outline' : 'storefront-outline'
                       }
                       size={22}
-                      color={colors.brand}
+                      color={colors.primary}
                     />
                   </View>
                 ) : (

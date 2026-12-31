@@ -116,7 +116,7 @@ export default function ImHereVerificationScreen() {
       <View style={{ alignItems: 'center', gap: spacing.md, paddingTop: spacing.xl }}>
         {step.kind === 'locating' || step.kind === 'verifying' ? (
           <>
-            <ActivityIndicator size="large" color={colors.brand} />
+            <ActivityIndicator size="large" color={colors.primary} />
             <Text variant="subheading" accessibilityLiveRegion="polite">
               {step.kind === 'locating' ? 'Checking your location…' : 'Confirming with Get Active…'}
             </Text>
